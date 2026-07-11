@@ -1,0 +1,35 @@
+import express from 'express';
+import cors from 'cors';
+import authRoutes from './api/auth.routes';
+import productRoutes from './api/product.routes';
+import orderRoutes from './api/order.routes';
+import categoryRoutes from './api/category.routes';
+import dashboardRoutes from './api/dashboard.routes';
+import userRoutes from './api/user.routes';
+import { errorHandler } from './middlewares/error.middleware';
+import { NotFoundError } from './shared/errors/app-error';
+
+const app = express();
+
+// Standard Middlewares
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Domain Routes
+app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/products', productRoutes);
+app.use('/api/v1/orders', orderRoutes);
+app.use('/api/v1/categories', categoryRoutes);
+app.use('/api/v1/dashboard', dashboardRoutes);
+app.use('/api/v1/users', userRoutes);
+
+// Catch-all route (404 handler)
+app.use((_req, _res, next) => {
+  next(new NotFoundError('The requested API route does not exist'));
+});
+
+// Centralized Error Handling Middleware
+app.use(errorHandler);
+
+export default app;

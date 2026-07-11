@@ -1,0 +1,88 @@
+# GetReal Food Backend
+
+A production-ready RESTful API backend for the GetReal Food application, built with Node.js, Express, TypeScript, PostgreSQL, and Redis.
+
+## 🚀 Tech Stack
+
+- **Core**: Node.js, Express, TypeScript
+- **Database**: PostgreSQL with Drizzle ORM
+- **Caching**: Redis
+- **Validation**: Zod
+- **Infrastructure**: Docker & Docker Compose
+
+## ✨ Features
+
+- **Authentication & Authorization**: Secure JWT-based authentication with role-based access control (Admin, Customer, Warehouse, Driver). Features Redis-backed token blacklisting for secure logouts.
+- **Products & Categories**: Manage products and dynamic category tagging (e.g., Organic, Local, Protein).
+- **Order Management**: Complete order lifecycle tracking (`pending`, `processing`, `dispatched`, `delivered`, `cancelled`) with role-specific permissions.
+- **Caching**: High-performance caching of order details and user sessions using Redis.
+- **Robust Error Handling**: Centralized error management middleware ensuring safe, predictable JSON API responses.
+
+## 🛠️ Getting Started
+
+### Prerequisites
+- Node.js (v20+)
+- Docker and Docker Compose (recommended)
+
+### 1. Environment Setup
+
+Copy the example environment file and populate it with your credentials:
+```bash
+cp .env.example .env
+```
+*(The default values in `.env.example` will work perfectly for local development using Docker)*
+
+### 2. Running with Docker (Recommended)
+
+The easiest way to run the entire stack (Node.js App, PostgreSQL, and Redis) is via Docker Compose:
+
+```bash
+docker-compose up --build
+```
+The API will be available at `http://localhost:3000`.
+
+### 3. Running Locally (Without Docker)
+
+If you prefer to run the Node.js application locally for faster hot-reloading:
+
+1. Start the PostgreSQL and Redis services in the background:
+   ```bash
+   docker-compose up -d db redis
+   ```
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Push the database schema to PostgreSQL:
+   ```bash
+   npx drizzle-kit push
+   ```
+4. Start the development server:
+   ```bash
+   npm run dev
+   ```
+
+## 🧪 Testing the API
+
+A complete Postman collection is included in the root of the project: `postman_collection.json`.
+
+1. Open Postman and click **Import**.
+2. Select the `postman_collection.json` file.
+3. The collection includes a `{{baseUrl}}` variable (default: `http://localhost:3000/api/v1`) and a `{{authToken}}` variable for authenticated requests.
+
+## 📁 Project Structure
+
+```text
+src/
+├── api/          # Express route definitions
+├── config/       # Environment and config variables
+├── controllers/  # Request handlers
+├── db/           # Database connections (Postgres & Redis)
+├── dtos/         # Zod schemas for input validation
+├── entities/     # Drizzle ORM database schemas
+├── middlewares/  # Express middlewares (Auth, Error Handling)
+├── repositories/ # Database queries and data access layer
+├── services/     # Business logic
+├── shared/       # Shared utilities and custom errors
+└── server.ts     # Application entry point
+```

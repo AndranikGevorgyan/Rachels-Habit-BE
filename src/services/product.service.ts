@@ -1,0 +1,16 @@
+import { IProductRepository } from '../repositories/product.repository';
+import { CreateProductInput, GetProductsQueryInput } from '../dtos/product.dto';
+import { Product, ProductWithCategories } from '../entities';
+
+export class ProductService {
+  constructor(private readonly productRepository: IProductRepository) {}
+
+  async getProducts(filters: GetProductsQueryInput): Promise<ProductWithCategories[]> {
+    return this.productRepository.findAll(filters);
+  }
+
+  async createProduct(input: CreateProductInput): Promise<Product> {
+    const { categoryNames, ...productData } = input;
+    return this.productRepository.create(productData, categoryNames);
+  }
+}

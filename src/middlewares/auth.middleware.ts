@@ -1,0 +1,62 @@
+import { Request, Response, NextFunction } from 'express';
+import jwt from 'jsonwebtoken';
+import { env } from '../config/env';
+import { UnauthorizedError, ForbiddenError } from '../shared/errors/app-error';
+
+import { redisClient } from '../db/redis';
+
+export interface AuthenticatedRequest extends Request {
+  user?: {
+    id: string;
+    email: string;
+    role: 'customer' | 'admin' | 'warehouse' | 'driver';
+  };
+}
+
+interface DecodedToken {
+  id: string;
+  email: string;
+  role: 'customer' | 'admin' | 'warehouse' | 'driver';
+}
+
+export const authenticate = async (
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return next(new UnauthorizedError('Authentication token required'));
+  }
+
+  const token = authHeader.split(' ')[1];
+  try {
+    const isBlacklisted = await redisClient.get(`blacklist:${token}`);
+    if (isBlacklisted) {
+      return next(new UnauthorizedError('Session has expired or you are logged out'));
+    }
+
+    const decoded = jwt.verify(token, env.JWT_SECRET) as DecodedToken;
+    (req as AuthenticatedRequest).user = {
+      id: decoded.id,
+      email: decoded.email,
+      role: decoded.role,
+    };
+    next();
+  } catch (error) {
+    next(new UnauthorizedError('Invalid or expired authentication token'));
+  }
+};
+
+export const authorize = (...roles: string[]) => {
+  return (req: Request, _res: Response, next: NextFunction): void => {
+    const user = (req as AuthenticatedRequest).user;
+    if (!user) {
+      return next(new UnauthorizedError('Not authenticated'));
+    }
+    if (!roles.includes(user.role)) {
+      return next(new ForbiddenError('You do not have permission to perform this action'));
+    }
+    next();
+  };
+};
