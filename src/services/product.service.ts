@@ -13,4 +13,12 @@ export class ProductService {
     const { categoryNames, ...productData } = input;
     return this.productRepository.create(productData, categoryNames);
   }
+
+  async getProductSuppliers(productId: string): Promise<any[]> {
+    return this.productRepository.findSuppliersByProduct(productId);
+  }
+
+  async getAllSuppliersHistory(): Promise<any[]> {
+    return this.productRepository.findAllSuppliersHistory();
+  }
 }

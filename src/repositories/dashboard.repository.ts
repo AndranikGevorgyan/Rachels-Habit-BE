@@ -1,6 +1,6 @@
 import { db } from '../db/connection';
 import { orders, users, orderItems } from '../entities';
-import { sql } from 'drizzle-orm';
+import { sql, eq } from 'drizzle-orm';
 import { OrderRepository } from './order.repository';
 
 export interface DashboardStats {
@@ -17,22 +17,28 @@ export interface DashboardStats {
 
 export class DashboardRepository {
   async getStats(): Promise<DashboardStats> {
-    const revResult = await db.execute(
-      sql`SELECT COALESCE(SUM(total_price), 0)::int as total FROM ${orders} WHERE status != 'cancelled'`
-    ) as any;
+    const revResult = (await db.execute(
+      sql`SELECT COALESCE(SUM(total_price), 0)::int as total FROM ${orders} WHERE status != 'cancelled' AND type = 'standard'`,
+    )) as any;
     const revenue = revResult.rows ? revResult.rows[0] : revResult[0];
 
-    const expResult = await db.execute(
+    const expResult = (await db.execute(
       sql`
-      SELECT COALESCE(SUM(oi.cost * oi.quantity), 0)::int as total 
-      FROM ${orderItems} oi 
-      JOIN ${orders} o ON o.id = oi.order_id 
-      WHERE o.status != 'cancelled'
-      `
-    ) as any;
+      SELECT (
+        SELECT COALESCE(SUM(oi.cost * oi.quantity), 0)::int 
+        FROM ${orderItems} oi 
+        JOIN ${orders} o ON o.id = oi.order_id 
+        WHERE o.status != 'cancelled' AND o.type = 'standard'
+      ) + (
+        SELECT COALESCE(SUM(total_price), 0)::int 
+        FROM ${orders} 
+        WHERE status != 'cancelled' AND type = 'distributor'
+      ) as total
+      `,
+    )) as any;
     const expenses = expResult.rows ? expResult.rows[0] : expResult[0];
 
-    const countsResult = await db.execute(
+    const countsResult = (await db.execute(
       sql`
       SELECT 
         COUNT(*)::int as total,
@@ -41,18 +47,20 @@ export class DashboardRepository {
         COUNT(*) FILTER (WHERE status = 'cancelled')::int as canceled,
         COUNT(*) FILTER (WHERE status = 'pending')::int as pending
       FROM ${orders}
-      `
-    ) as any;
+      WHERE type = 'standard'
+      `,
+    )) as any;
     const orderCounts = countsResult.rows ? countsResult.rows[0] : countsResult[0];
 
-    const custResult = await db.execute(
-      sql`SELECT COUNT(*)::int as total FROM ${users} WHERE role = 'customer'`
-    ) as any;
+    const custResult = (await db.execute(
+      sql`SELECT COUNT(*)::int as total FROM ${users} WHERE role = 'customer'`,
+    )) as any;
     const customerCount = custResult.rows ? custResult.rows[0] : custResult[0];
 
     const [lastOrderRow] = await db
       .select({ id: orders.id })
       .from(orders)
+      .where(eq(orders.type, 'standard'))
       .orderBy(sql`${orders.createdAt} DESC`)
       .limit(1);
 
@@ -77,18 +85,18 @@ export class DashboardRepository {
 
   async getChartData(interval: 'daily' | 'monthly'): Promise<any[]> {
     const truncUnit = interval === 'daily' ? 'day' : 'month';
-    const result = await db.execute(
+    const result = (await db.execute(
       sql`
       SELECT 
         date_trunc(${truncUnit}, o.created_at) as date,
         COALESCE(SUM(o.total_price), 0)::int as revenue,
         COUNT(o.id)::int as total_orders
       FROM ${orders} o
-      WHERE o.status != 'cancelled'
+      WHERE o.status != 'cancelled' AND o.type = 'standard'
       GROUP BY date
       ORDER BY date ASC
-      `
-    ) as any;
+      `,
+    )) as any;
     return result.rows ? result.rows : (result as any[]);
   }
 }

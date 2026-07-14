@@ -1,32 +1,115 @@
 import { IOrderRepository } from '../repositories/order.repository';
+import { IUserRepository } from '../repositories/user.repository';
 import { ForbiddenError, NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { OrderWithDetails } from '../entities';
 import { redisClient } from '../db/redis';
+import { NotificationService } from './notification.service';
+import { RoleRepository } from '../repositories/role.repository';
 
 export class OrderService {
-  constructor(private readonly orderRepository: IOrderRepository) {}
+  private readonly roleRepository = new RoleRepository();
+
+  constructor(
+    private readonly orderRepository: IOrderRepository,
+    private readonly userRepository: IUserRepository,
+  ) {}
 
   async createOrder(
-    customerId: string,
-    items: { productId: string; quantity: number }[],
+    creatorId: string,
+    role: string,
+    orderData: {
+      type: 'standard' | 'distributor';
+      customerId?: string;
+      distributorId?: string;
+      communicationChannel?: 'whatsapp' | 'telegram';
+      items: { productId: string; quantity: number }[];
+    },
   ): Promise<OrderWithDetails> {
-    return this.orderRepository.create(customerId, items);
+    if (orderData.type === 'distributor') {
+      if (role !== 'admin' && role !== 'warehouse') {
+        throw new ForbiddenError('Only admin and warehouse staff can place orders to distributors');
+      }
+      if (!orderData.distributorId) {
+        throw new BadRequestError('Distributor ID is required for distributor orders');
+      }
+      if (!orderData.communicationChannel) {
+        throw new BadRequestError(
+          'Communication channel (whatsapp or telegram) is required for distributor orders',
+        );
+      }
+
+      const distributor = await this.userRepository.findById(orderData.distributorId);
+      if (!distributor) {
+        throw new NotFoundError(`Distributor with ID ${orderData.distributorId} not found`);
+      }
+      if (distributor.role !== 'distributor') {
+        throw new BadRequestError('The assigned user must have the distributor role');
+      }
+
+      const created = await this.orderRepository.create(
+        {
+          type: 'distributor',
+          distributorId: orderData.distributorId,
+          communicationChannel: orderData.communicationChannel,
+        },
+        orderData.items,
+      );
+
+      NotificationService.sendOrderToDistributor(created);
+
+      return created;
+    } else {
+      const customerId = orderData.customerId || creatorId;
+
+      const customer = await this.userRepository.findById(customerId);
+      if (!customer) {
+        throw new NotFoundError(`Customer with ID ${customerId} not found`);
+      }
+      if (customer.role !== 'customer') {
+        throw new BadRequestError('Only customers can have standard orders');
+      }
+
+      return this.orderRepository.create(
+        {
+          type: 'standard',
+          customerId,
+        },
+        orderData.items,
+      );
+    }
   }
 
   async getOrdersForUser(
     userId: string,
     role: string,
-    filters: { category?: string; status?: string; page?: number; limit?: number }
+    filters: {
+      category?: string;
+      status?: string;
+      page?: number;
+      limit?: number;
+      type?: 'standard' | 'distributor';
+    },
   ): Promise<{ data: OrderWithDetails[]; total: number }> {
     if (role === 'customer') {
-      return this.orderRepository.findAll({ ...filters, customerId: userId });
+      return this.orderRepository.findAll({ ...filters, customerId: userId, type: 'standard' });
+    }
+
+    if (role === 'distributor') {
+      return this.orderRepository.findAll({
+        ...filters,
+        distributorId: userId,
+        type: 'distributor',
+      });
     }
 
     if (role === 'driver') {
-      return this.orderRepository.findAll({ ...filters, assignedStaffId: userId });
+      return this.orderRepository.findAll({
+        ...filters,
+        assignedStaffId: userId,
+        type: 'standard',
+      });
     }
 
-    // Admins and Warehouse staff can see all orders
     return this.orderRepository.findAll(filters);
   }
 
@@ -59,6 +142,10 @@ export class OrderService {
       throw new ForbiddenError('You do not have permission to access this order');
     }
 
+    if (role === 'distributor' && order.distributorId !== userId) {
+      throw new ForbiddenError('You do not have permission to access this order');
+    }
+
     if (role === 'driver' && order.assignedStaffId !== userId) {
       throw new ForbiddenError('You do not have permission to access this order');
     }
@@ -71,12 +158,6 @@ export class OrderService {
     if (!order) {
       throw new NotFoundError(`Order with ID ${orderId} not found`);
     }
-
-    // Verify staff exists and has valid role
-    // Wait, in UserRepository, we only had findByEmail. We can search for staff or we can just fetch if needed.
-    // Actually, we don't strictly need to fetch user in memory if Postgres foreign key constraint catches invalid staffId.
-    // Drizzle will throw an error if assignedStaffId references a non-existent user.
-    // Let's just run the update, Drizzle foreign key constraint will do the safety checks!
 
     const updated = await this.orderRepository.update(orderId, { assignedStaffId: staffId });
 
@@ -100,54 +181,123 @@ export class OrderService {
       throw new NotFoundError(`Order with ID ${orderId} not found`);
     }
 
-    // Customer status transitions
-    if (role === 'customer') {
-      if (order.customerId !== userId) {
-        throw new ForbiddenError('You do not have permission to update this order');
-      }
-
-      if (status !== 'cancelled') {
-        throw new ForbiddenError('Customers can only transition orders to cancelled status');
-      }
-
-      if (order.status !== 'pending') {
-        throw new BadRequestError('Only pending orders can be cancelled');
-      }
-    }
-
-    // Driver status transitions
-    if (role === 'driver') {
-      if (order.assignedStaffId !== userId) {
-        throw new ForbiddenError('You are not assigned to this order');
-      }
-
-      const allowedDriverStatuses = ['dispatched', 'delivered'];
-      if (!allowedDriverStatuses.includes(status)) {
-        throw new BadRequestError('Drivers can only update status to dispatched or delivered');
-      }
-    }
-
-    // Warehouse status transitions
-    if (role === 'warehouse') {
-      const allowedWarehouseStatuses = ['processing', 'dispatched'];
-      if (!allowedWarehouseStatuses.includes(status)) {
-        throw new BadRequestError(
-          'Warehouse staff can only update status to processing or dispatched',
+    if (order.type === 'distributor') {
+      if (role !== 'admin' && role !== 'warehouse') {
+        throw new ForbiddenError(
+          'Only admin and warehouse staff can update distributor orders status',
         );
       }
+    } else {
+      if (role === 'customer') {
+        if (order.customerId !== userId) {
+          throw new ForbiddenError('You do not have permission to update this order');
+        }
+
+        if (status !== 'cancelled') {
+          throw new ForbiddenError('Customers can only transition orders to cancelled status');
+        }
+
+        if (order.status !== 'pending') {
+          throw new BadRequestError('Only pending orders can be cancelled');
+        }
+      }
+
+      if (role === 'driver') {
+        if (order.assignedStaffId !== userId) {
+          throw new ForbiddenError('You are not assigned to this order');
+        }
+
+        const allowedDriverStatuses = ['dispatched', 'delivered'];
+        if (!allowedDriverStatuses.includes(status)) {
+          throw new BadRequestError('Drivers can only update status to dispatched or delivered');
+        }
+      }
+
+      if (role === 'warehouse') {
+        const allowedWarehouseStatuses = ['processing', 'dispatched'];
+        if (!allowedWarehouseStatuses.includes(status)) {
+          throw new BadRequestError(
+            'Warehouse staff can only update status to processing or dispatched',
+          );
+        }
+      }
     }
+
+    const roleRecord = await this.roleRepository.findByName(role);
+    if (!roleRecord) throw new BadRequestError('Invalid role');
 
     const updated = await this.orderRepository.update(
       orderId,
       { status },
       userId,
-      role as 'customer' | 'admin' | 'warehouse' | 'driver',
+      roleRecord.id,
     );
 
     try {
       await redisClient.del(`order:${orderId}`);
     } catch (err) {
       // Gracefully handle redis delete failures
+    }
+
+    if (updated && updated.type === 'distributor') {
+      NotificationService.sendOrderToDistributor(updated);
+    }
+
+    return updated;
+  }
+
+  async editOrder(
+    orderId: string,
+    updateData: {
+      distributorId?: string;
+      communicationChannel?: 'whatsapp' | 'telegram';
+      status?: 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled';
+      items?: { productId: string; quantity: number }[];
+    },
+    userId: string,
+    role: string,
+  ): Promise<OrderWithDetails | null> {
+    if (role !== 'admin' && role !== 'warehouse') {
+      throw new ForbiddenError('Only admin and warehouse staff can edit distributor orders');
+    }
+
+    const order = await this.orderRepository.findById(orderId);
+    if (!order) {
+      throw new NotFoundError(`Order with ID ${orderId} not found`);
+    }
+
+    if (order.type !== 'distributor') {
+      throw new BadRequestError('Only distributor orders can be edited');
+    }
+
+    if (updateData.distributorId) {
+      const distributor = await this.userRepository.findById(updateData.distributorId);
+      if (!distributor) {
+        throw new NotFoundError(`Distributor with ID ${updateData.distributorId} not found`);
+      }
+      if (distributor.role !== 'distributor') {
+        throw new BadRequestError('The assigned user must have the distributor role');
+      }
+    }
+
+    const roleRecord = await this.roleRepository.findByName(role);
+    if (!roleRecord) throw new BadRequestError('Invalid role');
+
+    const updated = await this.orderRepository.edit(
+      orderId,
+      updateData,
+      userId,
+      roleRecord.id,
+    );
+
+    try {
+      await redisClient.del(`order:${orderId}`);
+    } catch (err) {
+      // Gracefully handle redis delete failures
+    }
+
+    if (updated) {
+      NotificationService.sendOrderToDistributor(updated);
     }
 
     return updated;

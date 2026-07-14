@@ -5,15 +5,11 @@ import { ForbiddenError } from '../shared/errors/app-error';
 import { GetOrdersQueryInput } from '../dtos/order.dto';
 
 export class OrderController {
-  constructor(private readonly orderService: OrderService) { }
+  constructor(private readonly orderService: OrderService) {}
 
   createOrder = async (req: Request, res: Response): Promise<void> => {
     const user = (req as AuthenticatedRequest).user!;
-    // if (user.role !== 'customer') {
-    //   throw new ForbiddenError('Only customers can place orders');
-    // }
-
-    const result = await this.orderService.createOrder(user.id, req.body.items);
+    const result = await this.orderService.createOrder(user.id, user.role, req.body);
 
     res.status(201).json({
       status: 'success',
@@ -28,13 +24,14 @@ export class OrderController {
     res: Response,
   ): Promise<void> => {
     const user = (req as unknown as AuthenticatedRequest).user!;
-    const { category, status, page, limit } = req.query;
+    const { category, status, page, limit, type } = req.query;
 
     const result = await this.orderService.getOrdersForUser(user.id, user.role, {
       category,
       status,
       page,
       limit,
+      type,
     });
 
     res.status(200).json({
@@ -83,6 +80,19 @@ export class OrderController {
     const orderId = req.params.id;
     const { status } = req.body;
     const result = await this.orderService.updateStatus(orderId, status, user.id, user.role);
+
+    res.status(200).json({
+      status: 'success',
+      data: {
+        order: result,
+      },
+    });
+  };
+
+  editOrder = async (req: Request, res: Response): Promise<void> => {
+    const user = (req as AuthenticatedRequest).user!;
+    const orderId = req.params.id;
+    const result = await this.orderService.editOrder(orderId, req.body, user.id, user.role);
 
     res.status(200).json({
       status: 'success',

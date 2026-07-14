@@ -7,6 +7,7 @@ import {
   text,
   timestamp,
   primaryKey,
+  doublePrecision,
 } from 'drizzle-orm/pg-core';
 
 export const products = pgTable('products', {
@@ -17,6 +18,11 @@ export const products = pgTable('products', {
   price: integer('price').notNull(), // price in cents
   cost: integer('cost').default(0).notNull(), // cost in cents for expense calculation
   imageUrl: varchar('image_url', { length: 500 }),
+  inventoryType: varchar('inventory_type', { length: 50 })
+    .$type<'count' | 'weight'>()
+    .default('count')
+    .notNull(),
+  stock: doublePrecision('stock').default(0).notNull(),
   inStock: boolean('in_stock').default(true).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),

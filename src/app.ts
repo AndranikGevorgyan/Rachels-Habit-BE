@@ -6,6 +6,7 @@ import orderRoutes from './api/order.routes';
 import categoryRoutes from './api/category.routes';
 import dashboardRoutes from './api/dashboard.routes';
 import userRoutes from './api/user.routes';
+import roleRoutes from './api/role.routes';
 import { errorHandler } from './middlewares/error.middleware';
 import { NotFoundError } from './shared/errors/app-error';
 
@@ -23,6 +24,7 @@ app.use('/api/v1/orders', orderRoutes);
 app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
 app.use('/api/v1/users', userRoutes);
+app.use('/api/v1/roles', roleRoutes);
 
 // Catch-all route (404 handler)
 app.use((_req, _res, next) => {

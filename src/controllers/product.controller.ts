@@ -26,4 +26,29 @@ export class ProductController {
       },
     });
   };
+
+  getProductSuppliers = async (req: Request, res: Response): Promise<void> => {
+    const { id } = req.params;
+    const result = await this.productService.getProductSuppliers(id);
+
+    res.status(200).json({
+      status: 'success',
+      results: result.length,
+      data: {
+        suppliers: result,
+      },
+    });
+  };
+
+  getAllSuppliersHistory = async (_req: Request, res: Response): Promise<void> => {
+    const result = await this.productService.getAllSuppliersHistory();
+
+    res.status(200).json({
+      status: 'success',
+      results: result.length,
+      data: {
+        history: result,
+      },
+    });
+  };
 }

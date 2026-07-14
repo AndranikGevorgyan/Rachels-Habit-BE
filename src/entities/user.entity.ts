@@ -1,14 +1,12 @@
 import { pgTable, uuid, varchar, timestamp, boolean } from 'drizzle-orm/pg-core';
+import { roles } from './role.entity';
 
 export const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),
   email: varchar('email', { length: 255 }).notNull().unique(),
   password: varchar('password', { length: 255 }), // nullable for social logins
   name: varchar('name', { length: 255 }).notNull(),
-  role: varchar('role', { length: 50 })
-    .$type<'customer' | 'admin' | 'warehouse' | 'driver'>()
-    .default('customer')
-    .notNull(),
+  roleId: uuid('role_id').references(() => roles.id).notNull(),
   authProvider: varchar('auth_provider', { length: 50 })
     .$type<'email' | 'google' | 'apple'>()
     .default('email')
@@ -23,3 +21,8 @@ export const users = pgTable('users', {
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
+
+export interface UserWithRole extends User {
+  role: string;
+  permissions: string[];
+}

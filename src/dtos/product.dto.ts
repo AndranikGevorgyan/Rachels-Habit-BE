@@ -16,6 +16,8 @@ export const createProductSchema = z.object({
     price: z.number().int().nonnegative('Price must be a positive integer in cents'),
     description: z.string().optional(),
     imageUrl: z.string().url('Image URL must be a valid URL').optional(),
+    inventoryType: z.enum(['count', 'weight']).default('count'),
+    stock: z.number().nonnegative('Stock must be a non-negative number').optional(),
     inStock: z.boolean().optional(),
   }),
 });

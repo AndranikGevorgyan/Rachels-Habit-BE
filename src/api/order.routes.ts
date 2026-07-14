@@ -1,16 +1,24 @@
 import { Router } from 'express';
 import { OrderRepository } from '../repositories/order.repository';
+import { UserRepository } from '../repositories/user.repository';
 import { OrderService } from '../services/order.service';
 import { OrderController } from '../controllers/order.controller';
 import { validate } from '../middlewares/validation.middleware';
 import { authenticate } from '../middlewares/auth.middleware';
-import { createOrderSchema, updateOrderStatusSchema, assignOrderSchema, getOrdersQuerySchema } from '../dtos/order.dto';
+import {
+  createOrderSchema,
+  updateOrderStatusSchema,
+  assignOrderSchema,
+  getOrdersQuerySchema,
+  editOrderSchema,
+} from '../dtos/order.dto';
 import { catchAsync } from '../middlewares/async.middleware';
 
 const router = Router();
 
 const orderRepository = new OrderRepository();
-const orderService = new OrderService(orderRepository);
+const userRepository = new UserRepository();
+const orderService = new OrderService(orderRepository, userRepository);
 const orderController = new OrderController(orderService);
 
 // Protect all order endpoints
@@ -25,5 +33,6 @@ router.patch(
   validate(updateOrderStatusSchema),
   catchAsync(orderController.updateOrderStatus as any),
 );
+router.patch('/:id', validate(editOrderSchema), catchAsync(orderController.editOrder as any));
 
 export default router;

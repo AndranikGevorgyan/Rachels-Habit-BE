@@ -2,26 +2,30 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { IUserRepository } from '../repositories/auth.repository';
 import { RegisterInput, LoginInput, SocialLoginInput } from '../dtos/auth.dto';
-import { ConflictError, UnauthorizedError } from '../shared/errors/app-error';
-import { User } from '../entities/user.entity';
+import { ConflictError, UnauthorizedError, BadRequestError } from '../shared/errors/app-error';
+
+import { UserWithRole } from '../repositories/auth.repository';
+import { RoleRepository } from '../repositories/role.repository';
 import { env } from '../config/env';
 
 interface AuthResponse {
-  user: Omit<User, 'password'>;
+  user: Omit<UserWithRole, 'password'>;
   token: string;
 }
 
 export class AuthService {
+  private readonly roleRepository = new RoleRepository();
+
   constructor(private readonly userRepository: IUserRepository) {}
 
-  private generateToken(user: User): string {
-    return jwt.sign({ id: user.id, email: user.email, role: user.role }, env.JWT_SECRET, {
+  private generateToken(user: UserWithRole): string {
+    return jwt.sign({ id: user.id, email: user.email, role: user.role, permissions: user.permissions }, env.JWT_SECRET, {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expiresIn: env.JWT_EXPIRES_IN as any,
     });
   }
 
-  private sanitizeUser(user: User): Omit<User, 'password'> {
+  private sanitizeUser(user: UserWithRole): Omit<UserWithRole, 'password'> {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password, ...userWithoutPassword } = user;
     return userWithoutPassword;
@@ -36,11 +40,14 @@ export class AuthService {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(input.password, salt);
 
+    const roleRecord = await this.roleRepository.findByName(input.role || 'customer');
+    if (!roleRecord) throw new BadRequestError('Invalid role');
+
     const createdUser = await this.userRepository.create({
       email: input.email,
       password: hashedPassword,
       name: input.name,
-      role: input.role,
+      roleId: roleRecord.id,
       authProvider: 'email',
     });
 
@@ -106,11 +113,14 @@ export class AuthService {
       };
     }
 
+    const roleRecord = await this.roleRepository.findByName('customer');
+    if (!roleRecord) throw new BadRequestError('Role not found');
+
     // Register new Customer via social media login
     const createdUser = await this.userRepository.create({
       email: input.email,
       name: input.name,
-      role: 'customer',
+      roleId: roleRecord.id,
       authProvider: input.provider,
       providerId: input.providerId,
     });

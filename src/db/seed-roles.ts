@@ -1,0 +1,52 @@
+import { db } from './connection';
+import { roles } from '../entities/role.entity';
+import { eq } from 'drizzle-orm';
+
+const defaultRoles = [
+  {
+    name: 'admin',
+    description: 'System administrator',
+    permissions: ['manage:users', 'manage:orders', 'manage:products', 'manage:inventory', 'manage:roles'],
+  },
+  {
+    name: 'warehouse',
+    description: 'Warehouse staff',
+    permissions: ['manage:orders', 'manage:inventory'],
+  },
+  {
+    name: 'driver',
+    description: 'Delivery driver',
+    permissions: ['update:order_status'],
+  },
+  {
+    name: 'distributor',
+    description: 'Distributor user',
+    permissions: ['view:assigned_orders', 'update:assigned_orders'],
+  },
+  {
+    name: 'customer',
+    description: 'End customer',
+    permissions: ['view:own_orders', 'create:orders'],
+  },
+];
+
+export async function seedRoles() {
+  console.log('Seeding default roles...');
+  try {
+    for (const roleData of defaultRoles) {
+      const [existing] = await db.select().from(roles).where(eq(roles.name, roleData.name)).limit(1);
+      
+      if (!existing) {
+        await db.insert(roles).values(roleData);
+        console.log(`Inserted role: ${roleData.name}`);
+      } else {
+        // Optionally update permissions if they've changed
+        await db.update(roles).set({ permissions: roleData.permissions }).where(eq(roles.id, existing.id));
+        console.log(`Updated permissions for role: ${roleData.name}`);
+      }
+    }
+    console.log('Roles seeding completed successfully.');
+  } catch (err) {
+    console.error('Failed to seed roles:', err);
+  }
+}

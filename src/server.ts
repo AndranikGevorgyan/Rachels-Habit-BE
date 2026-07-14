@@ -11,6 +11,8 @@ let server: Server;
 const startServer = async (): Promise<void> => {
   try {
     await connectRedis();
+    const { seedRoles } = await import('./db/seed-roles');
+    await seedRoles();
     const productRepository = new ProductRepository();
     await productRepository.seedInitialProducts();
   } catch (error) {

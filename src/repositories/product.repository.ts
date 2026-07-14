@@ -6,6 +6,9 @@ import {
   Product,
   NewProduct,
   ProductWithCategories,
+  orders,
+  orderItems,
+  users,
 } from '../entities';
 import { eq, and, ilike, sql } from 'drizzle-orm';
 import { logger } from '../shared/logger';
@@ -18,6 +21,8 @@ export interface IProductRepository {
   }): Promise<ProductWithCategories[]>;
   create(product: NewProduct, categoryNames?: string[]): Promise<Product>;
   seedInitialProducts(): Promise<void>;
+  findSuppliersByProduct(productId: string): Promise<any[]>;
+  findAllSuppliersHistory(): Promise<any[]>;
 }
 
 export class ProductRepository implements IProductRepository {
@@ -35,6 +40,8 @@ export class ProductRepository implements IProductRepository {
         price: products.price,
         cost: products.cost,
         imageUrl: products.imageUrl,
+        inventoryType: products.inventoryType,
+        stock: products.stock,
         inStock: products.inStock,
         createdAt: products.createdAt,
         updatedAt: products.updatedAt,
@@ -144,6 +151,8 @@ export class ProductRepository implements IProductRepository {
           type: 'fish',
           description: 'Wild-caught Atlantic salmon, rich in omega-3 fatty acids.',
           price: 1599,
+          inventoryType: 'weight' as const,
+          stock: 50.0,
         },
         categories: ['Protein', 'Seafood', 'Organic', 'Fresh'],
       },
@@ -153,6 +162,8 @@ export class ProductRepository implements IProductRepository {
           type: 'meat',
           description: 'Premium grass-fed ribeye steak sourced from local farms.',
           price: 2499,
+          inventoryType: 'weight' as const,
+          stock: 35.0,
         },
         categories: ['Protein', 'Meat', 'Local'],
       },
@@ -162,6 +173,8 @@ export class ProductRepository implements IProductRepository {
           type: 'poultry',
           description: 'Free-range, organic boneless chicken breast.',
           price: 999,
+          inventoryType: 'weight' as const,
+          stock: 60.0,
         },
         categories: ['Protein', 'Meat', 'Organic', 'Local'],
       },
@@ -171,6 +184,8 @@ export class ProductRepository implements IProductRepository {
           type: 'legumes',
           description: 'Dry red lentils, an excellent plant-based protein source.',
           price: 399,
+          inventoryType: 'weight' as const,
+          stock: 100.0,
         },
         categories: ['Protein', 'Vegan', 'Gluten-free'],
       },
@@ -181,6 +196,8 @@ export class ProductRepository implements IProductRepository {
           type: 'root',
           description: 'Crisp organic orange carrots from local soil.',
           price: 299,
+          inventoryType: 'weight' as const,
+          stock: 120.0,
         },
         categories: ['Vegetables', 'Organic', 'Local'],
       },
@@ -190,6 +207,8 @@ export class ProductRepository implements IProductRepository {
           type: 'leafy',
           description: 'Rich green spinach leaves, pre-washed and ready to cook.',
           price: 349,
+          inventoryType: 'weight' as const,
+          stock: 45.0,
         },
         categories: ['Vegetables', 'Organic', 'Fresh'],
       },
@@ -200,6 +219,8 @@ export class ProductRepository implements IProductRepository {
           type: 'berries',
           description: 'Sweet, seasonal organic blueberries.',
           price: 499,
+          inventoryType: 'weight' as const,
+          stock: 80.0,
         },
         categories: ['Fruits', 'Organic', 'Fresh'],
       },
@@ -209,6 +230,8 @@ export class ProductRepository implements IProductRepository {
           type: 'stone-fruit',
           description: 'Juicy, tree-ripened yellow peaches.',
           price: 599,
+          inventoryType: 'weight' as const,
+          stock: 75.0,
         },
         categories: ['Fruits', 'Local', 'Fresh'],
       },
@@ -218,6 +241,8 @@ export class ProductRepository implements IProductRepository {
           type: 'tropical',
           description: 'Sweet tropical Kent mangoes.',
           price: 699,
+          inventoryType: 'weight' as const,
+          stock: 90.0,
         },
         categories: ['Fruits', 'Organic'],
       },
@@ -228,6 +253,8 @@ export class ProductRepository implements IProductRepository {
           type: 'yogurt',
           description: 'Creamy, thick, plain unsweetened Greek yogurt.',
           price: 449,
+          inventoryType: 'count' as const,
+          stock: 150.0,
         },
         categories: ['Dairy', 'Organic'],
       },
@@ -237,6 +264,8 @@ export class ProductRepository implements IProductRepository {
           type: 'milk',
           description: 'Organic, non-homogenized whole milk.',
           price: 549,
+          inventoryType: 'count' as const,
+          stock: 120.0,
         },
         categories: ['Dairy', 'Organic', 'Local'],
       },
@@ -247,6 +276,8 @@ export class ProductRepository implements IProductRepository {
           type: 'multivitamins',
           description: 'Full spectrum daily vitamin and mineral supplement for gut health.',
           price: 1999,
+          inventoryType: 'count' as const,
+          stock: 50.0,
         },
         categories: ['Vitamins', 'Supplements', 'Gut-health'],
       },
@@ -256,6 +287,8 @@ export class ProductRepository implements IProductRepository {
           type: 'vitamin-c',
           description: 'Immune support vitamin C tablets.',
           price: 1299,
+          inventoryType: 'count' as const,
+          stock: 80.0,
         },
         categories: ['Vitamins', 'Supplements', 'Immunity'],
       },
@@ -265,6 +298,8 @@ export class ProductRepository implements IProductRepository {
           type: 'vitamin-d',
           description: 'High potency vitamin D3 for bone and immune support.',
           price: 1499,
+          inventoryType: 'count' as const,
+          stock: 100.0,
         },
         categories: ['Vitamins', 'Supplements', 'Immunity', 'Bone-health'],
       },
@@ -277,5 +312,57 @@ export class ProductRepository implements IProductRepository {
     logger.info(
       `Successfully seeded ${sampleProducts.length} sample products with normalized categories.`,
     );
+  }
+
+  async findSuppliersByProduct(productId: string): Promise<any[]> {
+    return db
+      .select({
+        distributorId: users.id,
+        distributorName: users.name,
+        distributorEmail: users.email,
+        quantity: orderItems.quantity,
+        price: orderItems.price,
+        cost: orderItems.cost,
+        orderId: orders.id,
+        deliveredAt: orders.updatedAt,
+      })
+      .from(orders)
+      .innerJoin(orderItems, eq(orders.id, orderItems.orderId))
+      .innerJoin(users, eq(orders.distributorId, users.id))
+      .where(
+        and(
+          eq(orders.type, 'distributor'),
+          eq(orders.status, 'delivered'),
+          eq(orderItems.productId, productId),
+        ),
+      )
+      .orderBy(sql`${orders.updatedAt} DESC`);
+  }
+
+  async findAllSuppliersHistory(): Promise<any[]> {
+    return db
+      .select({
+        productId: products.id,
+        productName: products.name,
+        distributorId: users.id,
+        distributorName: users.name,
+        distributorEmail: users.email,
+        quantity: orderItems.quantity,
+        price: orderItems.price,
+        cost: orderItems.cost,
+        orderId: orders.id,
+        deliveredAt: orders.updatedAt,
+      })
+      .from(orders)
+      .innerJoin(orderItems, eq(orders.id, orderItems.orderId))
+      .innerJoin(products, eq(orderItems.productId, products.id))
+      .innerJoin(users, eq(orders.distributorId, users.id))
+      .where(
+        and(
+          eq(orders.type, 'distributor'),
+          eq(orders.status, 'delivered'),
+        ),
+      )
+      .orderBy(sql`${orders.updatedAt} DESC`);
   }
 }

@@ -6,16 +6,20 @@ export const getOrdersQuerySchema = z.object({
     limit: z.coerce.number().int().min(1).max(100).default(10),
     category: z.string().optional(),
     status: z.enum(['pending', 'processing', 'dispatched', 'delivered', 'cancelled']).optional(),
+    type: z.enum(['standard', 'distributor']).optional(),
   }),
 });
 
 export const createOrderSchema = z.object({
   body: z.object({
+    type: z.enum(['standard', 'distributor']).default('standard'),
+    distributorId: z.string().uuid('Distributor ID must be a valid UUID').optional(),
+    communicationChannel: z.enum(['whatsapp', 'telegram']).optional(),
     items: z
       .array(
         z.object({
           productId: z.string().uuid('Product ID must be a valid UUID'),
-          quantity: z.number().int().positive('Quantity must be a positive integer'),
+          quantity: z.number().positive('Quantity must be positive'),
         }),
       )
       .min(1, 'Order must contain at least one item'),
@@ -36,7 +40,25 @@ export const assignOrderSchema = z.object({
   }),
 });
 
+export const editOrderSchema = z.object({
+  body: z.object({
+    distributorId: z.string().uuid('Distributor ID must be a valid UUID').optional(),
+    communicationChannel: z.enum(['whatsapp', 'telegram']).optional(),
+    status: z.enum(['pending', 'processing', 'dispatched', 'delivered', 'cancelled']).optional(),
+    items: z
+      .array(
+        z.object({
+          productId: z.string().uuid('Product ID must be a valid UUID'),
+          quantity: z.number().positive('Quantity must be positive'),
+        }),
+      )
+      .min(1, 'Order must contain at least one item')
+      .optional(),
+  }),
+});
+
 export type CreateOrderInput = z.infer<typeof createOrderSchema>['body'];
 export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusSchema>['body'];
 export type AssignOrderInput = z.infer<typeof assignOrderSchema>['body'];
 export type GetOrdersQueryInput = z.infer<typeof getOrdersQuerySchema>['query'];
+export type EditOrderInput = z.infer<typeof editOrderSchema>['body'];

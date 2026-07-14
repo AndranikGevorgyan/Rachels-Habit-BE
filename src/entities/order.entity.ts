@@ -1,13 +1,20 @@
-import { pgTable, uuid, varchar, integer, timestamp, primaryKey } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, integer, timestamp, primaryKey, doublePrecision } from 'drizzle-orm/pg-core';
 import { users } from './user.entity';
 import { products } from './product.entity';
+import { roles } from './role.entity';
 
 export const orders = pgTable('orders', {
   id: uuid('id').defaultRandom().primaryKey(),
   customerId: uuid('customer_id')
-    .references(() => users.id, { onDelete: 'restrict' })
-    .notNull(),
+    .references(() => users.id, { onDelete: 'restrict' }),
   assignedStaffId: uuid('assigned_staff_id').references(() => users.id, { onDelete: 'set null' }),
+  type: varchar('type', { length: 50 })
+    .$type<'standard' | 'distributor'>()
+    .default('standard')
+    .notNull(),
+  distributorId: uuid('distributor_id').references(() => users.id, { onDelete: 'restrict' }),
+  communicationChannel: varchar('communication_channel', { length: 50 })
+    .$type<'whatsapp' | 'telegram'>(),
   status: varchar('status', { length: 50 })
     .$type<'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled'>()
     .default('pending')
@@ -26,7 +33,7 @@ export const orderItems = pgTable(
     productId: uuid('product_id')
       .references(() => products.id, { onDelete: 'restrict' })
       .notNull(),
-    quantity: integer('quantity').notNull(),
+    quantity: doublePrecision('quantity').notNull(),
     price: integer('price').notNull(), // price in cents at purchase time
     cost: integer('cost').default(0).notNull(), // cost in cents at purchase time
   },
@@ -50,12 +57,10 @@ export const orderUsers = pgTable(
     userId: uuid('user_id')
       .references(() => users.id, { onDelete: 'cascade' })
       .notNull(),
-    role: varchar('role', { length: 50 })
-      .$type<'customer' | 'admin' | 'warehouse' | 'driver'>()
-      .notNull(),
+    roleId: uuid('role_id').references(() => roles.id).notNull(),
   },
   (t) => ({
-    pk: primaryKey({ columns: [t.orderId, t.userId, t.role] }),
+    pk: primaryKey({ columns: [t.orderId, t.userId, t.roleId] }),
   }),
 );
 
@@ -74,6 +79,6 @@ export interface OrderWithDetails extends Order {
     id: string;
     name: string;
     email: string;
-    role: 'customer' | 'admin' | 'warehouse' | 'driver';
+    role: string;
   }[];
 }
