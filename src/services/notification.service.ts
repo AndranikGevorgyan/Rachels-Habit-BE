@@ -1,5 +1,6 @@
 import { logger } from '../shared/logger';
 import { OrderWithDetails } from '../entities';
+import { QuickbooksService } from './quickbooks.service';
 
 export class NotificationService {
   static sendOrderToDistributor(order: OrderWithDetails): string | null {
@@ -21,7 +22,7 @@ export class NotificationService {
     const totalStr = `$${(order.totalPrice / 100).toFixed(2)}`;
 
     const message = `[MOCK NOTIFICATION]
-Sending order to Distributor via ${order.communicationChannel.toUpperCase()}
+Sending order to Distributor via QUICKBOOKS
 --------------------------------------------------
 To: ${distributorName} (${distributorEmail})
 Order ID: ${order.id}
@@ -33,6 +34,13 @@ Total Price: ${totalStr}
 --------------------------------------------------`;
 
     logger.info(message);
+
+    if (order.communicationChannel === 'quickbooks') {
+      QuickbooksService.createInvoice(order).catch((err) => {
+        logger.error(`Failed async quickbooks creation: ${err.message}`);
+      });
+    }
+
     return message;
   }
 }

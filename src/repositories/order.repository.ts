@@ -19,7 +19,9 @@ export interface IOrderRepository {
       type: 'standard' | 'distributor';
       customerId?: string;
       distributorId?: string;
-      communicationChannel?: 'whatsapp' | 'telegram';
+      communicationChannel?: 'quickbooks';
+      deliveryDate: Date;
+      stripePaymentIntentId?: string;
     },
     items: { productId: string; quantity: number }[],
   ): Promise<OrderWithDetails>;
@@ -32,6 +34,7 @@ export interface IOrderRepository {
     status?: string;
     page?: number;
     limit?: number;
+    deliveryDate?: string;
   }): Promise<{ data: OrderWithDetails[]; total: number }>;
   findById(orderId: string): Promise<OrderWithDetails | null>;
   update(
@@ -47,13 +50,15 @@ export interface IOrderRepository {
     orderId: string,
     updateData: {
       distributorId?: string;
-      communicationChannel?: 'whatsapp' | 'telegram';
+      communicationChannel?: 'quickbooks';
       status?: 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled';
       items?: { productId: string; quantity: number }[];
     },
     updatedById: string,
     updatedByRoleId: string,
   ): Promise<OrderWithDetails | null>;
+  updatePaymentStatusByIntentId(intentId: string, status: 'paid' | 'failed'): Promise<void>;
+  updateStripeIntentId(orderId: string, intentId: string): Promise<void>;
 }
 
 export class OrderRepository implements IOrderRepository {
@@ -62,7 +67,9 @@ export class OrderRepository implements IOrderRepository {
       type: 'standard' | 'distributor';
       customerId?: string;
       distributorId?: string;
-      communicationChannel?: 'whatsapp' | 'telegram';
+      communicationChannel?: 'quickbooks';
+      deliveryDate: Date;
+      stripePaymentIntentId?: string;
     },
     items: { productId: string; quantity: number }[],
   ): Promise<OrderWithDetails> {
@@ -116,8 +123,11 @@ export class OrderRepository implements IOrderRepository {
           customerId: orderData.customerId,
           distributorId: orderData.distributorId,
           communicationChannel: orderData.communicationChannel,
+          deliveryDate: orderData.deliveryDate,
+          stripePaymentIntentId: orderData.stripePaymentIntentId,
           totalPrice,
           status: 'pending',
+          paymentStatus: 'unpaid',
         })
         .returning();
 
@@ -131,8 +141,16 @@ export class OrderRepository implements IOrderRepository {
         });
       }
 
-      const [customerRole] = await tx.select().from(roles).where(eq(roles.name, 'customer')).limit(1);
-      const [distributorRole] = await tx.select().from(roles).where(eq(roles.name, 'distributor')).limit(1);
+      const [customerRole] = await tx
+        .select()
+        .from(roles)
+        .where(eq(roles.name, 'customer'))
+        .limit(1);
+      const [distributorRole] = await tx
+        .select()
+        .from(roles)
+        .where(eq(roles.name, 'distributor'))
+        .limit(1);
 
       // Add users to orderUsers table
       const orderUsersValues: {
@@ -195,6 +213,20 @@ export class OrderRepository implements IOrderRepository {
     });
   }
 
+  async updatePaymentStatusByIntentId(intentId: string, status: 'paid' | 'failed'): Promise<void> {
+    await db
+      .update(orders)
+      .set({ paymentStatus: status, updatedAt: new Date() })
+      .where(eq(orders.stripePaymentIntentId, intentId));
+  }
+
+  async updateStripeIntentId(orderId: string, intentId: string): Promise<void> {
+    await db
+      .update(orders)
+      .set({ stripePaymentIntentId: intentId, updatedAt: new Date() })
+      .where(eq(orders.id, orderId));
+  }
+
   async findAll(filter: {
     customerId?: string;
     assignedStaffId?: string;
@@ -204,6 +236,7 @@ export class OrderRepository implements IOrderRepository {
     status?: string;
     page?: number;
     limit?: number;
+    deliveryDate?: string;
   }): Promise<{ data: OrderWithDetails[]; total: number }> {
     const { page = 1, limit = 10 } = filter;
     const conditions = [];
@@ -230,6 +263,10 @@ export class OrderRepository implements IOrderRepository {
 
     if (filter.status) {
       conditions.push(eq(orders.status, filter.status as any));
+    }
+
+    if (filter.deliveryDate) {
+      conditions.push(eq(orders.deliveryDate, new Date(filter.deliveryDate)));
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
@@ -259,6 +296,9 @@ export class OrderRepository implements IOrderRepository {
         type: orders.type,
         distributorId: orders.distributorId,
         communicationChannel: orders.communicationChannel,
+        deliveryDate: orders.deliveryDate,
+        paymentStatus: orders.paymentStatus,
+        stripePaymentIntentId: orders.stripePaymentIntentId,
         status: orders.status,
         totalPrice: orders.totalPrice,
         createdAt: orders.createdAt,
@@ -318,6 +358,9 @@ export class OrderRepository implements IOrderRepository {
         type: orders.type,
         distributorId: orders.distributorId,
         communicationChannel: orders.communicationChannel,
+        deliveryDate: orders.deliveryDate,
+        paymentStatus: orders.paymentStatus,
+        stripePaymentIntentId: orders.stripePaymentIntentId,
         status: orders.status,
         totalPrice: orders.totalPrice,
         createdAt: orders.createdAt,
@@ -383,13 +426,11 @@ export class OrderRepository implements IOrderRepository {
         throw new NotFoundError(`Order with ID ${orderId} not found`);
       }
 
-      const statusChanged = updateData.status !== undefined && existingOrder.status !== updateData.status;
+      const statusChanged =
+        updateData.status !== undefined && existingOrder.status !== updateData.status;
 
       if (statusChanged) {
-        const itemsList = await tx
-          .select()
-          .from(orderItems)
-          .where(eq(orderItems.orderId, orderId));
+        const itemsList = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
 
         if (existingOrder.type === 'standard') {
           if (updateData.status === 'cancelled') {
@@ -494,7 +535,7 @@ export class OrderRepository implements IOrderRepository {
     orderId: string,
     updateData: {
       distributorId?: string;
-      communicationChannel?: 'whatsapp' | 'telegram';
+      communicationChannel?: 'quickbooks';
       status?: 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled';
       items?: { productId: string; quantity: number }[];
     },
@@ -510,10 +551,6 @@ export class OrderRepository implements IOrderRepository {
         .then((r) => r[0]);
       if (!order) {
         throw new NotFoundError(`Order with ID ${orderId} not found`);
-      }
-
-      if (order.type !== 'distributor') {
-        throw new BadRequestError('Only distributor orders can be edited');
       }
 
       if (order.status === 'delivered') {
@@ -538,6 +575,28 @@ export class OrderRepository implements IOrderRepository {
       if (updateData.items !== undefined) {
         let totalPrice = 0;
 
+        // Restore old items stock if it's a standard order
+        if (order.type === 'standard' && order.status !== 'cancelled') {
+          const oldItems = await tx
+            .select()
+            .from(orderItems)
+            .where(eq(orderItems.orderId, orderId));
+          for (const oldItem of oldItems) {
+            const [product] = await tx
+              .select()
+              .from(products)
+              .where(eq(products.id, oldItem.productId))
+              .limit(1);
+            if (product) {
+              const newStock = product.stock + oldItem.quantity;
+              await tx
+                .update(products)
+                .set({ stock: newStock, inStock: newStock > 0 })
+                .where(eq(products.id, product.id));
+            }
+          }
+        }
+
         for (const item of updateData.items) {
           const [product] = await tx
             .select()
@@ -549,6 +608,20 @@ export class OrderRepository implements IOrderRepository {
           }
           if (!product.inStock) {
             throw new BadRequestError(`Product ${product.name} is out of stock`);
+          }
+
+          // Deduct new items stock if it's a standard order
+          if (order.type === 'standard' && order.status !== 'cancelled') {
+            if (product.stock < item.quantity) {
+              throw new BadRequestError(
+                `Insufficient stock for product ${product.name}. Available: ${product.stock}, Requested: ${item.quantity}`,
+              );
+            }
+            const newStock = product.stock - item.quantity;
+            await tx
+              .update(products)
+              .set({ stock: newStock, inStock: newStock > 0 })
+              .where(eq(products.id, product.id));
           }
 
           const itemTotal = Math.round(product.price * item.quantity);
@@ -581,7 +654,10 @@ export class OrderRepository implements IOrderRepository {
       await tx.update(orders).set(fieldsToUpdate).where(eq(orders.id, orderId));
 
       if (updateData.status === 'delivered' && (order.status as string) !== 'delivered') {
-        const finalItems = updateData.items !== undefined ? verifiedItems : (await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId)));
+        const finalItems =
+          updateData.items !== undefined
+            ? verifiedItems
+            : await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
         for (const item of finalItems) {
           const [product] = await tx
             .select()
@@ -600,7 +676,11 @@ export class OrderRepository implements IOrderRepository {
       }
 
       if (updateData.distributorId !== undefined) {
-        const [distRole] = await tx.select().from(roles).where(eq(roles.name, 'distributor')).limit(1);
+        const [distRole] = await tx
+          .select()
+          .from(roles)
+          .where(eq(roles.name, 'distributor'))
+          .limit(1);
         if (distRole) {
           await tx
             .delete(orderUsers)

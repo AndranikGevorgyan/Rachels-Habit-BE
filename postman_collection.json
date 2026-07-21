@@ -225,7 +225,7 @@
             "url": "{{baseUrl}}/orders",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"type\": \"distributor\",\n  \"distributorId\": \"replace-with-uuid\",\n  \"communicationChannel\": \"whatsapp\",\n  \"items\": [\n    {\n      \"productId\": \"replace-with-uuid\",\n      \"quantity\": 2\n    }\n  ]\n}"
+              "raw": "{\n  \"type\": \"distributor\",\n  \"distributorId\": \"replace-with-uuid\",\n  \"communicationChannel\": \"quickbooks\",\n  \"items\": [\n    {\n      \"productId\": \"replace-with-uuid\",\n      \"quantity\": 2\n    }\n  ]\n}"
             }
           }
         },
@@ -376,7 +376,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"distributorId\": \"replace-with-uuid\",\n  \"communicationChannel\": \"telegram\",\n  \"status\": \"processing\",\n  \"items\": [\n    {\n      \"productId\": \"replace-with-uuid\",\n      \"quantity\": 5\n    }\n  ]\n}"
+              "raw": "{\n  \"distributorId\": \"replace-with-uuid\",\n  \"communicationChannel\": \"quickbooks\",\n  \"status\": \"processing\",\n  \"items\": [\n    {\n      \"productId\": \"replace-with-uuid\",\n      \"quantity\": 5\n    }\n  ]\n}"
             }
           }
         }
@@ -409,6 +409,51 @@
               }
             ],
             "url": "{{baseUrl}}/dashboard/chart?interval=daily"
+          }
+        }
+      ]
+    },
+    {
+      "name": "QuickBooks",
+      "item": [
+        {
+          "name": "Auth Redirect",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/quickbooks/auth"
+          }
+        },
+        {
+          "name": "Callback (Internal use)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/quickbooks/callback"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stripe",
+      "item": [
+        {
+          "name": "Webhook Listener",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "stripe-signature",
+                "value": "t=123,v1=abc"
+              }
+            ],
+            "url": "{{baseUrl}}/stripe/webhook",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"evt_123\",\n  \"type\": \"payment_intent.succeeded\"\n}"
+            }
           }
         }
       ]

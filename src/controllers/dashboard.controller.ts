@@ -13,7 +13,10 @@ export class DashboardController {
     });
   };
 
-  getChartData = async (req: Request<{}, {}, {}, ChartQueryInput>, res: Response): Promise<void> => {
+  getChartData = async (
+    req: Request<{}, {}, {}, ChartQueryInput>,
+    res: Response,
+  ): Promise<void> => {
     const { interval } = req.query;
     const chartData = await this.dashboardService.getChartData(interval);
     res.status(200).json({

@@ -35,7 +35,10 @@ export class UserController {
     });
   };
 
-  updateUser = async (req: Request<{ id: string }, {}, UpdateUserInput>, res: Response): Promise<void> => {
+  updateUser = async (
+    req: Request<{ id: string }, {}, UpdateUserInput>,
+    res: Response,
+  ): Promise<void> => {
     const user = await this.userService.updateUser(req.params.id, req.body);
 
     res.status(200).json({

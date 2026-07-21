@@ -7,6 +7,8 @@ import categoryRoutes from './api/category.routes';
 import dashboardRoutes from './api/dashboard.routes';
 import userRoutes from './api/user.routes';
 import roleRoutes from './api/role.routes';
+import quickbooksRoutes from './api/quickbooks.routes';
+import stripeRoutes from './api/stripe.routes';
 import { errorHandler } from './middlewares/error.middleware';
 import { NotFoundError } from './shared/errors/app-error';
 
@@ -14,6 +16,10 @@ const app = express();
 
 // Standard Middlewares
 app.use(cors());
+
+// Mount Stripe webhook before express.json so it gets raw body
+app.use('/api/v1/stripe', stripeRoutes);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -25,6 +31,7 @@ app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/roles', roleRoutes);
+app.use('/api/v1/quickbooks', quickbooksRoutes);
 
 // Catch-all route (404 handler)
 app.use((_req, _res, next) => {

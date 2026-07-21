@@ -25,9 +25,13 @@ export class UserService {
     return user;
   }
 
-  async createUser(userData: Partial<User> & { role?: string }): Promise<Omit<UserWithRole, 'password'>> {
+  async createUser(
+    userData: Partial<User> & { role?: string },
+  ): Promise<Omit<UserWithRole, 'password'>> {
     if (userData.role === 'customer') {
-      throw new BadRequestError('Admin cannot create customers. Customers must register/login via social login.');
+      throw new BadRequestError(
+        'Admin cannot create customers. Customers must register/login via social login.',
+      );
     }
     if (userData.password) {
       userData.password = await bcrypt.hash(userData.password, 10);
@@ -48,7 +52,10 @@ export class UserService {
     return userWithoutPassword as Omit<UserWithRole, 'password'>;
   }
 
-  async updateUser(userId: string, updateData: Partial<User> & { role?: string }): Promise<Omit<UserWithRole, 'password'>> {
+  async updateUser(
+    userId: string,
+    updateData: Partial<User> & { role?: string },
+  ): Promise<Omit<UserWithRole, 'password'>> {
     if (updateData.role === 'customer') {
       throw new BadRequestError('Admin cannot update user role to customer.');
     }

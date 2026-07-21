@@ -42,11 +42,7 @@ export class CategoryRepository {
   }
 
   async create(name: string) {
-    const [existing] = await db
-      .select()
-      .from(categories)
-      .where(eq(categories.name, name))
-      .limit(1);
+    const [existing] = await db.select().from(categories).where(eq(categories.name, name)).limit(1);
 
     if (existing) {
       throw new BadRequestError(`Category ${name} already exists`);

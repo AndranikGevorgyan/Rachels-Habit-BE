@@ -4,6 +4,7 @@ import { ForbiddenError, NotFoundError, BadRequestError } from '../shared/errors
 import { OrderWithDetails } from '../entities';
 import { redisClient } from '../db/redis';
 import { NotificationService } from './notification.service';
+import { StripeService } from './stripe.service';
 import { RoleRepository } from '../repositories/role.repository';
 
 export class OrderService {
@@ -21,10 +22,10 @@ export class OrderService {
       type: 'standard' | 'distributor';
       customerId?: string;
       distributorId?: string;
-      communicationChannel?: 'whatsapp' | 'telegram';
+      communicationChannel?: 'quickbooks';
       items: { productId: string; quantity: number }[];
     },
-  ): Promise<OrderWithDetails> {
+  ): Promise<OrderWithDetails & { clientSecret?: string }> {
     if (orderData.type === 'distributor') {
       if (role !== 'admin' && role !== 'warehouse') {
         throw new ForbiddenError('Only admin and warehouse staff can place orders to distributors');
@@ -34,7 +35,7 @@ export class OrderService {
       }
       if (!orderData.communicationChannel) {
         throw new BadRequestError(
-          'Communication channel (whatsapp or telegram) is required for distributor orders',
+          'Communication channel (quickbooks) is required for distributor orders',
         );
       }
 
@@ -46,11 +47,18 @@ export class OrderService {
         throw new BadRequestError('The assigned user must have the distributor role');
       }
 
+      const deliveryDate = new Date();
+      const currentDay = deliveryDate.getDay();
+      const daysUntilSaturday = (6 - currentDay + 7) % 7;
+      deliveryDate.setDate(deliveryDate.getDate() + daysUntilSaturday + 4);
+      deliveryDate.setHours(0, 0, 0, 0);
+
       const created = await this.orderRepository.create(
         {
           type: 'distributor',
           distributorId: orderData.distributorId,
           communicationChannel: orderData.communicationChannel,
+          deliveryDate,
         },
         orderData.items,
       );
@@ -69,13 +77,28 @@ export class OrderService {
         throw new BadRequestError('Only customers can have standard orders');
       }
 
-      return this.orderRepository.create(
+      const deliveryDate = new Date();
+      const currentDay = deliveryDate.getDay();
+      const daysUntilSaturday = (6 - currentDay + 7) % 7;
+      deliveryDate.setDate(deliveryDate.getDate() + daysUntilSaturday + 4);
+      deliveryDate.setHours(0, 0, 0, 0);
+
+      const created = await this.orderRepository.create(
         {
           type: 'standard',
           customerId,
+          deliveryDate,
         },
         orderData.items,
       );
+
+      const { clientSecret, intentId } = await StripeService.createBankTransferIntent(created);
+      await this.orderRepository.updateStripeIntentId(created.id, intentId);
+
+      return {
+        ...created,
+        clientSecret,
+      };
     }
   }
 
@@ -88,6 +111,7 @@ export class OrderService {
       page?: number;
       limit?: number;
       type?: 'standard' | 'distributor';
+      deliveryDate?: string;
     },
   ): Promise<{ data: OrderWithDetails[]; total: number }> {
     if (role === 'customer') {
@@ -226,12 +250,7 @@ export class OrderService {
     const roleRecord = await this.roleRepository.findByName(role);
     if (!roleRecord) throw new BadRequestError('Invalid role');
 
-    const updated = await this.orderRepository.update(
-      orderId,
-      { status },
-      userId,
-      roleRecord.id,
-    );
+    const updated = await this.orderRepository.update(orderId, { status }, userId, roleRecord.id);
 
     try {
       await redisClient.del(`order:${orderId}`);
@@ -250,24 +269,33 @@ export class OrderService {
     orderId: string,
     updateData: {
       distributorId?: string;
-      communicationChannel?: 'whatsapp' | 'telegram';
+      communicationChannel?: 'quickbooks';
       status?: 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled';
       items?: { productId: string; quantity: number }[];
     },
     userId: string,
     role: string,
   ): Promise<OrderWithDetails | null> {
-    if (role !== 'admin' && role !== 'warehouse') {
-      throw new ForbiddenError('Only admin and warehouse staff can edit distributor orders');
-    }
-
     const order = await this.orderRepository.findById(orderId);
     if (!order) {
       throw new NotFoundError(`Order with ID ${orderId} not found`);
     }
 
-    if (order.type !== 'distributor') {
-      throw new BadRequestError('Only distributor orders can be edited');
+    if (order.type === 'distributor') {
+      if (role !== 'admin' && role !== 'warehouse') {
+        throw new ForbiddenError('Only admin and warehouse staff can edit distributor orders');
+      }
+    } else {
+      if (role === 'customer') {
+        if (order.customerId !== userId) {
+          throw new ForbiddenError('You do not have permission to edit this order');
+        }
+        if (order.status !== 'pending') {
+          throw new BadRequestError('Only pending standard orders can be edited by customers');
+        }
+      } else if (role !== 'admin' && role !== 'warehouse') {
+        throw new ForbiddenError('Only admin and warehouse staff can edit standard orders');
+      }
     }
 
     if (updateData.distributorId) {
@@ -283,12 +311,7 @@ export class OrderService {
     const roleRecord = await this.roleRepository.findByName(role);
     if (!roleRecord) throw new BadRequestError('Invalid role');
 
-    const updated = await this.orderRepository.edit(
-      orderId,
-      updateData,
-      userId,
-      roleRecord.id,
-    );
+    const updated = await this.orderRepository.edit(orderId, updateData, userId, roleRecord.id);
 
     try {
       await redisClient.del(`order:${orderId}`);

@@ -27,7 +27,11 @@ router.use(authenticate);
 router.post('/', validate(createOrderSchema), catchAsync(orderController.createOrder as any));
 router.get('/', validate(getOrdersQuerySchema), catchAsync(orderController.getOrders as any));
 router.get('/:id', catchAsync(orderController.getOrderDetails as any));
-router.patch('/:id/assign', validate(assignOrderSchema), catchAsync(orderController.assignOrder as any));
+router.patch(
+  '/:id/assign',
+  validate(assignOrderSchema),
+  catchAsync(orderController.assignOrder as any),
+);
 router.patch(
   '/:id/status',
   validate(updateOrderStatusSchema),

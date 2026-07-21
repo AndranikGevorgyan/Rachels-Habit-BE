@@ -7,6 +7,8 @@ export const getOrdersQuerySchema = z.object({
     category: z.string().optional(),
     status: z.enum(['pending', 'processing', 'dispatched', 'delivered', 'cancelled']).optional(),
     type: z.enum(['standard', 'distributor']).optional(),
+    deliveryDate: z.string().optional(),
+    paymentStatus: z.enum(['unpaid', 'paid', 'failed']).optional(),
   }),
 });
 
@@ -14,7 +16,7 @@ export const createOrderSchema = z.object({
   body: z.object({
     type: z.enum(['standard', 'distributor']).default('standard'),
     distributorId: z.string().uuid('Distributor ID must be a valid UUID').optional(),
-    communicationChannel: z.enum(['whatsapp', 'telegram']).optional(),
+    communicationChannel: z.enum(['quickbooks']).optional(),
     items: z
       .array(
         z.object({
@@ -43,7 +45,7 @@ export const assignOrderSchema = z.object({
 export const editOrderSchema = z.object({
   body: z.object({
     distributorId: z.string().uuid('Distributor ID must be a valid UUID').optional(),
-    communicationChannel: z.enum(['whatsapp', 'telegram']).optional(),
+    communicationChannel: z.enum(['quickbooks']).optional(),
     status: z.enum(['pending', 'processing', 'dispatched', 'delivered', 'cancelled']).optional(),
     items: z
       .array(

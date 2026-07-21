@@ -6,7 +6,13 @@ const defaultRoles = [
   {
     name: 'admin',
     description: 'System administrator',
-    permissions: ['manage:users', 'manage:orders', 'manage:products', 'manage:inventory', 'manage:roles'],
+    permissions: [
+      'manage:users',
+      'manage:orders',
+      'manage:products',
+      'manage:inventory',
+      'manage:roles',
+    ],
   },
   {
     name: 'warehouse',
@@ -34,14 +40,21 @@ export async function seedRoles() {
   console.log('Seeding default roles...');
   try {
     for (const roleData of defaultRoles) {
-      const [existing] = await db.select().from(roles).where(eq(roles.name, roleData.name)).limit(1);
-      
+      const [existing] = await db
+        .select()
+        .from(roles)
+        .where(eq(roles.name, roleData.name))
+        .limit(1);
+
       if (!existing) {
         await db.insert(roles).values(roleData);
         console.log(`Inserted role: ${roleData.name}`);
       } else {
         // Optionally update permissions if they've changed
-        await db.update(roles).set({ permissions: roleData.permissions }).where(eq(roles.id, existing.id));
+        await db
+          .update(roles)
+          .set({ permissions: roleData.permissions })
+          .where(eq(roles.id, existing.id));
         console.log(`Updated permissions for role: ${roleData.name}`);
       }
     }

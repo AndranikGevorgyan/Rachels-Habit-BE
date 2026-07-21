@@ -48,7 +48,7 @@ export class UserRepository implements IUserRepository {
       .orderBy(desc(users.createdAt));
 
     return {
-      data: data.map(d => ({ ...d.user, role: d.roleName, permissions: d.permissions })),
+      data: data.map((d) => ({ ...d.user, role: d.roleName, permissions: d.permissions })),
       total: totalCount.count,
     };
   }
@@ -70,7 +70,10 @@ export class UserRepository implements IUserRepository {
   }
 
   async create(userData: Partial<User>): Promise<UserWithRole> {
-    const [newUser] = await db.insert(users).values(userData as any).returning();
+    const [newUser] = await db
+      .insert(users)
+      .values(userData as any)
+      .returning();
     const [role] = await db.select().from(roles).where(eq(roles.id, newUser.roleId)).limit(1);
     return { ...newUser, role: role.name, permissions: role.permissions };
   }

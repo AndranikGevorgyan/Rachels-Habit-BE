@@ -357,12 +357,7 @@ export class ProductRepository implements IProductRepository {
       .innerJoin(orderItems, eq(orders.id, orderItems.orderId))
       .innerJoin(products, eq(orderItems.productId, products.id))
       .innerJoin(users, eq(orders.distributorId, users.id))
-      .where(
-        and(
-          eq(orders.type, 'distributor'),
-          eq(orders.status, 'delivered'),
-        ),
-      )
+      .where(and(eq(orders.type, 'distributor'), eq(orders.status, 'delivered')))
       .orderBy(sql`${orders.updatedAt} DESC`);
   }
 }

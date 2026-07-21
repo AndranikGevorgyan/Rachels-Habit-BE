@@ -16,6 +16,10 @@ const dashboardController = new DashboardController(dashboardService);
 router.use(authenticate, authorize('admin'));
 
 router.get('/stats', catchAsync(dashboardController.getStats as any));
-router.get('/chart', validate(chartQuerySchema), catchAsync(dashboardController.getChartData as any));
+router.get(
+  '/chart',
+  validate(chartQuerySchema),
+  catchAsync(dashboardController.getChartData as any),
+);
 
 export default router;

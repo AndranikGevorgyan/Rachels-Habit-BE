@@ -1,25 +1,37 @@
-import { pgTable, uuid, varchar, integer, timestamp, primaryKey, doublePrecision } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  uuid,
+  varchar,
+  integer,
+  timestamp,
+  primaryKey,
+  doublePrecision,
+} from 'drizzle-orm/pg-core';
 import { users } from './user.entity';
 import { products } from './product.entity';
 import { roles } from './role.entity';
 
 export const orders = pgTable('orders', {
   id: uuid('id').defaultRandom().primaryKey(),
-  customerId: uuid('customer_id')
-    .references(() => users.id, { onDelete: 'restrict' }),
+  customerId: uuid('customer_id').references(() => users.id, { onDelete: 'restrict' }),
   assignedStaffId: uuid('assigned_staff_id').references(() => users.id, { onDelete: 'set null' }),
   type: varchar('type', { length: 50 })
     .$type<'standard' | 'distributor'>()
     .default('standard')
     .notNull(),
   distributorId: uuid('distributor_id').references(() => users.id, { onDelete: 'restrict' }),
-  communicationChannel: varchar('communication_channel', { length: 50 })
-    .$type<'whatsapp' | 'telegram'>(),
+  communicationChannel: varchar('communication_channel', { length: 50 }).$type<'quickbooks'>(),
   status: varchar('status', { length: 50 })
     .$type<'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled'>()
     .default('pending')
     .notNull(),
   totalPrice: integer('total_price').notNull(), // totalPrice in cents
+  deliveryDate: timestamp('delivery_date').notNull(),
+  paymentStatus: varchar('payment_status', { length: 50 })
+    .$type<'unpaid' | 'paid' | 'failed'>()
+    .default('unpaid')
+    .notNull(),
+  stripePaymentIntentId: varchar('stripe_payment_intent_id', { length: 255 }),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
@@ -57,7 +69,9 @@ export const orderUsers = pgTable(
     userId: uuid('user_id')
       .references(() => users.id, { onDelete: 'cascade' })
       .notNull(),
-    roleId: uuid('role_id').references(() => roles.id).notNull(),
+    roleId: uuid('role_id')
+      .references(() => roles.id)
+      .notNull(),
   },
   (t) => ({
     pk: primaryKey({ columns: [t.orderId, t.userId, t.roleId] }),

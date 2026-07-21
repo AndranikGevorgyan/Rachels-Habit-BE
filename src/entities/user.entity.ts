@@ -6,7 +6,9 @@ export const users = pgTable('users', {
   email: varchar('email', { length: 255 }).notNull().unique(),
   password: varchar('password', { length: 255 }), // nullable for social logins
   name: varchar('name', { length: 255 }).notNull(),
-  roleId: uuid('role_id').references(() => roles.id).notNull(),
+  roleId: uuid('role_id')
+    .references(() => roles.id)
+    .notNull(),
   authProvider: varchar('auth_provider', { length: 50 })
     .$type<'email' | 'google' | 'apple'>()
     .default('email')

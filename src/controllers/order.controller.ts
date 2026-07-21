@@ -24,7 +24,7 @@ export class OrderController {
     res: Response,
   ): Promise<void> => {
     const user = (req as unknown as AuthenticatedRequest).user!;
-    const { category, status, page, limit, type } = req.query;
+    const { category, status, page, limit, type, deliveryDate } = req.query;
 
     const result = await this.orderService.getOrdersForUser(user.id, user.role, {
       category,
@@ -32,6 +32,7 @@ export class OrderController {
       page,
       limit,
       type,
+      deliveryDate,
     });
 
     res.status(200).json({

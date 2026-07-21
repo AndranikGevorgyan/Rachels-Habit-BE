@@ -19,10 +19,14 @@ export class AuthService {
   constructor(private readonly userRepository: IUserRepository) {}
 
   private generateToken(user: UserWithRole): string {
-    return jwt.sign({ id: user.id, email: user.email, role: user.role, permissions: user.permissions }, env.JWT_SECRET, {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      expiresIn: env.JWT_EXPIRES_IN as any,
-    });
+    return jwt.sign(
+      { id: user.id, email: user.email, role: user.role, permissions: user.permissions },
+      env.JWT_SECRET,
+      {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        expiresIn: env.JWT_EXPIRES_IN as any,
+      },
+    );
   }
 
   private sanitizeUser(user: UserWithRole): Omit<UserWithRole, 'password'> {
