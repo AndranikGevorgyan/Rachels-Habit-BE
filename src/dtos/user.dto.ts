@@ -31,6 +31,13 @@ export const updateUserSchema = z.object({
   }),
 });
 
+export const updatePushTokenSchema = z.object({
+  body: z.object({
+    pushToken: z.string().min(1, 'Push token is required'),
+  }),
+});
+
 export type GetUsersQueryInput = z.infer<typeof getUsersQuerySchema>['query'];
 export type CreateUserInput = z.infer<typeof createUserSchema>['body'];
 export type UpdateUserInput = z.infer<typeof updateUserSchema>['body'];
+export type UpdatePushTokenInput = z.infer<typeof updatePushTokenSchema>['body'];

@@ -6,6 +6,7 @@ import { redisClient } from '../db/redis';
 import { NotificationService } from './notification.service';
 import { StripeService } from './stripe.service';
 import { RoleRepository } from '../repositories/role.repository';
+import { PushService } from './push.service';
 
 export class OrderService {
   private readonly roleRepository = new RoleRepository();
@@ -260,6 +261,11 @@ export class OrderService {
 
     if (updated && updated.type === 'distributor') {
       NotificationService.sendOrderToDistributor(updated);
+    } else if (updated && updated.type === 'standard' && updated.customerId) {
+      const customer = await this.userRepository.findById(updated.customerId);
+      if (customer && customer.pushToken) {
+        PushService.sendOrderStatusUpdate(customer.pushToken, updated.id, updated.status);
+      }
     }
 
     return updated;

@@ -2,9 +2,10 @@ import Stripe from 'stripe';
 import { OrderWithDetails } from '../entities';
 import { OrderRepository } from '../repositories/order.repository';
 import { logger } from '../shared/logger';
+import { env } from '../config/env';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {} as any);
+const stripe = new Stripe(env.STRIPE_SECRET_KEY as string, {} as any);
 
 const orderRepository = new OrderRepository();
 

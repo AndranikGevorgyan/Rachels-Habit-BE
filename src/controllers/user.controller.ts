@@ -46,4 +46,19 @@ export class UserController {
       data: { user },
     });
   };
+
+  updatePushToken = async (
+    req: Request<{}, {}, { pushToken: string }> & { user?: { id: string } },
+    res: Response,
+  ): Promise<void> => {
+    const userId = req.user?.id;
+    if (!userId) throw new Error('User not authenticated');
+
+    await this.userService.updateUser(userId, { pushToken: req.body.pushToken });
+
+    res.status(200).json({
+      status: 'success',
+      message: 'Push token updated successfully',
+    });
+  };
 }

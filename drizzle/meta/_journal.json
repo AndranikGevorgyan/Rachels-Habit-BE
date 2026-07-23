@@ -15,6 +15,13 @@
       "when": 1784635545894,
       "tag": "0001_flashy_changeling",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1784732282896,
+      "tag": "0002_plain_katie_power",
+      "breakpoints": true
     }
   ]
 }

@@ -4,32 +4,33 @@ import { db } from '../db/connection';
 import { settings } from '../entities/setting.entity';
 import { eq } from 'drizzle-orm';
 import { logger } from '../shared/logger';
+import { env } from '../config/env';
 
 export class QuickbooksService {
   private static readonly TOKEN_KEY = 'quickbooks_tokens';
 
   private static get apiBaseUrl() {
-    return process.env.QUICKBOOKS_ENVIRONMENT === 'production'
+    return env.QUICKBOOKS_ENVIRONMENT === 'production'
       ? 'https://quickbooks.api.intuit.com'
       : 'https://sandbox-quickbooks.api.intuit.com';
   }
 
   private static get authHeader() {
-    const authString = `${process.env.QUICKBOOKS_CLIENT_ID}:${process.env.QUICKBOOKS_CLIENT_SECRET}`;
+    const authString = `${env.QUICKBOOKS_CLIENT_ID}:${env.QUICKBOOKS_CLIENT_SECRET}`;
     return `Basic ${Buffer.from(authString).toString('base64')}`;
   }
 
   static getAuthUrl(): string {
-    const clientId = process.env.QUICKBOOKS_CLIENT_ID;
-    const redirectUri = process.env.QUICKBOOKS_REDIRECT_URI;
+    const clientId = env.QUICKBOOKS_CLIENT_ID;
+    const redirectUri = env.QUICKBOOKS_REDIRECT_URI;
     const scope = 'com.intuit.quickbooks.accounting';
     const state = 'security_token_xyz';
 
-    return `https://appcenter.intuit.com/connect/oauth2?client_id=${clientId}&response_type=code&scope=${scope}&redirect_uri=${redirectUri}&state=${state}`;
+    return `https://appcenter.intuit.com/connect/oauth2?client_id=${clientId}&response_type=code&scope=${scope}&redirect_uri=${encodeURIComponent(redirectUri!)}&state=${state}`;
   }
 
   static async exchangeCodeForToken(code: string, realmId: string): Promise<void> {
-    const redirectUri = process.env.QUICKBOOKS_REDIRECT_URI;
+    const redirectUri = env.QUICKBOOKS_REDIRECT_URI;
     const data = new URLSearchParams({
       grant_type: 'authorization_code',
       code,

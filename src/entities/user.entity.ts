@@ -15,6 +15,7 @@ export const users = pgTable('users', {
     .notNull(),
   providerId: varchar('provider_id', { length: 255 }), // ID returned by OAuth provider
   isSubscribed: boolean('is_subscribed').default(false).notNull(),
+  pushToken: varchar('push_token', { length: 255 }),
   isBlocked: boolean('is_blocked').default(false).notNull(),
   status: varchar('status', { length: 50 }).default('regular').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
