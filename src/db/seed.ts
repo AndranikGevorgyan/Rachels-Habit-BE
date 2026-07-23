@@ -4,10 +4,7 @@ import {
   users,
   categories,
   products,
-  productCategories,
-  orders,
-  orderItems,
-  orderUsers
+  productCategories
 } from '../entities';
 import { eq } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
@@ -55,9 +52,6 @@ export async function seed() {
       await db.insert(users).values(u);
     }
   }
-
-  const allUsers = await db.select().from(users);
-  const getUser = (email: string) => allUsers.find(u => u.email === email)!;
 
   // 3. Categories
   console.log('Seeding categories...');
