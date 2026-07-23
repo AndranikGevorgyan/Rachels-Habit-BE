@@ -209,7 +209,7 @@
       "name": "Orders",
       "item": [
         {
-          "name": "Create Order",
+          "name": "Create Distributor Order",
           "request": {
             "method": "POST",
             "header": [
@@ -226,6 +226,48 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"type\": \"distributor\",\n  \"distributorId\": \"replace-with-uuid\",\n  \"communicationChannel\": \"quickbooks\",\n  \"items\": [\n    {\n      \"productId\": \"replace-with-uuid\",\n      \"quantity\": 2\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Standard Order (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"standard\",\n  \"customerId\": \"replace-with-uuid\",\n  \"items\": [\n    {\n      \"productId\": \"replace-with-uuid\",\n      \"quantity\": 2\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Standard Order (Customer)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"standard\",\n  \"items\": [\n    {\n      \"productId\": \"replace-with-uuid\",\n      \"quantity\": 2\n    }\n  ]\n}"
             }
           }
         },

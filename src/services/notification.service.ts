@@ -4,13 +4,14 @@ import { QuickbooksService } from './quickbooks.service';
 
 export class NotificationService {
   static sendOrderToDistributor(order: OrderWithDetails): string | null {
-    if (order.type !== 'distributor' || !order.distributorId || !order.communicationChannel) {
+    const distributor = order.users.find((u) => u.role === 'distributor');
+    
+    if (order.type !== 'distributor' || !distributor || !order.communicationChannel) {
       return null;
     }
 
-    const distributor = order.users.find((u) => u.role === 'distributor');
-    const distributorName = distributor ? distributor.name : 'Unknown Distributor';
-    const distributorEmail = distributor ? distributor.email : 'No Email';
+    const distributorName = distributor.name;
+    const distributorEmail = distributor.email;
 
     const itemsStr = order.items
       .map(

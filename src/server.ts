@@ -4,17 +4,13 @@ import { env } from './config/env';
 import { logger } from './shared/logger';
 import { pool } from './db/connection';
 import { connectRedis, redisClient } from './db/redis';
-import { ProductRepository } from './repositories/product.repository';
+
 
 let server: Server;
 
 const startServer = async (): Promise<void> => {
   try {
     await connectRedis();
-    const { seedRoles } = await import('./db/seed-roles');
-    await seedRoles();
-    const productRepository = new ProductRepository();
-    await productRepository.seedInitialProducts();
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
     logger.error(`Failed startup steps: ${msg}`);

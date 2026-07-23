@@ -9,6 +9,8 @@ import {
   orders,
   orderItems,
   users,
+  orderUsers,
+  roles,
 } from '../entities';
 import { eq, and, ilike, sql } from 'drizzle-orm';
 import { logger } from '../shared/logger';
@@ -328,11 +330,14 @@ export class ProductRepository implements IProductRepository {
       })
       .from(orders)
       .innerJoin(orderItems, eq(orders.id, orderItems.orderId))
-      .innerJoin(users, eq(orders.distributorId, users.id))
+      .innerJoin(orderUsers, eq(orders.id, orderUsers.orderId))
+      .innerJoin(users, eq(orderUsers.userId, users.id))
+      .innerJoin(roles, eq(orderUsers.roleId, roles.id))
       .where(
         and(
           eq(orders.type, 'distributor'),
           eq(orders.status, 'delivered'),
+          eq(roles.name, 'distributor'),
           eq(orderItems.productId, productId),
         ),
       )
@@ -356,8 +361,10 @@ export class ProductRepository implements IProductRepository {
       .from(orders)
       .innerJoin(orderItems, eq(orders.id, orderItems.orderId))
       .innerJoin(products, eq(orderItems.productId, products.id))
-      .innerJoin(users, eq(orders.distributorId, users.id))
-      .where(and(eq(orders.type, 'distributor'), eq(orders.status, 'delivered')))
+      .innerJoin(orderUsers, eq(orders.id, orderUsers.orderId))
+      .innerJoin(users, eq(orderUsers.userId, users.id))
+      .innerJoin(roles, eq(orderUsers.roleId, roles.id))
+      .where(and(eq(orders.type, 'distributor'), eq(orders.status, 'delivered'), eq(roles.name, 'distributor')))
       .orderBy(sql`${orders.updatedAt} DESC`);
   }
 }

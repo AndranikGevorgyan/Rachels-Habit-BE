@@ -13,13 +13,10 @@ import { roles } from './role.entity';
 
 export const orders = pgTable('orders', {
   id: uuid('id').defaultRandom().primaryKey(),
-  customerId: uuid('customer_id').references(() => users.id, { onDelete: 'restrict' }),
-  assignedStaffId: uuid('assigned_staff_id').references(() => users.id, { onDelete: 'set null' }),
   type: varchar('type', { length: 50 })
     .$type<'standard' | 'distributor'>()
     .default('standard')
     .notNull(),
-  distributorId: uuid('distributor_id').references(() => users.id, { onDelete: 'restrict' }),
   communicationChannel: varchar('communication_channel', { length: 50 }).$type<'quickbooks'>(),
   status: varchar('status', { length: 50 })
     .$type<'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled'>()

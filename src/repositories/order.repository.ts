@@ -10,25 +10,22 @@ import {
   roles,
   OrderWithDetails,
 } from '../entities';
-import { eq, and, sql } from 'drizzle-orm';
+import { eq, and, sql, inArray } from 'drizzle-orm';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 
 export interface IOrderRepository {
   create(
     orderData: {
       type: 'standard' | 'distributor';
-      customerId?: string;
-      distributorId?: string;
       communicationChannel?: 'quickbooks';
       deliveryDate: Date;
       stripePaymentIntentId?: string;
     },
     items: { productId: string; quantity: number }[],
+    orderUserLinks: { userId: string; roleId: string }[],
   ): Promise<OrderWithDetails>;
   findAll(filter: {
-    customerId?: string;
-    assignedStaffId?: string;
-    distributorId?: string;
+    userId?: string;
     type?: 'standard' | 'distributor';
     category?: string;
     status?: string;
@@ -41,7 +38,6 @@ export interface IOrderRepository {
     orderId: string,
     updateData: {
       status?: 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled';
-      assignedStaffId?: string | null;
     },
     updatedById?: string,
     updatedByRoleId?: string,
@@ -49,10 +45,10 @@ export interface IOrderRepository {
   edit(
     orderId: string,
     updateData: {
-      distributorId?: string;
       communicationChannel?: 'quickbooks';
       status?: 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled';
       items?: { productId: string; quantity: number }[];
+      orderUserLinks?: { userId: string; roleId: string }[];
     },
     updatedById: string,
     updatedByRoleId: string,
@@ -65,13 +61,12 @@ export class OrderRepository implements IOrderRepository {
   async create(
     orderData: {
       type: 'standard' | 'distributor';
-      customerId?: string;
-      distributorId?: string;
       communicationChannel?: 'quickbooks';
       deliveryDate: Date;
       stripePaymentIntentId?: string;
     },
     items: { productId: string; quantity: number }[],
+    orderUserLinks: { userId: string; roleId: string }[],
   ): Promise<OrderWithDetails> {
     return db.transaction(async (tx) => {
       let totalPrice = 0;
@@ -120,8 +115,6 @@ export class OrderRepository implements IOrderRepository {
         .insert(orders)
         .values({
           type: orderData.type,
-          customerId: orderData.customerId,
-          distributorId: orderData.distributorId,
           communicationChannel: orderData.communicationChannel,
           deliveryDate: orderData.deliveryDate,
           stripePaymentIntentId: orderData.stripePaymentIntentId,
@@ -141,75 +134,15 @@ export class OrderRepository implements IOrderRepository {
         });
       }
 
-      const [customerRole] = await tx
-        .select()
-        .from(roles)
-        .where(eq(roles.name, 'customer'))
-        .limit(1);
-      const [distributorRole] = await tx
-        .select()
-        .from(roles)
-        .where(eq(roles.name, 'distributor'))
-        .limit(1);
-
-      // Add users to orderUsers table
-      const orderUsersValues: {
-        orderId: string;
-        userId: string;
-        roleId: string;
-      }[] = [];
-      if (orderData.customerId && customerRole) {
-        orderUsersValues.push({
+      for (const ou of orderUserLinks) {
+        await tx.insert(orderUsers).values({
           orderId: newOrder.id,
-          userId: orderData.customerId,
-          roleId: customerRole.id,
-        });
-      }
-      if (orderData.distributorId && distributorRole) {
-        orderUsersValues.push({
-          orderId: newOrder.id,
-          userId: orderData.distributorId,
-          roleId: distributorRole.id,
+          userId: ou.userId,
+          roleId: ou.roleId,
         });
       }
 
-      for (const ou of orderUsersValues) {
-        await tx.insert(orderUsers).values(ou);
-      }
-
-      const involvedUserIds = orderUsersValues.map((ou) => ou.userId);
-      let orderUsersList: any[] = [];
-      if (involvedUserIds.length > 0) {
-        orderUsersList = await tx
-          .select({
-            id: users.id,
-            name: users.name,
-            email: users.email,
-            role: roles.name,
-          })
-          .from(users)
-          .innerJoin(roles, eq(users.roleId, roles.id))
-          .where(sql`${users.id} IN (${sql.join(involvedUserIds, sql`, `)})`);
-      }
-
-      const finalUsers = orderUsersList.map((u) => {
-        const matchingOU = orderUsersValues.find((ou) => ou.userId === u.id);
-        let roleName = u.role;
-        if (matchingOU) {
-          if (matchingOU.roleId === customerRole?.id) roleName = 'customer';
-          if (matchingOU.roleId === distributorRole?.id) roleName = 'distributor';
-        }
-        return {
-          ...u,
-          role: roleName,
-        };
-      });
-
-      return {
-        ...newOrder,
-        items: verifiedItems,
-        users: finalUsers,
-      };
+      return this.findById(newOrder.id).then((r) => r!);
     });
   }
 
@@ -228,9 +161,7 @@ export class OrderRepository implements IOrderRepository {
   }
 
   async findAll(filter: {
-    customerId?: string;
-    assignedStaffId?: string;
-    distributorId?: string;
+    userId?: string;
     type?: 'standard' | 'distributor';
     category?: string;
     status?: string;
@@ -240,18 +171,6 @@ export class OrderRepository implements IOrderRepository {
   }): Promise<{ data: OrderWithDetails[]; total: number }> {
     const { page = 1, limit = 10 } = filter;
     const conditions = [];
-
-    if (filter.customerId) {
-      conditions.push(eq(orders.customerId, filter.customerId));
-    }
-
-    if (filter.assignedStaffId) {
-      conditions.push(eq(orders.assignedStaffId, filter.assignedStaffId));
-    }
-
-    if (filter.distributorId) {
-      conditions.push(eq(orders.distributorId, filter.distributorId));
-    }
 
     if (filter.type) {
       conditions.push(eq(orders.type, filter.type));
@@ -267,6 +186,19 @@ export class OrderRepository implements IOrderRepository {
 
     if (filter.deliveryDate) {
       conditions.push(eq(orders.deliveryDate, new Date(filter.deliveryDate)));
+    }
+
+    if (filter.userId) {
+      const relatedOrders = await db
+        .select({ orderId: orderUsers.orderId })
+        .from(orderUsers)
+        .where(eq(orderUsers.userId, filter.userId));
+      const orderIds = relatedOrders.map((r) => r.orderId);
+      if (orderIds.length > 0) {
+        conditions.push(inArray(orders.id, orderIds));
+      } else {
+        return { data: [], total: 0 };
+      }
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
@@ -291,10 +223,7 @@ export class OrderRepository implements IOrderRepository {
     const baseQuery = db
       .select({
         id: orders.id,
-        customerId: orders.customerId,
-        assignedStaffId: orders.assignedStaffId,
         type: orders.type,
-        distributorId: orders.distributorId,
         communicationChannel: orders.communicationChannel,
         deliveryDate: orders.deliveryDate,
         paymentStatus: orders.paymentStatus,
@@ -353,10 +282,7 @@ export class OrderRepository implements IOrderRepository {
     const [order] = await db
       .select({
         id: orders.id,
-        customerId: orders.customerId,
-        assignedStaffId: orders.assignedStaffId,
         type: orders.type,
-        distributorId: orders.distributorId,
         communicationChannel: orders.communicationChannel,
         deliveryDate: orders.deliveryDate,
         paymentStatus: orders.paymentStatus,
@@ -409,7 +335,6 @@ export class OrderRepository implements IOrderRepository {
     orderId: string,
     updateData: {
       status?: 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled';
-      assignedStaffId?: string | null;
     },
     updatedById?: string,
     updatedByRoleId?: string,
@@ -534,10 +459,10 @@ export class OrderRepository implements IOrderRepository {
   async edit(
     orderId: string,
     updateData: {
-      distributorId?: string;
       communicationChannel?: 'quickbooks';
       status?: 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled';
       items?: { productId: string; quantity: number }[];
+      orderUserLinks?: { userId: string; roleId: string }[];
     },
     updatedById: string,
     updatedByRoleId: string,
@@ -561,9 +486,6 @@ export class OrderRepository implements IOrderRepository {
         updatedAt: new Date(),
       };
 
-      if (updateData.distributorId !== undefined) {
-        fieldsToUpdate.distributorId = updateData.distributorId;
-      }
       if (updateData.communicationChannel !== undefined) {
         fieldsToUpdate.communicationChannel = updateData.communicationChannel;
       }
@@ -575,7 +497,6 @@ export class OrderRepository implements IOrderRepository {
       if (updateData.items !== undefined) {
         let totalPrice = 0;
 
-        // Restore old items stock if it's a standard order
         if (order.type === 'standard' && order.status !== 'cancelled') {
           const oldItems = await tx
             .select()
@@ -610,7 +531,6 @@ export class OrderRepository implements IOrderRepository {
             throw new BadRequestError(`Product ${product.name} is out of stock`);
           }
 
-          // Deduct new items stock if it's a standard order
           if (order.type === 'standard' && order.status !== 'cancelled') {
             if (product.stock < item.quantity) {
               throw new BadRequestError(
@@ -675,21 +595,16 @@ export class OrderRepository implements IOrderRepository {
         }
       }
 
-      if (updateData.distributorId !== undefined) {
-        const [distRole] = await tx
-          .select()
-          .from(roles)
-          .where(eq(roles.name, 'distributor'))
-          .limit(1);
-        if (distRole) {
+      if (updateData.orderUserLinks) {
+        for (const link of updateData.orderUserLinks) {
           await tx
             .delete(orderUsers)
-            .where(and(eq(orderUsers.orderId, orderId), eq(orderUsers.roleId, distRole.id)));
+            .where(and(eq(orderUsers.orderId, orderId), eq(orderUsers.roleId, link.roleId)));
 
           await tx.insert(orderUsers).values({
             orderId,
-            userId: updateData.distributorId,
-            roleId: distRole.id,
+            userId: link.userId,
+            roleId: link.roleId,
           });
         }
       }

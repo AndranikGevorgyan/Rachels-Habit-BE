@@ -15,6 +15,7 @@ export const getOrdersQuerySchema = z.object({
 export const createOrderSchema = z.object({
   body: z.object({
     type: z.enum(['standard', 'distributor']).default('standard'),
+    customerId: z.string().uuid('Customer ID must be a valid UUID').optional(),
     distributorId: z.string().uuid('Distributor ID must be a valid UUID').optional(),
     communicationChannel: z.enum(['quickbooks']).optional(),
     items: z

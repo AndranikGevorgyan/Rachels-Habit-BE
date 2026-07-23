@@ -22,6 +22,13 @@
       "when": 1784732282896,
       "tag": "0002_plain_katie_power",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1784811020222,
+      "tag": "0003_puzzling_chameleon",
+      "breakpoints": true
     }
   ]
 }
