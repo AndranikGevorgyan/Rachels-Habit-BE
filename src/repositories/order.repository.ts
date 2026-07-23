@@ -142,7 +142,56 @@ export class OrderRepository implements IOrderRepository {
         });
       }
 
-      return this.findById(newOrder.id).then((r) => r!);
+      const [order] = await tx
+        .select({
+          id: orders.id,
+          type: orders.type,
+          communicationChannel: orders.communicationChannel,
+          deliveryDate: orders.deliveryDate,
+          paymentStatus: orders.paymentStatus,
+          stripePaymentIntentId: orders.stripePaymentIntentId,
+          status: orders.status,
+          totalPrice: orders.totalPrice,
+          createdAt: orders.createdAt,
+          updatedAt: orders.updatedAt,
+          items: sql<OrderWithDetails['items']>`coalesce(
+            json_agg(
+              json_build_object(
+                'productId', ${orderItems.productId},
+                'name', ${products.name},
+                'quantity', ${orderItems.quantity},
+                'price', ${orderItems.price},
+                'cost', ${orderItems.cost}
+              )
+            ) filter (where ${orderItems.productId} is not null),
+            '[]'::json
+          )`,
+          users: sql<OrderWithDetails['users']>`coalesce(
+            (
+              select json_agg(
+                json_build_object(
+                  'id', u.id,
+                  'name', u.name,
+                  'email', u.email,
+                  'role', r.name
+                )
+              )
+              from ${orderUsers} ou
+              join ${users} u on u.id = ou.user_id
+              join ${roles} r on r.id = ou.role_id
+              where ou.order_id = ${orders.id}
+            ),
+            '[]'::json
+          )`,
+        })
+        .from(orders)
+        .leftJoin(orderItems, eq(orders.id, orderItems.orderId))
+        .leftJoin(products, eq(products.id, orderItems.productId))
+        .where(eq(orders.id, newOrder.id))
+        .groupBy(orders.id)
+        .limit(1);
+
+      return order as OrderWithDetails;
     });
   }
 
