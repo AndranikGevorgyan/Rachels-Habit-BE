@@ -4,7 +4,15 @@ export const registerSchema = z.object({
   body: z.object({
     email: z.string().email('Please provide a valid email address'),
     password: z.string().min(8, 'Password must be at least 8 characters long'),
-    name: z.string().min(2, 'Name must be at least 2 characters long'),
+    firstName: z.string().min(1, 'First name is required'),
+    lastName: z.string().min(1, 'Last name is required'),
+    phoneNumber: z.string().min(1, 'Phone number is required'),
+    address: z.string().min(1, 'Address is required'),
+    aptUnit: z.string().optional(),
+    city: z.string().min(1, 'City is required'),
+    state: z.string().min(1, 'State is required'),
+    zipCode: z.string().min(1, 'ZIP Code is required'),
+    heardFrom: z.string().optional(),
     role: z.string().min(1, 'Role name is required'),
   }),
 });
@@ -27,6 +35,21 @@ export const socialLoginSchema = z.object({
   }),
 });
 
+export const forgotPasswordSchema = z.object({
+  body: z.object({
+    email: z.string().email('Please provide a valid email address'),
+  }),
+});
+
+export const resetPasswordSchema = z.object({
+  body: z.object({
+    code: z.string().length(5, 'Verification code must be exactly 5 digits'),
+    newPassword: z.string().min(8, 'Password must be at least 8 characters long'),
+  }),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>['body'];
 export type LoginInput = z.infer<typeof loginSchema>['body'];
 export type SocialLoginInput = z.infer<typeof socialLoginSchema>['body'];
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>['body'];
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>['body'];

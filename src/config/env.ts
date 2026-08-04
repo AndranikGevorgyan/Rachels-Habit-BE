@@ -16,7 +16,16 @@ const envSchema = z.object({
   QUICKBOOKS_REDIRECT_URI: z.string().url().optional(),
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
-  EXPO_ACCESS_TOKEN: z.string().optional(),
+  FIREBASE_PROJECT_ID: z.string().optional(),
+  FIREBASE_CLIENT_EMAIL: z.string().optional(),
+  FIREBASE_PRIVATE_KEY: z.string().optional(),
+  FIREBASE_STORAGE_BUCKET: z.string().optional(),
+  SMTP_HOST: z.string().default('smtp.ethereal.email'),
+  SMTP_PORT: z.coerce.number().default(587),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  FROM_EMAIL: z.string().default('noreply@getreal.com'),
+  FRONTEND_URL: z.string().url().default('http://localhost:3000'),
 });
 
 const parseEnv = () => {

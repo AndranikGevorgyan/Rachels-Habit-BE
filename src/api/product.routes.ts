@@ -30,4 +30,11 @@ router.get(
   catchAsync(productController.getProductSuppliers),
 );
 
+router.patch(
+  '/:id/inventory',
+  authenticate,
+  authorize('admin', 'warehouse'),
+  catchAsync(productController.updateInventory),
+);
+
 export default router;

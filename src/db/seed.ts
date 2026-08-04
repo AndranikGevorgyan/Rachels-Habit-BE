@@ -39,11 +39,11 @@ export async function seed() {
   const password = await bcrypt.hash('password123', 10);
   
   const dummyUsers = [
-    { email: 'admin@example.com', name: 'Admin User', roleId: getRole('admin').id, password, status: 'regular' as const },
-    { email: 'warehouse@example.com', name: 'Warehouse User', roleId: getRole('warehouse').id, password, status: 'regular' as const },
-    { email: 'driver@example.com', name: 'Driver User', roleId: getRole('driver').id, password, status: 'regular' as const },
-    { email: 'distributor@example.com', name: 'Distributor User', roleId: getRole('distributor').id, password, status: 'regular' as const },
-    { email: 'customer@example.com', name: 'Customer User', roleId: getRole('customer').id, password, status: 'regular' as const },
+    { email: 'admin@example.com', name: 'Admin User', firstName: 'Admin', lastName: 'User', roleId: getRole('admin').id, password, status: 'regular' as const },
+    { email: 'warehouse@example.com', name: 'Warehouse User', firstName: 'Warehouse', lastName: 'User', roleId: getRole('warehouse').id, password, status: 'regular' as const },
+    { email: 'driver@example.com', name: 'Driver User', firstName: 'Driver', lastName: 'User', roleId: getRole('driver').id, password, status: 'regular' as const },
+    { email: 'distributor@example.com', name: 'Distributor User', firstName: 'Distributor', lastName: 'User', roleId: getRole('distributor').id, password, status: 'regular' as const },
+    { email: 'customer@example.com', name: 'Customer User', firstName: 'Customer', lastName: 'User', phoneNumber: '+1234567890', address: '123 Test St', city: 'Test City', state: 'TS', zipCode: '12345', roleId: getRole('customer').id, password, status: 'regular' as const },
   ];
 
   for (const u of dummyUsers) {
@@ -68,9 +68,9 @@ export async function seed() {
   // 4. Products
   console.log('Seeding products...');
   const dummyProducts = [
-    { name: 'Premium Steak', type: 'meat', price: 2999, cost: 1500, stock: 50, inStock: true, category: 'Protein' },
-    { name: 'Organic Apples', type: 'produce', price: 499, cost: 200, stock: 100, inStock: true, category: 'Produce' },
-    { name: 'Whole Milk', type: 'dairy', price: 349, cost: 150, stock: 20, inStock: true, category: 'Dairy' },
+    { name: 'Premium Steak', type: 'meat', price: 2999, cost: 1500, stock: 50, inStock: true, category: 'Protein', imageUrl: 'https://images.unsplash.com/photo-1600891964092-4316c288032e' },
+    { name: 'Organic Apples', type: 'produce', price: 499, cost: 200, stock: 100, inStock: true, category: 'Produce', imageUrl: 'https://images.unsplash.com/photo-1560806887-1e4cd0b6fac6' },
+    { name: 'Whole Milk', type: 'dairy', price: 349, cost: 150, stock: 20, inStock: true, category: 'Dairy', imageUrl: 'https://images.unsplash.com/photo-1550583724-b2692b85b150' },
   ];
 
   for (const p of dummyProducts) {

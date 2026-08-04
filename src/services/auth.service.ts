@@ -1,8 +1,11 @@
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { IUserRepository } from '../repositories/auth.repository';
-import { RegisterInput, LoginInput, SocialLoginInput } from '../dtos/auth.dto';
-import { ConflictError, UnauthorizedError, BadRequestError } from '../shared/errors/app-error';
+import { RegisterInput, LoginInput, SocialLoginInput, ForgotPasswordInput, ResetPasswordInput } from '../dtos/auth.dto';
+import { ConflictError, UnauthorizedError, BadRequestError, NotFoundError } from '../shared/errors/app-error';
+import { redisClient } from '../db/redis';
+import { EmailService } from './email.service';
 
 import { UserWithRole } from '../repositories/auth.repository';
 import { RoleRepository } from '../repositories/role.repository';
@@ -16,7 +19,10 @@ interface AuthResponse {
 export class AuthService {
   private readonly roleRepository = new RoleRepository();
 
-  constructor(private readonly userRepository: IUserRepository) {}
+  constructor(
+    private readonly userRepository: IUserRepository,
+    private readonly emailService: EmailService,
+  ) {}
 
   private generateToken(user: UserWithRole): string {
     return jwt.sign(
@@ -50,7 +56,16 @@ export class AuthService {
     const createdUser = await this.userRepository.create({
       email: input.email,
       password: hashedPassword,
-      name: input.name,
+      name: `${input.firstName} ${input.lastName}`,
+      firstName: input.firstName,
+      lastName: input.lastName,
+      phoneNumber: input.phoneNumber,
+      address: input.address,
+      aptUnit: input.aptUnit,
+      city: input.city,
+      state: input.state,
+      zipCode: input.zipCode,
+      heardFrom: input.heardFrom,
       roleId: roleRecord.id,
       authProvider: 'email',
     });
@@ -120,10 +135,16 @@ export class AuthService {
     const roleRecord = await this.roleRepository.findByName('customer');
     if (!roleRecord) throw new BadRequestError('Role not found');
 
+    const nameParts = input.name.split(' ');
+    const firstName = nameParts[0] || null;
+    const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : null;
+
     // Register new Customer via social media login
     const createdUser = await this.userRepository.create({
       email: input.email,
       name: input.name,
+      firstName,
+      lastName,
       roleId: roleRecord.id,
       authProvider: input.provider,
       providerId: input.providerId,
@@ -134,5 +155,48 @@ export class AuthService {
       user: this.sanitizeUser(createdUser),
       token,
     };
+  }
+
+  async forgotPassword(input: ForgotPasswordInput): Promise<void> {
+    const user = await this.userRepository.findByEmail(input.email);
+    if (!user) {
+      // Don't throw an error to prevent email enumeration attacks
+      return;
+    }
+
+    if (user.authProvider !== 'email') {
+      throw new BadRequestError(`Cannot reset password for ${user.authProvider} account.`);
+    }
+
+    // Generate a secure 5-digit code (e.g. 10000 to 99999)
+    const resetCode = Math.floor(10000 + crypto.randomInt(90000)).toString();
+    
+    // Store token in Redis with 1 hour expiration
+    await redisClient.set(`pwd_reset:${resetCode}`, user.id, {
+      EX: 3600,
+    });
+
+    await this.emailService.sendPasswordResetEmail(user.email, resetCode);
+  }
+
+  async resetPassword(input: ResetPasswordInput): Promise<void> {
+    const userId = await redisClient.get(`pwd_reset:${input.code}`);
+    
+    if (!userId) {
+      throw new BadRequestError('Invalid or expired verification code');
+    }
+
+    const user = await this.userRepository.findById(userId);
+    if (!user) {
+      throw new NotFoundError('User not found');
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(input.newPassword, salt);
+
+    await this.userRepository.updatePassword(userId, hashedPassword);
+
+    // Delete token after successful use
+    await redisClient.del(`pwd_reset:${input.code}`);
   }
 }

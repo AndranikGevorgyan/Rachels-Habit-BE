@@ -18,6 +18,18 @@ export const users = pgTable('users', {
   pushToken: varchar('push_token', { length: 255 }),
   isBlocked: boolean('is_blocked').default(false).notNull(),
   status: varchar('status', { length: 50 }).default('regular').notNull(),
+
+  // New Delivery Information Fields
+  firstName: varchar('first_name', { length: 255 }),
+  lastName: varchar('last_name', { length: 255 }),
+  phoneNumber: varchar('phone_number', { length: 50 }),
+  address: varchar('address', { length: 255 }),
+  aptUnit: varchar('apt_unit', { length: 100 }),
+  city: varchar('city', { length: 100 }),
+  state: varchar('state', { length: 100 }),
+  zipCode: varchar('zip_code', { length: 50 }),
+  heardFrom: varchar('heard_from', { length: 255 }),
+
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });

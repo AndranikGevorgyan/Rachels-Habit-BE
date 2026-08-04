@@ -24,6 +24,15 @@ export const createUserSchema = z.object({
 export const updateUserSchema = z.object({
   body: z.object({
     name: z.string().min(2).optional(),
+    firstName: z.string().optional(),
+    lastName: z.string().optional(),
+    phoneNumber: z.string().optional(),
+    address: z.string().optional(),
+    aptUnit: z.string().optional(),
+    city: z.string().optional(),
+    state: z.string().optional(),
+    zipCode: z.string().optional(),
+    heardFrom: z.string().optional(),
     role: z.string().optional(),
     status: z.string().optional(),
     isSubscribed: z.boolean().optional(),

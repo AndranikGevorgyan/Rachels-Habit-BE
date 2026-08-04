@@ -58,6 +58,19 @@ export class OrderController {
     });
   };
 
+  getOrderUsers = async (req: Request, res: Response): Promise<void> => {
+    const user = (req as AuthenticatedRequest).user!;
+    const orderId = req.params.id;
+    const result = await this.orderService.getOrderUsers(orderId, user.id, user.role);
+
+    res.status(200).json({
+      status: 'success',
+      data: {
+        users: result,
+      },
+    });
+  };
+
   assignOrder = async (req: Request, res: Response): Promise<void> => {
     const user = (req as AuthenticatedRequest).user!;
     if (user.role !== 'admin') {

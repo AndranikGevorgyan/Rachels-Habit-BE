@@ -1,0 +1,51 @@
+import nodemailer from 'nodemailer';
+import { env } from '../config/env';
+import { logger } from '../shared/logger';
+
+export class EmailService {
+  private transporter: nodemailer.Transporter;
+
+  constructor() {
+    this.transporter = nodemailer.createTransport({
+      host: env.SMTP_HOST,
+      port: env.SMTP_PORT,
+      secure: env.SMTP_PORT === 465, // true for 465, false for other ports
+      auth: {
+        user: env.SMTP_USER,
+        pass: env.SMTP_PASS,
+      },
+    });
+  }
+
+  async sendPasswordResetEmail(to: string, code: string): Promise<void> {
+    const mailOptions = {
+      from: `"GetReal Food" <${env.FROM_EMAIL}>`,
+      to,
+      subject: 'Your Password Reset Code',
+      text: `You requested a password reset. Your 5-digit verification code is: ${code}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; text-align: center;">
+          <h2>Password Reset Request</h2>
+          <p>You recently requested to reset your password for your GetReal Food account. Enter the following 5-digit code to proceed:</p>
+          <div style="font-size: 32px; font-weight: bold; letter-spacing: 5px; padding: 20px; margin: 20px 0; background-color: #f4f4f4; border-radius: 8px;">
+            ${code}
+          </div>
+          <p>If you did not request a password reset, please ignore this email or contact support if you have concerns.</p>
+          <p>This verification code is only valid for the next 1 hour.</p>
+          <p>Thanks,<br>The GetReal Food Team</p>
+        </div>
+      `,
+    };
+
+    try {
+      const info = await this.transporter.sendMail(mailOptions);
+      logger.info(`Password reset email sent to ${to}. MessageId: ${info.messageId}`);
+      if (env.SMTP_HOST === 'smtp.ethereal.email') {
+        logger.info(`Preview URL: ${nodemailer.getTestMessageUrl(info)}`);
+      }
+    } catch (error) {
+      logger.error('Error sending password reset email:', error);
+      throw new Error('Failed to send password reset email');
+    }
+  }
+}

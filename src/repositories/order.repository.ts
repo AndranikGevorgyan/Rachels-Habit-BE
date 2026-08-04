@@ -145,6 +145,7 @@ export class OrderRepository implements IOrderRepository {
       const [order] = await tx
         .select({
           id: orders.id,
+          orderNumber: orders.orderNumber,
           type: orders.type,
           communicationChannel: orders.communicationChannel,
           deliveryDate: orders.deliveryDate,
@@ -272,6 +273,7 @@ export class OrderRepository implements IOrderRepository {
     const baseQuery = db
       .select({
         id: orders.id,
+        orderNumber: orders.orderNumber,
         type: orders.type,
         communicationChannel: orders.communicationChannel,
         deliveryDate: orders.deliveryDate,
@@ -331,6 +333,7 @@ export class OrderRepository implements IOrderRepository {
     const [order] = await db
       .select({
         id: orders.id,
+        orderNumber: orders.orderNumber,
         type: orders.type,
         communicationChannel: orders.communicationChannel,
         deliveryDate: orders.deliveryDate,

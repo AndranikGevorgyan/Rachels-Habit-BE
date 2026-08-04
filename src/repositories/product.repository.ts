@@ -25,6 +25,7 @@ export interface IProductRepository {
   seedInitialProducts(): Promise<void>;
   findSuppliersByProduct(productId: string): Promise<any[]>;
   findAllSuppliersHistory(): Promise<any[]>;
+  updateStock(productId: string, stock: number): Promise<Product | null>;
 }
 
 export class ProductRepository implements IProductRepository {
@@ -366,5 +367,15 @@ export class ProductRepository implements IProductRepository {
       .innerJoin(roles, eq(orderUsers.roleId, roles.id))
       .where(and(eq(orders.type, 'distributor'), eq(orders.status, 'delivered'), eq(roles.name, 'distributor')))
       .orderBy(sql`${orders.updatedAt} DESC`);
+  }
+
+  async updateStock(productId: string, stock: number): Promise<Product | null> {
+    const inStock = stock > 0;
+    const [updated] = await db
+      .update(products)
+      .set({ stock, inStock, updatedAt: new Date() })
+      .where(eq(products.id, productId))
+      .returning();
+    return updated || null;
   }
 }

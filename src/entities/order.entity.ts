@@ -6,6 +6,7 @@ import {
   timestamp,
   primaryKey,
   doublePrecision,
+  serial,
 } from 'drizzle-orm/pg-core';
 import { users } from './user.entity';
 import { products } from './product.entity';
@@ -13,6 +14,7 @@ import { roles } from './role.entity';
 
 export const orders = pgTable('orders', {
   id: uuid('id').defaultRandom().primaryKey(),
+  orderNumber: serial('order_number').notNull(),
   type: varchar('type', { length: 50 })
     .$type<'standard' | 'distributor'>()
     .default('standard')

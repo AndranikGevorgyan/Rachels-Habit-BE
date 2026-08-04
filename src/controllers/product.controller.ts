@@ -51,4 +51,18 @@ export class ProductController {
       },
     });
   };
+
+  updateInventory = async (req: Request, res: Response): Promise<void> => {
+    const { id } = req.params;
+    const { stock } = req.body;
+    
+    const result = await this.productService.updateInventory(id, stock);
+
+    res.status(200).json({
+      status: 'success',
+      data: {
+        product: result,
+      },
+    });
+  };
 }

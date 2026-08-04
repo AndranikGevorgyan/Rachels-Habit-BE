@@ -9,6 +9,7 @@ import userRoutes from './api/user.routes';
 import roleRoutes from './api/role.routes';
 import quickbooksRoutes from './api/quickbooks.routes';
 import stripeRoutes from './api/stripe.routes';
+import uploadRoutes from './api/upload.routes';
 import { errorHandler } from './middlewares/error.middleware';
 import { NotFoundError } from './shared/errors/app-error';
 
@@ -32,6 +33,7 @@ app.use('/api/v1/dashboard', dashboardRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/roles', roleRoutes);
 app.use('/api/v1/quickbooks', quickbooksRoutes);
+app.use('/api/v1/upload', uploadRoutes);
 
 // Catch-all route (404 handler)
 app.use((_req, _res, next) => {

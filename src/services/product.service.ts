@@ -1,6 +1,7 @@
 import { IProductRepository } from '../repositories/product.repository';
 import { CreateProductInput, GetProductsQueryInput } from '../dtos/product.dto';
 import { Product, ProductWithCategories } from '../entities';
+import { NotFoundError } from '../shared/errors/app-error';
 
 export class ProductService {
   constructor(private readonly productRepository: IProductRepository) {}
@@ -20,5 +21,13 @@ export class ProductService {
 
   async getAllSuppliersHistory(): Promise<any[]> {
     return this.productRepository.findAllSuppliersHistory();
+  }
+
+  async updateInventory(productId: string, stock: number): Promise<Product> {
+    const product = await this.productRepository.updateStock(productId, stock);
+    if (!product) {
+      throw new NotFoundError(`Product with ID ${productId} not found`);
+    }
+    return product;
   }
 }

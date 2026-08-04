@@ -183,6 +183,11 @@ export class OrderService {
     return order;
   }
 
+  async getOrderUsers(orderId: string, userId: string, role: string): Promise<any[]> {
+    const order = await this.getOrderById(orderId, userId, role);
+    return order.users;
+  }
+
   async assignOrder(orderId: string, staffId: string): Promise<OrderWithDetails | null> {
     const order = await this.orderRepository.findById(orderId);
     if (!order) {
@@ -348,6 +353,16 @@ export class OrderService {
 
     if (updated) {
       NotificationService.sendOrderToDistributor(updated);
+      
+      if (updateData.status && updated.type === 'standard') {
+        const customerUser = updated.users.find((u) => u.role === 'customer');
+        if (customerUser) {
+          const customer = await this.userRepository.findById(customerUser.id);
+          if (customer && customer.pushToken) {
+            PushService.sendOrderStatusUpdate(customer.pushToken, updated.id, updated.status);
+          }
+        }
+      }
     }
 
     return updated;

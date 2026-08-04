@@ -168,11 +168,14 @@ export class QuickbooksService {
         CustomerRef: {
           value: customerRef,
         },
+        BillEmail: {
+          Address: distributor.email,
+        },
       };
 
       const url = `${this.apiBaseUrl}/v3/company/${realmId}/invoice`;
 
-      await axios.post(url, invoicePayload, {
+      const response = await axios.post(url, invoicePayload, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
           Accept: 'application/json',
@@ -180,7 +183,20 @@ export class QuickbooksService {
         },
       });
 
-      logger.info(`QuickBooks Invoice created for Order ${order.id}`);
+      const invoiceId = response.data.Invoice.Id;
+
+      if (invoiceId) {
+        const sendUrl = `${this.apiBaseUrl}/v3/company/${realmId}/invoice/${invoiceId}/send?sendTo=${distributor.email}`;
+        await axios.post(sendUrl, null, {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+          },
+        });
+      }
+
+      logger.info(`QuickBooks Invoice created and sent for Order ${order.id}`);
     } catch (error: any) {
       logger.error(
         `Failed to create QuickBooks Invoice: ${JSON.stringify(error?.response?.data || error.message)}`,

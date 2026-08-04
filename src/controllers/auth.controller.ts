@@ -72,4 +72,22 @@ export class AuthController {
       message: 'Logged out successfully',
     });
   };
+
+  forgotPassword = async (req: Request, res: Response): Promise<void> => {
+    await this.authService.forgotPassword(req.body);
+
+    res.status(200).json({
+      status: 'success',
+      message: 'If the email exists, a password reset link has been sent.',
+    });
+  };
+
+  resetPassword = async (req: Request, res: Response): Promise<void> => {
+    await this.authService.resetPassword(req.body);
+
+    res.status(200).json({
+      status: 'success',
+      message: 'Password has been successfully reset. You can now log in.',
+    });
+  };
 }
