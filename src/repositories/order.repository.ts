@@ -99,14 +99,16 @@ export class OrderRepository implements IOrderRepository {
             .where(eq(products.id, product.id));
         }
 
-        const itemTotal = Math.round(product.price * item.quantity);
+        const priceToUse =
+          orderData.type === 'distributor' ? product.distributorPrice : product.customerPrice;
+        const itemTotal = Math.round(priceToUse * item.quantity);
         totalPrice += itemTotal;
 
         verifiedItems.push({
           productId: product.id,
           name: product.name,
           quantity: item.quantity,
-          price: product.price,
+          price: priceToUse,
           cost: product.cost,
         });
       }
@@ -596,14 +598,16 @@ export class OrderRepository implements IOrderRepository {
               .where(eq(products.id, product.id));
           }
 
-          const itemTotal = Math.round(product.price * item.quantity);
+          const priceToUse =
+            order.type === 'distributor' ? product.distributorPrice : product.customerPrice;
+          const itemTotal = Math.round(priceToUse * item.quantity);
           totalPrice += itemTotal;
 
           verifiedItems.push({
             productId: product.id,
             name: product.name,
             quantity: item.quantity,
-            price: product.price,
+            price: priceToUse,
             cost: product.cost,
           });
         }

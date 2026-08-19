@@ -18,6 +18,30 @@ export const createUserSchema = z.object({
     role: z.string().default('distributor'),
     status: z.string().optional(),
     isSubscribed: z.boolean().optional(),
+
+    // Delivery Information Fields
+    firstName: z.string().optional(),
+    lastName: z.string().optional(),
+    phoneNumber: z.string().optional(),
+    address: z.string().optional(),
+    aptUnit: z.string().optional(),
+    city: z.string().optional(),
+    state: z.string().optional(),
+    zipCode: z.string().optional(),
+    heardFrom: z.string().optional(),
+
+    // Distributor fields
+    companyName: z.string().optional(),
+    paymentTerms: z.string().optional(),
+    deliverySchedule: z.any().optional(), // Or a more specific schema if needed
+    contacts: z.any().optional(),
+    documents: z.any().optional(),
+    notes: z.string().optional(),
+
+    // Source fields
+    logoUrl: z.string().optional(),
+    description: z.string().optional(),
+    distributorId: z.string().uuid().optional(),
   }),
 });
 
@@ -37,6 +61,19 @@ export const updateUserSchema = z.object({
     status: z.string().optional(),
     isSubscribed: z.boolean().optional(),
     isBlocked: z.boolean().optional(),
+    
+    // Distributor fields
+    companyName: z.string().optional(),
+    paymentTerms: z.string().optional(),
+    deliverySchedule: z.any().optional(), // Or a more specific schema if needed
+    contacts: z.any().optional(),
+    documents: z.any().optional(),
+    notes: z.string().optional(),
+
+    // Source fields
+    logoUrl: z.string().optional(),
+    description: z.string().optional(),
+    distributorId: z.string().uuid().optional(),
   }),
 });
 

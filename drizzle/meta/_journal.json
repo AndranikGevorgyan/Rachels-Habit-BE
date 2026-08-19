@@ -43,6 +43,41 @@
       "when": 1785749254064,
       "tag": "0005_square_senator_kelly",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1786630597006,
+      "tag": "0006_loving_pandemic",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1787134265022,
+      "tag": "0007_lying_next_avengers",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1787134535481,
+      "tag": "0008_concerned_outlaw_kid",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1787141217329,
+      "tag": "0009_yielding_lucky_pierre",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1787141404421,
+      "tag": "0010_hot_wiccan",
+      "breakpoints": true
     }
   ]
 }

@@ -20,6 +20,7 @@ export interface IProductRepository {
     category?: string;
     type?: string;
     search?: string;
+    isLive?: boolean;
   }): Promise<ProductWithCategories[]>;
   create(product: NewProduct, categoryNames?: string[]): Promise<Product>;
   seedInitialProducts(): Promise<void>;
@@ -33,6 +34,7 @@ export class ProductRepository implements IProductRepository {
     category?: string;
     type?: string;
     search?: string;
+    isLive?: boolean;
   }): Promise<ProductWithCategories[]> {
     const query = db
       .select({
@@ -40,12 +42,27 @@ export class ProductRepository implements IProductRepository {
         name: products.name,
         type: products.type,
         description: products.description,
-        price: products.price,
+        distributorPrice: products.distributorPrice,
+        customerPrice: products.customerPrice,
         cost: products.cost,
         imageUrl: products.imageUrl,
         inventoryType: products.inventoryType,
         stock: products.stock,
         inStock: products.inStock,
+        distributorId: products.distributorId,
+        sourceId: products.sourceId,
+        subCategory: products.subCategory,
+        merchandisingName: products.merchandisingName,
+        images: products.images,
+        buyingUnit: products.buyingUnit,
+        buyingPrice: products.buyingPrice,
+        contents: products.contents,
+        singleItemUnit: products.singleItemUnit,
+        costPerUnit: products.costPerUnit,
+        marginSugPrice: products.marginSugPrice,
+        sellingPrice: products.sellingPrice,
+        finalMargin: products.finalMargin,
+        isLive: products.isLive,
         createdAt: products.createdAt,
         updatedAt: products.updatedAt,
         categories: sql<
@@ -75,6 +92,10 @@ export class ProductRepository implements IProductRepository {
 
     if (filters.search) {
       conditions.push(ilike(products.name, `%${filters.search}%`));
+    }
+
+    if (filters.isLive !== undefined) {
+      conditions.push(eq(products.isLive, filters.isLive));
     }
 
     if (conditions.length > 0) {
@@ -153,7 +174,8 @@ export class ProductRepository implements IProductRepository {
           name: 'Atlantic Salmon Fillet',
           type: 'fish',
           description: 'Wild-caught Atlantic salmon, rich in omega-3 fatty acids.',
-          price: 1599,
+          distributorPrice: 1599,
+          customerPrice: 1999,
           inventoryType: 'weight' as const,
           stock: 50.0,
         },
@@ -164,7 +186,8 @@ export class ProductRepository implements IProductRepository {
           name: 'Grass-fed Beef Ribeye',
           type: 'meat',
           description: 'Premium grass-fed ribeye steak sourced from local farms.',
-          price: 2499,
+          distributorPrice: 2499,
+          customerPrice: 2999,
           inventoryType: 'weight' as const,
           stock: 35.0,
         },
@@ -175,7 +198,8 @@ export class ProductRepository implements IProductRepository {
           name: 'Organic Chicken Breast',
           type: 'poultry',
           description: 'Free-range, organic boneless chicken breast.',
-          price: 999,
+          distributorPrice: 999,
+          customerPrice: 1299,
           inventoryType: 'weight' as const,
           stock: 60.0,
         },
@@ -186,7 +210,8 @@ export class ProductRepository implements IProductRepository {
           name: 'Red Lentils',
           type: 'legumes',
           description: 'Dry red lentils, an excellent plant-based protein source.',
-          price: 399,
+          distributorPrice: 399,
+          customerPrice: 499,
           inventoryType: 'weight' as const,
           stock: 100.0,
         },
@@ -198,7 +223,8 @@ export class ProductRepository implements IProductRepository {
           name: 'Organic Carrots',
           type: 'root',
           description: 'Crisp organic orange carrots from local soil.',
-          price: 299,
+          distributorPrice: 299,
+          customerPrice: 399,
           inventoryType: 'weight' as const,
           stock: 120.0,
         },
@@ -209,7 +235,8 @@ export class ProductRepository implements IProductRepository {
           name: 'Fresh Spinach',
           type: 'leafy',
           description: 'Rich green spinach leaves, pre-washed and ready to cook.',
-          price: 349,
+          distributorPrice: 349,
+          customerPrice: 449,
           inventoryType: 'weight' as const,
           stock: 45.0,
         },
@@ -221,7 +248,8 @@ export class ProductRepository implements IProductRepository {
           name: 'Organic Blueberries',
           type: 'berries',
           description: 'Sweet, seasonal organic blueberries.',
-          price: 499,
+          distributorPrice: 499,
+          customerPrice: 599,
           inventoryType: 'weight' as const,
           stock: 80.0,
         },
@@ -232,7 +260,8 @@ export class ProductRepository implements IProductRepository {
           name: 'Local Peaches',
           type: 'stone-fruit',
           description: 'Juicy, tree-ripened yellow peaches.',
-          price: 599,
+          distributorPrice: 599,
+          customerPrice: 799,
           inventoryType: 'weight' as const,
           stock: 75.0,
         },
@@ -243,7 +272,8 @@ export class ProductRepository implements IProductRepository {
           name: 'Organic Mangoes',
           type: 'tropical',
           description: 'Sweet tropical Kent mangoes.',
-          price: 699,
+          distributorPrice: 699,
+          customerPrice: 899,
           inventoryType: 'weight' as const,
           stock: 90.0,
         },
@@ -255,7 +285,8 @@ export class ProductRepository implements IProductRepository {
           name: 'Greek Yogurt Plain',
           type: 'yogurt',
           description: 'Creamy, thick, plain unsweetened Greek yogurt.',
-          price: 449,
+          distributorPrice: 449,
+          customerPrice: 549,
           inventoryType: 'count' as const,
           stock: 150.0,
         },
@@ -266,7 +297,8 @@ export class ProductRepository implements IProductRepository {
           name: 'Whole Pasture Milk',
           type: 'milk',
           description: 'Organic, non-homogenized whole milk.',
-          price: 549,
+          distributorPrice: 549,
+          customerPrice: 649,
           inventoryType: 'count' as const,
           stock: 120.0,
         },
@@ -278,7 +310,8 @@ export class ProductRepository implements IProductRepository {
           name: 'Daily Multivitamins',
           type: 'multivitamins',
           description: 'Full spectrum daily vitamin and mineral supplement for gut health.',
-          price: 1999,
+          distributorPrice: 1999,
+          customerPrice: 2499,
           inventoryType: 'count' as const,
           stock: 50.0,
         },
@@ -289,7 +322,8 @@ export class ProductRepository implements IProductRepository {
           name: 'Vitamin C 1000mg',
           type: 'vitamin-c',
           description: 'Immune support vitamin C tablets.',
-          price: 1299,
+          distributorPrice: 1299,
+          customerPrice: 1599,
           inventoryType: 'count' as const,
           stock: 80.0,
         },
@@ -300,7 +334,8 @@ export class ProductRepository implements IProductRepository {
           name: 'Vitamin D3 5000 IU',
           type: 'vitamin-d',
           description: 'High potency vitamin D3 for bone and immune support.',
-          price: 1499,
+          distributorPrice: 1499,
+          customerPrice: 1899,
           inventoryType: 'count' as const,
           stock: 100.0,
         },
@@ -365,7 +400,13 @@ export class ProductRepository implements IProductRepository {
       .innerJoin(orderUsers, eq(orders.id, orderUsers.orderId))
       .innerJoin(users, eq(orderUsers.userId, users.id))
       .innerJoin(roles, eq(orderUsers.roleId, roles.id))
-      .where(and(eq(orders.type, 'distributor'), eq(orders.status, 'delivered'), eq(roles.name, 'distributor')))
+      .where(
+        and(
+          eq(orders.type, 'distributor'),
+          eq(orders.status, 'delivered'),
+          eq(roles.name, 'distributor'),
+        ),
+      )
       .orderBy(sql`${orders.updatedAt} DESC`);
   }
 

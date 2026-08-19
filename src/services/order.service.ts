@@ -31,7 +31,7 @@ export class OrderService {
     if (!creatorRoleRecord) throw new BadRequestError('Invalid creator role');
 
     const orderUserLinks: { userId: string; roleId: string }[] = [];
-    
+
     // Always link the creator (Admin or Customer)
     orderUserLinks.push({ userId: creatorId, roleId: creatorRoleRecord.id });
 
@@ -76,7 +76,7 @@ export class OrderService {
           deliveryDate,
         },
         orderData.items,
-        orderUserLinks
+        orderUserLinks,
       );
 
       NotificationService.sendOrderToDistributor(created);
@@ -100,7 +100,7 @@ export class OrderService {
       } else {
         const customer = await this.userRepository.findById(customerId);
         if (customer && customer.role !== 'customer' && role !== 'admin') {
-           throw new BadRequestError('Only customers or admins can have standard orders');
+          throw new BadRequestError('Only customers or admins can have standard orders');
         }
       }
 
@@ -116,7 +116,7 @@ export class OrderService {
           deliveryDate,
         },
         orderData.items,
-        orderUserLinks
+        orderUserLinks,
       );
 
       const { clientSecret, intentId } = await StripeService.createBankTransferIntent(created);
@@ -174,7 +174,7 @@ export class OrderService {
     }
 
     if (role === 'customer' || role === 'distributor' || role === 'driver') {
-      const isLinked = order.users.some(u => u.id === userId);
+      const isLinked = order.users.some((u) => u.id === userId);
       if (!isLinked) {
         throw new ForbiddenError('You do not have permission to access this order');
       }
@@ -197,7 +197,12 @@ export class OrderService {
     const driverRole = await this.roleRepository.findByName('driver');
     if (!driverRole) throw new BadRequestError('Driver role not found');
 
-    const updated = await this.orderRepository.edit(orderId, { orderUserLinks: [{ userId: staffId, roleId: driverRole.id }] }, staffId, driverRole.id);
+    const updated = await this.orderRepository.edit(
+      orderId,
+      { orderUserLinks: [{ userId: staffId, roleId: driverRole.id }] },
+      staffId,
+      driverRole.id,
+    );
 
     try {
       await redisClient.del(`order:${orderId}`);
@@ -219,7 +224,7 @@ export class OrderService {
       throw new NotFoundError(`Order with ID ${orderId} not found`);
     }
 
-    const isLinked = order.users.some(u => u.id === userId);
+    const isLinked = order.users.some((u) => u.id === userId);
 
     if (order.type === 'distributor') {
       if (role !== 'admin' && role !== 'warehouse') {
@@ -277,7 +282,7 @@ export class OrderService {
     if (updated && updated.type === 'distributor') {
       NotificationService.sendOrderToDistributor(updated);
     } else if (updated && updated.type === 'standard') {
-      const customerUser = updated.users.find(u => u.role === 'customer');
+      const customerUser = updated.users.find((u) => u.role === 'customer');
       if (customerUser) {
         const customer = await this.userRepository.findById(customerUser.id);
         if (customer && customer.pushToken) {
@@ -305,7 +310,7 @@ export class OrderService {
       throw new NotFoundError(`Order with ID ${orderId} not found`);
     }
 
-    const isLinked = order.users.some(u => u.id === userId);
+    const isLinked = order.users.some((u) => u.id === userId);
 
     if (order.type === 'distributor') {
       if (role !== 'admin' && role !== 'warehouse') {
@@ -324,7 +329,7 @@ export class OrderService {
       }
     }
 
-    let orderUserLinks: { userId: string, roleId: string }[] | undefined = undefined;
+    let orderUserLinks: { userId: string; roleId: string }[] | undefined = undefined;
 
     if (updateData.distributorId) {
       const distributor = await this.userRepository.findById(updateData.distributorId);
@@ -343,7 +348,12 @@ export class OrderService {
     const roleRecord = await this.roleRepository.findByName(role);
     if (!roleRecord) throw new BadRequestError('Invalid role');
 
-    const updated = await this.orderRepository.edit(orderId, { ...updateData, orderUserLinks }, userId, roleRecord.id);
+    const updated = await this.orderRepository.edit(
+      orderId,
+      { ...updateData, orderUserLinks },
+      userId,
+      roleRecord.id,
+    );
 
     try {
       await redisClient.del(`order:${orderId}`);
@@ -353,7 +363,7 @@ export class OrderService {
 
     if (updated) {
       NotificationService.sendOrderToDistributor(updated);
-      
+
       if (updateData.status && updated.type === 'standard') {
         const customerUser = updated.users.find((u) => u.role === 'customer');
         if (customerUser) {

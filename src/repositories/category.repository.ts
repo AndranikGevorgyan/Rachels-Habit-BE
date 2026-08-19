@@ -25,7 +25,8 @@ export class CategoryRepository {
               'id', ${products.id},
               'name', ${products.name},
               'type', ${products.type},
-              'price', ${products.price},
+              'distributorPrice', ${products.distributorPrice},
+              'customerPrice', ${products.customerPrice},
               'imageUrl', ${products.imageUrl},
               'inStock', ${products.inStock}
             )

@@ -25,7 +25,7 @@ export class StripeService {
       payment_method_types: ['customer_balance'],
       payment_method_data: {
         type: 'customer_balance',
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any, // bypassing strict TS checking for customer_balance beta if needed
       payment_method_options: {
         customer_balance: {
@@ -61,7 +61,7 @@ export class StripeService {
         default:
           break;
       }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       logger.error(`Error processing Stripe webhook: ${err.message}`);
     }

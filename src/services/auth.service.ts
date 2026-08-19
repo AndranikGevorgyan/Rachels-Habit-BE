@@ -2,8 +2,19 @@ import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { IUserRepository } from '../repositories/auth.repository';
-import { RegisterInput, LoginInput, SocialLoginInput, ForgotPasswordInput, ResetPasswordInput } from '../dtos/auth.dto';
-import { ConflictError, UnauthorizedError, BadRequestError, NotFoundError } from '../shared/errors/app-error';
+import {
+  RegisterInput,
+  LoginInput,
+  SocialLoginInput,
+  ForgotPasswordInput,
+  ResetPasswordInput,
+} from '../dtos/auth.dto';
+import {
+  ConflictError,
+  UnauthorizedError,
+  BadRequestError,
+  NotFoundError,
+} from '../shared/errors/app-error';
 import { redisClient } from '../db/redis';
 import { EmailService } from './email.service';
 
@@ -170,7 +181,7 @@ export class AuthService {
 
     // Generate a secure 5-digit code (e.g. 10000 to 99999)
     const resetCode = Math.floor(10000 + crypto.randomInt(90000)).toString();
-    
+
     // Store token in Redis with 1 hour expiration
     await redisClient.set(`pwd_reset:${resetCode}`, user.id, {
       EX: 3600,
@@ -181,7 +192,7 @@ export class AuthService {
 
   async resetPassword(input: ResetPasswordInput): Promise<void> {
     const userId = await redisClient.get(`pwd_reset:${input.code}`);
-    
+
     if (!userId) {
       throw new BadRequestError('Invalid or expired verification code');
     }

@@ -20,7 +20,7 @@ router.post(
   authenticate,
   authorize('admin', 'warehouse'),
   upload.single('image'),
-  catchAsync(uploadController.uploadImage)
+  catchAsync(uploadController.uploadImage),
 );
 
 export default router;

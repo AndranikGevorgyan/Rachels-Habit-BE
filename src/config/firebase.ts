@@ -7,7 +7,7 @@ let firebaseApp: App | null = null;
 if (!getApps().length) {
   if (env.FIREBASE_PROJECT_ID && env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY) {
     const privateKey = env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n');
-    
+
     firebaseApp = initializeApp({
       credential: cert({
         projectId: env.FIREBASE_PROJECT_ID,

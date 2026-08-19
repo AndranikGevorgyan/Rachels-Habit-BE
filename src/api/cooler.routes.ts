@@ -1,0 +1,30 @@
+import { Router } from 'express';
+import { CoolerController } from '../controllers/cooler.controller';
+import { authenticate, authorize } from '../middlewares/auth.middleware';
+import { validate } from '../middlewares/validation.middleware';
+import {
+  updateCoolerStatusSchema,
+  createCoolerSchema,
+  listCoolersQuerySchema,
+} from '../dtos/cooler.dto';
+import { catchAsync } from '../middlewares/async.middleware';
+
+const router = Router();
+const controller = new CoolerController();
+
+router.use(authenticate);
+
+router.get('/', validate(listCoolersQuerySchema), catchAsync(controller.listCoolers));
+router.post(
+  '/',
+  authorize('admin'),
+  validate(createCoolerSchema),
+  catchAsync(controller.createCooler),
+);
+router.patch(
+  '/:id/status',
+  validate(updateCoolerStatusSchema),
+  catchAsync(controller.updateStatus),
+);
+
+export default router;

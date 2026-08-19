@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, timestamp, boolean } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, timestamp, boolean, jsonb, text } from 'drizzle-orm/pg-core';
 import { roles } from './role.entity';
 
 export const users = pgTable('users', {
@@ -29,6 +29,19 @@ export const users = pgTable('users', {
   state: varchar('state', { length: 100 }),
   zipCode: varchar('zip_code', { length: 50 }),
   heardFrom: varchar('heard_from', { length: 255 }),
+
+  // Distributor Fields
+  companyName: varchar('company_name', { length: 255 }),
+  paymentTerms: varchar('payment_terms', { length: 50 }),
+  deliverySchedule: jsonb('delivery_schedule'), // array of delivery days/times
+  contacts: jsonb('contacts'), // array of contact objects
+  documents: jsonb('documents'), // array of uploaded documents
+  notes: text('notes'),
+
+  // Source Fields
+  logoUrl: varchar('logo_url', { length: 255 }),
+  description: text('description'),
+  distributorId: uuid('distributor_id'), // Optional link to a distributor user
 
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),

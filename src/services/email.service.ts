@@ -14,6 +14,9 @@ export class EmailService {
         user: env.SMTP_USER,
         pass: env.SMTP_PASS,
       },
+      connectionTimeout: 5000, // Fail fast after 5 seconds instead of hanging
+      greetingTimeout: 5000,
+      socketTimeout: 5000,
     });
   }
 

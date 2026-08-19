@@ -11,7 +11,7 @@ export class UploadService {
 
     const bucket = getStorage().bucket();
     if (!bucket.name) {
-       throw new InternalServerError('Firebase storage bucket is not configured properly');
+      throw new InternalServerError('Firebase storage bucket is not configured properly');
     }
 
     const extension = file.originalname.split('.').pop() || 'jpg';
@@ -27,13 +27,13 @@ export class UploadService {
     try {
       await fileRef.makePublic();
     } catch (err: any) {
-      // makePublic may fail depending on GCP IAM / Uniform Bucket-Level Access settings, 
+      // makePublic may fail depending on GCP IAM / Uniform Bucket-Level Access settings,
       // but we will still return the URL below.
     }
 
     // Construct the public URL
     const publicUrl = `https://storage.googleapis.com/${bucket.name}/${filename}`;
-    
+
     return publicUrl;
   }
 }

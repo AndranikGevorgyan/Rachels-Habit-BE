@@ -8,6 +8,7 @@ import {
   timestamp,
   primaryKey,
   doublePrecision,
+  jsonb,
 } from 'drizzle-orm/pg-core';
 
 export const products = pgTable('products', {
@@ -15,7 +16,8 @@ export const products = pgTable('products', {
   name: varchar('name', { length: 255 }).notNull(),
   type: varchar('type', { length: 100 }).notNull(), // 'meat', 'fish', 'multivitamins' etc.
   description: text('description'),
-  price: integer('price').notNull(), // price in cents
+  distributorPrice: integer('distributor_price').notNull(), // price in cents
+  customerPrice: integer('customer_price').notNull(), // price in cents
   cost: integer('cost').default(0).notNull(), // cost in cents for expense calculation
   imageUrl: varchar('image_url', { length: 500 }),
   inventoryType: varchar('inventory_type', { length: 50 })
@@ -24,6 +26,23 @@ export const products = pgTable('products', {
     .notNull(),
   stock: doublePrecision('stock').default(0).notNull(),
   inStock: boolean('in_stock').default(true).notNull(),
+
+  // New fields from UI
+  distributorId: uuid('distributor_id'), // Link to distributor user
+  sourceId: uuid('source_id'), // Link to source user
+  subCategory: varchar('sub_category', { length: 100 }),
+  merchandisingName: varchar('merchandising_name', { length: 255 }),
+  images: jsonb('images'), // Array of photo URLs
+  buyingUnit: varchar('buying_unit', { length: 100 }), // e.g. Case/Box
+  buyingPrice: integer('buying_price'), // in cents
+  contents: varchar('contents', { length: 100 }), // e.g. 16
+  singleItemUnit: varchar('single_item_unit', { length: 100 }), // e.g. 1 steak (12 oz)
+  costPerUnit: integer('cost_per_unit'), // in cents
+  marginSugPrice: integer('margin_sug_price'), // in cents
+  sellingPrice: integer('selling_price'), // in cents
+  finalMargin: varchar('final_margin', { length: 50 }), // e.g. 41.68%
+  isLive: boolean('is_live').default(false).notNull(), // Whether product is visible to customers
+
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });

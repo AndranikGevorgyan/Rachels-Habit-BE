@@ -5,7 +5,7 @@ import { QuickbooksService } from './quickbooks.service';
 export class NotificationService {
   static sendOrderToDistributor(order: OrderWithDetails): string | null {
     const distributor = order.users.find((u) => u.role === 'distributor');
-    
+
     if (order.type !== 'distributor' || !distributor || !order.communicationChannel) {
       return null;
     }

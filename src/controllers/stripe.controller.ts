@@ -20,7 +20,7 @@ export class StripeController {
       }
 
       event = stripe.webhooks.constructEvent(req.body, signature, webhookSecret);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       logger.error(`Webhook signature verification failed: ${err.message}`);
       res.status(400).send(`Webhook Error: ${err.message}`);

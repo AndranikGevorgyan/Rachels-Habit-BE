@@ -10,6 +10,8 @@ import roleRoutes from './api/role.routes';
 import quickbooksRoutes from './api/quickbooks.routes';
 import stripeRoutes from './api/stripe.routes';
 import uploadRoutes from './api/upload.routes';
+import coolerRoutes from './api/cooler.routes';
+import scheduledNotificationRoutes from './api/scheduled_notification.routes';
 import { errorHandler } from './middlewares/error.middleware';
 import { NotFoundError } from './shared/errors/app-error';
 
@@ -34,6 +36,8 @@ app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/roles', roleRoutes);
 app.use('/api/v1/quickbooks', quickbooksRoutes);
 app.use('/api/v1/upload', uploadRoutes);
+app.use('/api/v1/coolers', coolerRoutes);
+app.use('/api/v1/scheduled-notifications', scheduledNotificationRoutes);
 
 // Catch-all route (404 handler)
 app.use((_req, _res, next) => {

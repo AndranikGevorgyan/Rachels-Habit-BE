@@ -3,7 +3,12 @@ import { UserRepository } from '../repositories/user.repository';
 import { UserService } from '../services/user.service';
 import { UserController } from '../controllers/user.controller';
 import { validate } from '../middlewares/validation.middleware';
-import { getUsersQuerySchema, createUserSchema, updateUserSchema, updatePushTokenSchema } from '../dtos/user.dto';
+import {
+  getUsersQuerySchema,
+  createUserSchema,
+  updateUserSchema,
+  updatePushTokenSchema,
+} from '../dtos/user.dto';
 import { catchAsync } from '../middlewares/async.middleware';
 import { authenticate, authorize } from '../middlewares/auth.middleware';
 
@@ -14,7 +19,11 @@ const userController = new UserController(userService);
 
 // Authenticated user routes (any role)
 router.use(authenticate);
-router.patch('/me/push-token', validate(updatePushTokenSchema), catchAsync(userController.updatePushToken as any));
+router.patch(
+  '/me/push-token',
+  validate(updatePushTokenSchema),
+  catchAsync(userController.updatePushToken as any),
+);
 
 // All other user routes are restricted to Admins
 router.use(authorize('admin'));
