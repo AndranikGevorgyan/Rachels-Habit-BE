@@ -2,7 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { UploadController } from '../controllers/upload.controller';
 import { catchAsync } from '../middlewares/async.middleware';
-import { authenticate, authorize } from '../middlewares/auth.middleware';
+import { authenticate, requirePermission } from '../middlewares/auth.middleware';
 
 const router = Router();
 const uploadController = new UploadController();
@@ -18,7 +18,7 @@ const upload = multer({
 router.post(
   '/',
   authenticate,
-  authorize('admin', 'warehouse'),
+  requirePermission('manage:uploads'),
   upload.single('image'),
   catchAsync(uploadController.uploadImage),
 );

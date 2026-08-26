@@ -10,7 +10,7 @@ import {
   updatePushTokenSchema,
 } from '../dtos/user.dto';
 import { catchAsync } from '../middlewares/async.middleware';
-import { authenticate, authorize } from '../middlewares/auth.middleware';
+import { authenticate, requirePermission } from '../middlewares/auth.middleware';
 
 const router = Router();
 const userRepository = new UserRepository();
@@ -26,7 +26,7 @@ router.patch(
 );
 
 // All other user routes are restricted to Admins
-router.use(authorize('admin'));
+router.use(requirePermission('manage:users'));
 
 router.get('/', validate(getUsersQuerySchema), catchAsync(userController.getUsers as any));
 router.post('/', validate(createUserSchema), catchAsync(userController.createUser as any));

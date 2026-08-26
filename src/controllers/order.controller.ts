@@ -9,7 +9,7 @@ export class OrderController {
 
   createOrder = async (req: Request, res: Response): Promise<void> => {
     const user = (req as AuthenticatedRequest).user!;
-    const result = await this.orderService.createOrder(user.id, user.role, req.body);
+    const result = await this.orderService.createOrder(user, req.body);
 
     res.status(201).json({
       status: 'success',
@@ -26,7 +26,7 @@ export class OrderController {
     const user = (req as unknown as AuthenticatedRequest).user!;
     const { category, status, page, limit, type, deliveryDate } = req.query;
 
-    const result = await this.orderService.getOrdersForUser(user.id, user.role, {
+    const result = await this.orderService.getOrdersForUser(user, {
       category,
       status,
       page,
@@ -48,7 +48,7 @@ export class OrderController {
   getOrderDetails = async (req: Request, res: Response): Promise<void> => {
     const user = (req as AuthenticatedRequest).user!;
     const orderId = req.params.id;
-    const result = await this.orderService.getOrderById(orderId, user.id, user.role);
+    const result = await this.orderService.getOrderById(orderId, user);
 
     res.status(200).json({
       status: 'success',
@@ -61,7 +61,7 @@ export class OrderController {
   getOrderUsers = async (req: Request, res: Response): Promise<void> => {
     const user = (req as AuthenticatedRequest).user!;
     const orderId = req.params.id;
-    const result = await this.orderService.getOrderUsers(orderId, user.id, user.role);
+    const result = await this.orderService.getOrderUsers(orderId, user);
 
     res.status(200).json({
       status: 'success',
@@ -73,8 +73,8 @@ export class OrderController {
 
   assignOrder = async (req: Request, res: Response): Promise<void> => {
     const user = (req as AuthenticatedRequest).user!;
-    if (user.role !== 'admin') {
-      throw new ForbiddenError('Only admin staff can assign orders');
+    if (!user.permissions?.includes('manage:orders')) {
+      throw new ForbiddenError('You do not have permission to assign orders');
     }
 
     const orderId = req.params.id;
@@ -93,7 +93,7 @@ export class OrderController {
     const user = (req as AuthenticatedRequest).user!;
     const orderId = req.params.id;
     const { status } = req.body;
-    const result = await this.orderService.updateStatus(orderId, status, user.id, user.role);
+    const result = await this.orderService.updateStatus(orderId, status, user);
 
     res.status(200).json({
       status: 'success',
@@ -106,7 +106,7 @@ export class OrderController {
   editOrder = async (req: Request, res: Response): Promise<void> => {
     const user = (req as AuthenticatedRequest).user!;
     const orderId = req.params.id;
-    const result = await this.orderService.editOrder(orderId, req.body, user.id, user.role);
+    const result = await this.orderService.editOrder(orderId, req.body, user);
 
     res.status(200).json({
       status: 'success',

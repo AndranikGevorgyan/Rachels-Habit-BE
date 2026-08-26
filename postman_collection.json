@@ -175,6 +175,27 @@
           }
         },
         {
+          "name": "Reorder Products",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products/reorder",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"products\": [\n    { \"id\": \"replace-with-uuid-1\", \"position\": 1 },\n    { \"id\": \"replace-with-uuid-2\", \"position\": 2 }\n  ]\n}"
+            }
+          }
+        },
+        {
           "name": "Create Product",
           "request": {
             "method": "POST",
@@ -606,6 +627,19 @@
               }
             ],
             "url": "{{baseUrl}}/users?page=1&limit=10&role=customer"
+          }
+        },
+        {
+          "name": "Get Users by Role ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users?page=1&limit=10&roleId=replace-with-uuid"
           }
         },
         {

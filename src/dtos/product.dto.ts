@@ -5,7 +5,10 @@ export const getProductsQuerySchema = z.object({
     category: z.string().optional(),
     type: z.string().optional(),
     search: z.string().optional(),
-    isLive: z.enum(['true', 'false']).optional().transform(val => val === 'true' ? true : val === 'false' ? false : undefined),
+    isLive: z
+      .enum(['true', 'false'])
+      .optional()
+      .transform((val) => (val === 'true' ? true : val === 'false' ? false : undefined)),
   }),
 });
 
@@ -27,7 +30,7 @@ export const createProductSchema = z.object({
     inventoryType: z.enum(['count', 'weight']).default('count'),
     stock: z.number().nonnegative('Stock must be a non-negative number').optional(),
     inStock: z.boolean().optional(),
-    
+
     // New fields
     distributorId: z.string().uuid().optional(),
     sourceId: z.string().uuid().optional(),
@@ -43,6 +46,19 @@ export const createProductSchema = z.object({
     sellingPrice: z.number().int().optional(),
     finalMargin: z.string().optional(),
     isLive: z.boolean().optional(),
+  }),
+});
+
+export const reorderProductsSchema = z.object({
+  body: z.object({
+    items: z
+      .array(
+        z.object({
+          id: z.string().uuid(),
+          position: z.number().int(),
+        }),
+      )
+      .min(1, 'At least one item is required'),
   }),
 });
 

@@ -16,8 +16,8 @@ export class CoolerController {
       const { customerId } = req.body as CreateCoolerInput;
       const user = (req as any).user;
 
-      if (user.role !== 'admin') {
-        throw new BadRequestError('Only admins can create coolers');
+      if (!user.permissions?.includes('manage:coolers')) {
+        throw new BadRequestError('You do not have permission to create coolers');
       }
 
       const cooler = await coolerRepo.create(customerId);
@@ -32,19 +32,19 @@ export class CoolerController {
       const user = (req as any).user;
       const { status, customerId } = req.query as ListCoolersQuery;
 
-      if (user.role === 'customer') {
-        const coolers = await coolerRepo.findAll({ status, customerId: user.userId });
-        res.status(200).json({ status: 'success', data: coolers });
-        return;
-      }
-
-      if (user.role === 'admin' || user.role === 'driver') {
+      if (
+        user.permissions?.includes('manage:coolers') ||
+        user.permissions?.includes('view:all_coolers')
+      ) {
         const coolers = await coolerRepo.findAll({ status, customerId });
         res.status(200).json({ status: 'success', data: coolers });
         return;
       }
 
-      throw new BadRequestError('You do not have permission to view coolers');
+      // Default fallback: users can only see their own coolers
+      const coolers = await coolerRepo.findAll({ status, customerId: user.userId });
+      res.status(200).json({ status: 'success', data: coolers });
+      return;
     } catch (error) {
       next(error);
     }
@@ -60,9 +60,9 @@ export class CoolerController {
         throw new NotFoundError('Cooler not found');
       }
 
-      // Ensure customer owns the cooler, or is admin
+      // Ensure user owns the cooler, or has permission
       const user = (req as any).user;
-      if (user.role === 'customer' && cooler.customerId !== user.userId) {
+      if (!user.permissions?.includes('manage:coolers') && cooler.customerId !== user.userId) {
         throw new BadRequestError('You do not have permission to update this cooler');
       }
 

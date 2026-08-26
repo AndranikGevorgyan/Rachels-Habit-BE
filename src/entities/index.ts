@@ -5,3 +5,4 @@ export * from './role.entity';
 export * from './setting.entity';
 export * from './cooler.entity';
 export * from './scheduled_notification.entity';
+export * from './relations';

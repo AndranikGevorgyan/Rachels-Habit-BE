@@ -17,8 +17,7 @@ export class OrderService {
   ) {}
 
   async createOrder(
-    creatorId: string,
-    role: string,
+    user: { id: string; role: string; permissions?: string[] },
     orderData: {
       type: 'standard' | 'distributor';
       customerId?: string;
@@ -27,17 +26,19 @@ export class OrderService {
       items: { productId: string; quantity: number }[];
     },
   ): Promise<OrderWithDetails & { clientSecret?: string }> {
-    const creatorRoleRecord = await this.roleRepository.findByName(role);
+    const creatorRoleRecord = await this.roleRepository.findByName(user.role);
     if (!creatorRoleRecord) throw new BadRequestError('Invalid creator role');
 
     const orderUserLinks: { userId: string; roleId: string }[] = [];
 
-    // Always link the creator (Admin or Customer)
-    orderUserLinks.push({ userId: creatorId, roleId: creatorRoleRecord.id });
+    // Always link the creator
+    orderUserLinks.push({ userId: user.id, roleId: creatorRoleRecord.id });
 
     if (orderData.type === 'distributor') {
-      if (role !== 'admin' && role !== 'warehouse') {
-        throw new ForbiddenError('Only admin and warehouse staff can place orders to distributors');
+      if (!user.permissions?.includes('manage:orders')) {
+        throw new ForbiddenError(
+          'Only users with manage:orders permission can place distributor orders',
+        );
       }
       if (!orderData.distributorId) {
         throw new BadRequestError('Distributor ID is required for distributor orders');
@@ -56,7 +57,7 @@ export class OrderService {
         throw new BadRequestError('The assigned user must have the distributor role');
       }
 
-      if (orderData.distributorId !== creatorId) {
+      if (orderData.distributorId !== user.id) {
         const distRole = await this.roleRepository.findByName('distributor');
         if (distRole) {
           orderUserLinks.push({ userId: orderData.distributorId, roleId: distRole.id });
@@ -83,9 +84,9 @@ export class OrderService {
 
       return created;
     } else {
-      const customerId = orderData.customerId || creatorId;
+      const customerId = orderData.customerId || user.id;
 
-      if (customerId !== creatorId) {
+      if (customerId !== user.id) {
         const customer = await this.userRepository.findById(customerId);
         if (!customer) {
           throw new NotFoundError(`Customer with ID ${customerId} not found`);
@@ -99,8 +100,14 @@ export class OrderService {
         }
       } else {
         const customer = await this.userRepository.findById(customerId);
-        if (customer && customer.role !== 'customer' && role !== 'admin') {
-          throw new BadRequestError('Only customers or admins can have standard orders');
+        if (
+          customer &&
+          customer.role !== 'customer' &&
+          !user.permissions?.includes('manage:orders')
+        ) {
+          throw new BadRequestError(
+            'Only customers or users with manage:orders permission can have standard orders',
+          );
         }
       }
 
@@ -130,8 +137,7 @@ export class OrderService {
   }
 
   async getOrdersForUser(
-    userId: string,
-    role: string,
+    user: { id: string; role: string; permissions?: string[] },
     filters: {
       category?: string;
       status?: string;
@@ -141,14 +147,17 @@ export class OrderService {
       deliveryDate?: string;
     },
   ): Promise<{ data: OrderWithDetails[]; total: number }> {
-    if (role === 'customer' || role === 'distributor' || role === 'driver') {
-      return this.orderRepository.findAll({ ...filters, userId });
+    if (!user.permissions?.includes('manage:orders')) {
+      return this.orderRepository.findAll({ ...filters, userId: user.id });
     }
 
     return this.orderRepository.findAll(filters);
   }
 
-  async getOrderById(orderId: string, userId: string, role: string): Promise<OrderWithDetails> {
+  async getOrderById(
+    orderId: string,
+    user: { id: string; role: string; permissions?: string[] },
+  ): Promise<OrderWithDetails> {
     const cacheKey = `order:${orderId}`;
     let order: OrderWithDetails | null = null;
 
@@ -173,8 +182,8 @@ export class OrderService {
       }
     }
 
-    if (role === 'customer' || role === 'distributor' || role === 'driver') {
-      const isLinked = order.users.some((u) => u.id === userId);
+    if (!user.permissions?.includes('manage:orders')) {
+      const isLinked = order.users.some((u) => u.id === user.id);
       if (!isLinked) {
         throw new ForbiddenError('You do not have permission to access this order');
       }
@@ -183,8 +192,11 @@ export class OrderService {
     return order;
   }
 
-  async getOrderUsers(orderId: string, userId: string, role: string): Promise<any[]> {
-    const order = await this.getOrderById(orderId, userId, role);
+  async getOrderUsers(
+    orderId: string,
+    user: { id: string; role: string; permissions?: string[] },
+  ): Promise<OrderWithDetails['users']> {
+    const order = await this.getOrderById(orderId, user);
     return order.users;
   }
 
@@ -216,62 +228,51 @@ export class OrderService {
   async updateStatus(
     orderId: string,
     status: 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled',
-    userId: string,
-    role: string,
+    user: { id: string; role: string; permissions?: string[] },
   ): Promise<OrderWithDetails | null> {
     const order = await this.orderRepository.findById(orderId);
     if (!order) {
       throw new NotFoundError(`Order with ID ${orderId} not found`);
     }
 
-    const isLinked = order.users.some((u) => u.id === userId);
+    const isLinked = order.users.some((u) => u.id === user.id);
 
     if (order.type === 'distributor') {
-      if (role !== 'admin' && role !== 'warehouse') {
+      if (!user.permissions?.includes('manage:orders')) {
         throw new ForbiddenError(
-          'Only admin and warehouse staff can update distributor orders status',
+          'Only users with manage:orders permission can update distributor orders status',
         );
       }
     } else {
-      if (role === 'customer') {
+      if (!user.permissions?.includes('manage:orders')) {
         if (!isLinked) {
           throw new ForbiddenError('You do not have permission to update this order');
         }
 
-        if (status !== 'cancelled') {
-          throw new ForbiddenError('Customers can only transition orders to cancelled status');
-        }
+        if (user.permissions?.includes('update:order_status')) {
+          const allowedDriverStatuses = ['dispatched', 'delivered'];
+          if (!allowedDriverStatuses.includes(status)) {
+            throw new BadRequestError(
+              'Users with update:order_status can only update status to dispatched or delivered',
+            );
+          }
+        } else {
+          // Fallback to customer-like basic access (cancel own pending order)
+          if (status !== 'cancelled') {
+            throw new ForbiddenError('Basic users can only transition orders to cancelled status');
+          }
 
-        if (order.status !== 'pending') {
-          throw new BadRequestError('Only pending orders can be cancelled');
-        }
-      }
-
-      if (role === 'driver') {
-        if (!isLinked) {
-          throw new ForbiddenError('You are not assigned to this order');
-        }
-
-        const allowedDriverStatuses = ['dispatched', 'delivered'];
-        if (!allowedDriverStatuses.includes(status)) {
-          throw new BadRequestError('Drivers can only update status to dispatched or delivered');
-        }
-      }
-
-      if (role === 'warehouse') {
-        const allowedWarehouseStatuses = ['processing', 'dispatched'];
-        if (!allowedWarehouseStatuses.includes(status)) {
-          throw new BadRequestError(
-            'Warehouse staff can only update status to processing or dispatched',
-          );
+          if (order.status !== 'pending') {
+            throw new BadRequestError('Only pending orders can be cancelled');
+          }
         }
       }
     }
 
-    const roleRecord = await this.roleRepository.findByName(role);
+    const roleRecord = await this.roleRepository.findByName(user.role);
     if (!roleRecord) throw new BadRequestError('Invalid role');
 
-    const updated = await this.orderRepository.update(orderId, { status }, userId, roleRecord.id);
+    const updated = await this.orderRepository.update(orderId, { status }, user.id, roleRecord.id);
 
     try {
       await redisClient.del(`order:${orderId}`);
@@ -302,30 +303,27 @@ export class OrderService {
       status?: 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled';
       items?: { productId: string; quantity: number }[];
     },
-    userId: string,
-    role: string,
+    user: { id: string; role: string; permissions?: string[] },
   ): Promise<OrderWithDetails | null> {
     const order = await this.orderRepository.findById(orderId);
     if (!order) {
       throw new NotFoundError(`Order with ID ${orderId} not found`);
     }
 
-    const isLinked = order.users.some((u) => u.id === userId);
+    const isLinked = order.users.some((u) => u.id === user.id);
 
     if (order.type === 'distributor') {
-      if (role !== 'admin' && role !== 'warehouse') {
-        throw new ForbiddenError('Only admin and warehouse staff can edit distributor orders');
+      if (!user.permissions?.includes('manage:orders')) {
+        throw new ForbiddenError('Only users with manage:orders can edit distributor orders');
       }
     } else {
-      if (role === 'customer') {
+      if (!user.permissions?.includes('manage:orders')) {
         if (!isLinked) {
           throw new ForbiddenError('You do not have permission to edit this order');
         }
         if (order.status !== 'pending') {
           throw new BadRequestError('Only pending standard orders can be edited by customers');
         }
-      } else if (role !== 'admin' && role !== 'warehouse') {
-        throw new ForbiddenError('Only admin and warehouse staff can edit standard orders');
       }
     }
 
@@ -345,13 +343,13 @@ export class OrderService {
       }
     }
 
-    const roleRecord = await this.roleRepository.findByName(role);
+    const roleRecord = await this.roleRepository.findByName(user.role);
     if (!roleRecord) throw new BadRequestError('Invalid role');
 
     const updated = await this.orderRepository.edit(
       orderId,
       { ...updateData, orderUserLinks },
-      userId,
+      user.id,
       roleRecord.id,
     );
 

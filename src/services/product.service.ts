@@ -30,4 +30,8 @@ export class ProductService {
     }
     return product;
   }
+
+  async reorderProducts(items: { id: string; position: number }[]): Promise<void> {
+    await this.productRepository.bulkUpdatePositions(items);
+  }
 }

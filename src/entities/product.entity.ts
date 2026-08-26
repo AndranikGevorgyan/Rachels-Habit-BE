@@ -42,6 +42,7 @@ export const products = pgTable('products', {
   sellingPrice: integer('selling_price'), // in cents
   finalMargin: varchar('final_margin', { length: 50 }), // e.g. 41.68%
   isLive: boolean('is_live').default(false).notNull(), // Whether product is visible to customers
+  position: integer('position').default(0).notNull(), // For sorting products in the UI
 
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),

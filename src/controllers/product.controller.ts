@@ -65,4 +65,14 @@ export class ProductController {
       },
     });
   };
+
+  reorderProducts = async (req: Request, res: Response): Promise<void> => {
+    const { items } = req.body;
+    await this.productService.reorderProducts(items);
+
+    res.status(200).json({
+      status: 'success',
+      message: 'Products reordered successfully',
+    });
+  };
 }

@@ -12,7 +12,7 @@ import {
   orderUsers,
   roles,
 } from '../entities';
-import { eq, and, ilike, sql } from 'drizzle-orm';
+import { eq, and, ilike, sql, asc, desc } from 'drizzle-orm';
 import { logger } from '../shared/logger';
 
 export interface IProductRepository {
@@ -27,6 +27,7 @@ export interface IProductRepository {
   findSuppliersByProduct(productId: string): Promise<any[]>;
   findAllSuppliersHistory(): Promise<any[]>;
   updateStock(productId: string, stock: number): Promise<Product | null>;
+  bulkUpdatePositions(updates: { id: string; position: number }[]): Promise<void>;
 }
 
 export class ProductRepository implements IProductRepository {
@@ -63,6 +64,7 @@ export class ProductRepository implements IProductRepository {
         sellingPrice: products.sellingPrice,
         finalMargin: products.finalMargin,
         isLive: products.isLive,
+        position: products.position,
         createdAt: products.createdAt,
         updatedAt: products.updatedAt,
         categories: sql<
@@ -99,10 +101,10 @@ export class ProductRepository implements IProductRepository {
     }
 
     if (conditions.length > 0) {
-      return query.where(and(...conditions));
+      query.where(and(...conditions));
     }
 
-    return query;
+    return query.orderBy(asc(products.position), desc(products.createdAt));
   }
 
   async create(product: NewProduct, categoryNames?: string[]): Promise<Product> {
@@ -418,5 +420,16 @@ export class ProductRepository implements IProductRepository {
       .where(eq(products.id, productId))
       .returning();
     return updated || null;
+  }
+
+  async bulkUpdatePositions(updates: { id: string; position: number }[]): Promise<void> {
+    await db.transaction(async (tx) => {
+      for (const update of updates) {
+        await tx
+          .update(products)
+          .set({ position: update.position, updatedAt: new Date() })
+          .where(eq(products.id, update.id));
+      }
+    });
   }
 }

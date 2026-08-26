@@ -78,6 +78,13 @@
       "when": 1787141404421,
       "tag": "0010_hot_wiccan",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1787583004509,
+      "tag": "0011_youthful_groot",
+      "breakpoints": true
     }
   ]
 }

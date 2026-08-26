@@ -4,10 +4,9 @@ import {
   orderItems,
   products,
   orderUsers,
-  users,
   productCategories,
   categories,
-  roles,
+  Order,
   OrderWithDetails,
 } from '../entities';
 import { eq, and, sql, inArray } from 'drizzle-orm';
@@ -68,7 +67,7 @@ export class OrderRepository implements IOrderRepository {
     items: { productId: string; quantity: number }[],
     orderUserLinks: { userId: string; roleId: string }[],
   ): Promise<OrderWithDetails> {
-    return db.transaction(async (tx) => {
+    const orderId = await db.transaction(async (tx) => {
       let totalPrice = 0;
       const verifiedItems = [];
 
@@ -143,59 +142,10 @@ export class OrderRepository implements IOrderRepository {
           roleId: ou.roleId,
         });
       }
-
-      const [order] = await tx
-        .select({
-          id: orders.id,
-          orderNumber: orders.orderNumber,
-          type: orders.type,
-          communicationChannel: orders.communicationChannel,
-          deliveryDate: orders.deliveryDate,
-          paymentStatus: orders.paymentStatus,
-          stripePaymentIntentId: orders.stripePaymentIntentId,
-          status: orders.status,
-          totalPrice: orders.totalPrice,
-          createdAt: orders.createdAt,
-          updatedAt: orders.updatedAt,
-          items: sql<OrderWithDetails['items']>`coalesce(
-            json_agg(
-              json_build_object(
-                'productId', ${orderItems.productId},
-                'name', ${products.name},
-                'quantity', ${orderItems.quantity},
-                'price', ${orderItems.price},
-                'cost', ${orderItems.cost}
-              )
-            ) filter (where ${orderItems.productId} is not null),
-            '[]'::json
-          )`,
-          users: sql<OrderWithDetails['users']>`coalesce(
-            (
-              select json_agg(
-                json_build_object(
-                  'id', u.id,
-                  'name', u.name,
-                  'email', u.email,
-                  'role', r.name
-                )
-              )
-              from ${orderUsers} ou
-              join ${users} u on u.id = ou.user_id
-              join ${roles} r on r.id = ou.role_id
-              where ou.order_id = ${orders.id}
-            ),
-            '[]'::json
-          )`,
-        })
-        .from(orders)
-        .leftJoin(orderItems, eq(orders.id, orderItems.orderId))
-        .leftJoin(products, eq(products.id, orderItems.productId))
-        .where(eq(orders.id, newOrder.id))
-        .groupBy(orders.id)
-        .limit(1);
-
-      return order as OrderWithDetails;
+      return newOrder.id;
     });
+
+    return (await this.findById(orderId)) as OrderWithDetails;
   }
 
   async updatePaymentStatusByIntentId(intentId: string, status: 'paid' | 'failed'): Promise<void> {
@@ -228,16 +178,28 @@ export class OrderRepository implements IOrderRepository {
       conditions.push(eq(orders.type, filter.type));
     }
 
-    if (filter.category) {
-      conditions.push(eq(categories.name, filter.category));
-    }
-
     if (filter.status) {
-      conditions.push(eq(orders.status, filter.status as any));
+      conditions.push(eq(orders.status, filter.status as 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled'));
     }
 
     if (filter.deliveryDate) {
       conditions.push(eq(orders.deliveryDate, new Date(filter.deliveryDate)));
+    }
+
+    if (filter.category) {
+      const matchingOrders = await db
+        .select({ id: orderItems.orderId })
+        .from(orderItems)
+        .innerJoin(productCategories, eq(productCategories.productId, orderItems.productId))
+        .innerJoin(categories, eq(categories.id, productCategories.categoryId))
+        .where(eq(categories.name, filter.category));
+
+      const orderIds = matchingOrders.map((r) => r.id);
+      if (orderIds.length > 0) {
+        conditions.push(inArray(orders.id, orderIds));
+      } else {
+        return { data: [], total: 0 };
+      }
     }
 
     if (filter.userId) {
@@ -255,15 +217,7 @@ export class OrderRepository implements IOrderRepository {
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-    // Get total count
-    let countQuery: any = db.select({ count: sql`COUNT(DISTINCT ${orders.id})` }).from(orders);
-    if (filter.category) {
-      countQuery = countQuery
-        .leftJoin(orderItems, eq(orders.id, orderItems.orderId))
-        .leftJoin(products, eq(products.id, orderItems.productId))
-        .leftJoin(productCategories, eq(products.id, productCategories.productId))
-        .leftJoin(categories, eq(categories.id, productCategories.categoryId));
-    }
+    let countQuery = db.select({ count: sql<number>`COUNT(DISTINCT ${orders.id})` }).from(orders).$dynamic();
 
     if (whereClause) {
       countQuery = countQuery.where(whereClause);
@@ -272,117 +226,83 @@ export class OrderRepository implements IOrderRepository {
     const [totalRes] = await countQuery;
     const total = Number(totalRes?.count || 0);
 
-    const baseQuery = db
-      .select({
-        id: orders.id,
-        orderNumber: orders.orderNumber,
-        type: orders.type,
-        communicationChannel: orders.communicationChannel,
-        deliveryDate: orders.deliveryDate,
-        paymentStatus: orders.paymentStatus,
-        stripePaymentIntentId: orders.stripePaymentIntentId,
-        status: orders.status,
-        totalPrice: orders.totalPrice,
-        createdAt: orders.createdAt,
-        updatedAt: orders.updatedAt,
-        items: sql<OrderWithDetails['items']>`coalesce(
-          json_agg(
-            json_build_object(
-              'productId', ${orderItems.productId},
-              'name', ${products.name},
-              'quantity', ${orderItems.quantity},
-              'price', ${orderItems.price},
-              'cost', ${orderItems.cost}
-            )
-          ) filter (where ${orderItems.productId} is not null),
-          '[]'::json
-        )`,
-        users: sql<OrderWithDetails['users']>`coalesce(
-          (
-            select json_agg(
-              json_build_object(
-                'id', u.id,
-                'name', u.name,
-                'email', u.email,
-                'role', r.name
-              )
-            )
-            from ${orderUsers} ou
-            join ${users} u on u.id = ou.user_id
-            join ${roles} r on r.id = ou.role_id
-            where ou.order_id = ${orders.id}
-          ),
-          '[]'::json
-        )`,
-      })
-      .from(orders)
-      .leftJoin(orderItems, eq(orders.id, orderItems.orderId))
-      .leftJoin(products, eq(products.id, orderItems.productId))
-      .leftJoin(productCategories, eq(products.id, productCategories.productId))
-      .leftJoin(categories, eq(categories.id, productCategories.categoryId))
-      .where(whereClause)
-      .groupBy(orders.id)
-      .limit(limit)
-      .offset((page - 1) * limit)
-      .orderBy(sql`${orders.createdAt} DESC`);
+    const rawOrders = await db.query.orders.findMany({
+      where: whereClause,
+      limit: limit,
+      offset: (page - 1) * limit,
+      orderBy: [sql`${orders.createdAt} DESC`],
+      with: {
+        items: {
+          with: { product: true },
+        },
+        users: {
+          with: { user: true, role: true },
+        },
+      },
+    });
 
-    const data = await baseQuery;
+    const data = rawOrders.map((o) =>
+      this.mapRelationalOrderToDetails(o as unknown as Parameters<typeof this.mapRelationalOrderToDetails>[0]),
+    );
 
     return { data, total };
   }
 
-  async findById(orderId: string): Promise<OrderWithDetails | null> {
-    const [order] = await db
-      .select({
-        id: orders.id,
-        orderNumber: orders.orderNumber,
-        type: orders.type,
-        communicationChannel: orders.communicationChannel,
-        deliveryDate: orders.deliveryDate,
-        paymentStatus: orders.paymentStatus,
-        stripePaymentIntentId: orders.stripePaymentIntentId,
-        status: orders.status,
-        totalPrice: orders.totalPrice,
-        createdAt: orders.createdAt,
-        updatedAt: orders.updatedAt,
-        items: sql<OrderWithDetails['items']>`coalesce(
-          json_agg(
-            json_build_object(
-              'productId', ${orderItems.productId},
-              'name', ${products.name},
-              'quantity', ${orderItems.quantity},
-              'price', ${orderItems.price},
-              'cost', ${orderItems.cost}
-            )
-          ) filter (where ${orderItems.productId} is not null),
-          '[]'::json
-        )`,
-        users: sql<OrderWithDetails['users']>`coalesce(
-          (
-            select json_agg(
-              json_build_object(
-                'id', u.id,
-                'name', u.name,
-                'email', u.email,
-                'role', r.name
-              )
-            )
-            from ${orderUsers} ou
-            join ${users} u on u.id = ou.user_id
-            join ${roles} r on r.id = ou.role_id
-            where ou.order_id = ${orders.id}
-          ),
-          '[]'::json
-        )`,
-      })
-      .from(orders)
-      .leftJoin(orderItems, eq(orders.id, orderItems.orderId))
-      .leftJoin(products, eq(products.id, orderItems.productId))
-      .where(eq(orders.id, orderId))
-      .groupBy(orders.id)
-      .limit(1);
+  private mapRelationalOrderToDetails(
+    order: Order & {
+      items: {
+        productId: string;
+        quantity: number;
+        price: number;
+        cost: number;
+        product: { name: string };
+      }[];
+      users: { user: { id: string; name: string; email: string }; role: { name: string } }[];
+    },
+  ): OrderWithDetails {
+    return {
+      id: order.id,
+      orderNumber: order.orderNumber,
+      type: order.type,
+      communicationChannel: order.communicationChannel,
+      status: order.status,
+      totalPrice: order.totalPrice,
+      deliveryDate: order.deliveryDate,
+      paymentStatus: order.paymentStatus,
+      stripePaymentIntentId: order.stripePaymentIntentId,
+      createdAt: order.createdAt,
+      updatedAt: order.updatedAt,
+      items: (order.items || []).map((item) => ({
+        productId: item.productId,
+        name: item.product?.name || '',
+        quantity: item.quantity,
+        price: item.price,
+        cost: item.cost,
+      })),
+      users: (order.users || []).map((userLink) => ({
+        id: userLink.user?.id || '',
+        name: userLink.user?.name || '',
+        email: userLink.user?.email || '',
+        role: userLink.role?.name || '',
+      })),
+    };
+  }
 
-    return order || null;
+  async findById(orderId: string): Promise<OrderWithDetails | null> {
+    const order = await db.query.orders.findFirst({
+      where: eq(orders.id, orderId),
+      with: {
+        items: {
+          with: { product: true },
+        },
+        users: {
+          with: { user: true, role: true },
+        },
+      },
+    });
+
+    if (!order) return null;
+    return this.mapRelationalOrderToDetails(order as unknown as Parameters<typeof this.mapRelationalOrderToDetails>[0]);
   }
 
   async update(
@@ -536,7 +456,7 @@ export class OrderRepository implements IOrderRepository {
         throw new BadRequestError('Delivered distributor orders cannot be edited');
       }
 
-      const fieldsToUpdate: any = {
+      const fieldsToUpdate: Partial<typeof orders.$inferInsert> = {
         updatedAt: new Date(),
       };
 
@@ -547,7 +467,7 @@ export class OrderRepository implements IOrderRepository {
         fieldsToUpdate.status = updateData.status;
       }
 
-      const verifiedItems: any[] = [];
+      const verifiedItems: { productId: string; name: string; quantity: number; price: number; cost: number }[] = [];
       if (updateData.items !== undefined) {
         let totalPrice = 0;
 

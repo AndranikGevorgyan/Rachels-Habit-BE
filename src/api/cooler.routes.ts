@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { CoolerController } from '../controllers/cooler.controller';
-import { authenticate, authorize } from '../middlewares/auth.middleware';
+import { authenticate, requirePermission } from '../middlewares/auth.middleware';
 import { validate } from '../middlewares/validation.middleware';
 import {
   updateCoolerStatusSchema,
@@ -17,7 +17,7 @@ router.use(authenticate);
 router.get('/', validate(listCoolersQuerySchema), catchAsync(controller.listCoolers));
 router.post(
   '/',
-  authorize('admin'),
+  requirePermission('manage:coolers'),
   validate(createCoolerSchema),
   catchAsync(controller.createCooler),
 );

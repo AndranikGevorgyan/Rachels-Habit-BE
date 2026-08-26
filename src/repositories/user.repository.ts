@@ -8,7 +8,7 @@ export interface IUserRepository {
   findAll(
     page: number,
     limit: number,
-    filters: { role?: string; isBlocked?: boolean; status?: string },
+    filters: { role?: string; roleId?: string; isBlocked?: boolean; status?: string },
   ): Promise<{ data: UserWithRole[]; total: number }>;
   findById(userId: string): Promise<UserWithRole | null>;
   create(userData: Partial<User>): Promise<UserWithRole>;
@@ -19,10 +19,11 @@ export class UserRepository implements IUserRepository {
   async findAll(
     page: number,
     limit: number,
-    filters: { role?: string; isBlocked?: boolean; status?: string },
+    filters: { role?: string; roleId?: string; isBlocked?: boolean; status?: string },
   ): Promise<{ data: UserWithRole[]; total: number }> {
     const conditions = [];
     if (filters.role) conditions.push(eq(roles.name, filters.role));
+    if (filters.roleId) conditions.push(eq(users.roleId, filters.roleId));
     if (filters.isBlocked !== undefined) conditions.push(eq(users.isBlocked, filters.isBlocked));
     if (filters.status) conditions.push(eq(users.status, filters.status));
 
