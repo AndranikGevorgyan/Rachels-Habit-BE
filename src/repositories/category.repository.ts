@@ -4,15 +4,12 @@ import { categories, products, productCategories } from '../entities';
 import { eq, sql } from 'drizzle-orm';
 import { BadRequestError } from '../shared/errors/app-error';
 
-export interface CategoryWithProducts {
-  id: string;
-  name: string;
-  createdAt: Date;
-  updatedAt: Date;
-  products: unknown[];
-}
+import {
+  ICategoryRepository,
+  CategoryWithProducts,
+} from '../interfaces/repositories/category.repository.interface';
 
-export class CategoryRepository {
+export class CategoryRepository implements ICategoryRepository {
   async findAll(): Promise<CategoryWithProducts[]> {
     const result = await db
       .select({

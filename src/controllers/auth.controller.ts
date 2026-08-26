@@ -1,7 +1,5 @@
 import { Request, Response } from 'express';
 import { AuthService } from '../services/auth.service';
-import jwt from 'jsonwebtoken';
-import { redisClient } from '../db/redis';
 
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
@@ -46,25 +44,7 @@ export class AuthController {
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.split(' ')[1];
-      try {
-        const decoded = jwt.decode(token) as { exp?: number } | null;
-        if (decoded && decoded.exp) {
-          const timeLeft = decoded.exp - Math.floor(Date.now() / 1000);
-          if (timeLeft > 0) {
-            await redisClient.set(`blacklist:${token}`, 'true', {
-              EX: timeLeft,
-            });
-          }
-        } else {
-          await redisClient.set(`blacklist:${token}`, 'true', {
-            EX: 24 * 60 * 60,
-          });
-        }
-      } catch (error) {
-        await redisClient.set(`blacklist:${token}`, 'true', {
-          EX: 24 * 60 * 60,
-        });
-      }
+      await this.authService.logout(token);
     }
 
     res.status(200).json({

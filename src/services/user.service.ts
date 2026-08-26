@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { IUserRepository } from '../repositories/user.repository';
+import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
 import { User, UserWithRole } from '../entities/user.entity';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import bcrypt from 'bcryptjs';

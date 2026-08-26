@@ -1,14 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import axios from 'axios';
 import { OrderWithDetails } from '../entities';
-import { db } from '../db/connection';
-import { settings } from '../entities/setting.entity';
-import { eq } from 'drizzle-orm';
+import { ISettingRepository } from '../interfaces/repositories/setting.repository.interface';
 import { logger } from '../shared/logger';
 import { env } from '../config/env';
 
 export class QuickbooksService {
   private readonly TOKEN_KEY = 'quickbooks_tokens';
+
+  constructor(private readonly settingRepository: ISettingRepository) {}
 
   private get apiBaseUrl() {
     return env.QUICKBOOKS_ENVIRONMENT === 'production'
@@ -70,32 +70,16 @@ export class QuickbooksService {
   }
 
   private async saveTokens(tokenData: unknown) {
-    const existing = await db
-      .select()
-      .from(settings)
-      .where(eq(settings.key, this.TOKEN_KEY))
-      .limit(1);
-    if (existing.length > 0) {
-      await db
-        .update(settings)
-        .set({ value: JSON.stringify(tokenData), updatedAt: new Date() })
-        .where(eq(settings.key, this.TOKEN_KEY));
-    } else {
-      await db.insert(settings).values({ key: this.TOKEN_KEY, value: JSON.stringify(tokenData) });
-    }
+    await this.settingRepository.setSetting(this.TOKEN_KEY, JSON.stringify(tokenData));
   }
 
   private async getValidToken(): Promise<{ accessToken: string; realmId: string }> {
-    const [setting] = await db
-      .select()
-      .from(settings)
-      .where(eq(settings.key, this.TOKEN_KEY))
-      .limit(1);
-    if (!setting) {
+    const settingValue = await this.settingRepository.getSetting(this.TOKEN_KEY);
+    if (!settingValue) {
       throw new Error('QuickBooks is not connected');
     }
 
-    const tokenData = JSON.parse(setting.value);
+    const tokenData = JSON.parse(settingValue);
 
     const tokenAgeMs = new Date().getTime() - new Date(tokenData.updatedAt).getTime();
     if (tokenAgeMs > (tokenData.accessTokenExpiresIn - 300) * 1000) {

@@ -1,44 +1,35 @@
-import { eq, lte, and } from 'drizzle-orm';
-import { db } from '../db/connection';
-import { scheduledNotifications, NewScheduledNotification } from '../entities';
-import { users } from '../entities';
+import { NewScheduledNotification } from '../entities';
 import { PushService } from './push.service';
 import { logger } from '../shared/logger';
+import { IScheduledNotificationRepository } from '../interfaces/repositories/scheduled_notification.repository.interface';
+import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
 
 export class ScheduledNotificationService {
-  constructor(private readonly pushService: PushService) {}
+  constructor(
+    private readonly pushService: PushService,
+    private readonly notificationRepository: IScheduledNotificationRepository,
+    private readonly userRepository: IUserRepository,
+  ) {}
 
   async create(
     payload: Omit<NewScheduledNotification, 'id' | 'isSent' | 'createdAt' | 'updatedAt'>,
   ) {
-    const [notification] = await db.insert(scheduledNotifications).values(payload).returning();
-    return notification;
+    return this.notificationRepository.create(payload);
   }
 
   async getAll() {
-    return db.select().from(scheduledNotifications).orderBy(scheduledNotifications.scheduledFor);
+    return this.notificationRepository.getAll();
   }
 
   async processPendingNotifications() {
     try {
       const now = new Date();
 
-      const pending = await db
-        .select()
-        .from(scheduledNotifications)
-        .where(
-          and(
-            eq(scheduledNotifications.isSent, false),
-            lte(scheduledNotifications.scheduledFor, now),
-          ),
-        );
+      const pending = await this.notificationRepository.getPending(now);
 
       if (pending.length === 0) return;
 
-      const allUsers = await db.select({ pushToken: users.pushToken }).from(users);
-      const pushTokens = allUsers
-        .map((u) => u.pushToken)
-        .filter((token): token is string => token !== null && token !== '');
+      const pushTokens = await this.userRepository.getAllPushTokens();
 
       if (pushTokens.length === 0) {
         logger.info('No push tokens available for pending scheduled notifications.');
@@ -54,14 +45,9 @@ export class ScheduledNotificationService {
         }
       }
 
-      // Mark all processed as sent
+      // Mark all processed as sent using efficient bulk update
       const ids = pending.map((n) => n.id);
-      for (const id of ids) {
-        await db
-          .update(scheduledNotifications)
-          .set({ isSent: true, updatedAt: new Date() })
-          .where(eq(scheduledNotifications.id, id));
-      }
+      await this.notificationRepository.markAsSent(ids);
 
       logger.info(`Processed ${pending.length} scheduled notifications.`);
     } catch (error: unknown) {

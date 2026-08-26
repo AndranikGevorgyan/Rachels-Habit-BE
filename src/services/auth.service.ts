@@ -19,7 +19,7 @@ import { redisClient } from '../db/redis';
 import { EmailService } from './email.service';
 
 import { UserWithRole } from '../repositories/auth.repository';
-import { RoleRepository } from '../repositories/role.repository';
+import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
 import { env } from '../config/env';
 
 interface AuthResponse {
@@ -28,10 +28,9 @@ interface AuthResponse {
 }
 
 export class AuthService {
-  private readonly roleRepository = new RoleRepository();
-
   constructor(
     private readonly userRepository: IUserRepository,
+    private readonly roleRepository: IRoleRepository,
     private readonly emailService: EmailService,
   ) {}
 
@@ -209,5 +208,32 @@ export class AuthService {
 
     // Delete token after successful use
     await redisClient.del(`pwd_reset:${input.code}`);
+  }
+
+  async logout(token: string): Promise<void> {
+    try {
+      const decoded = jwt.decode(token) as { exp?: number } | null;
+      if (decoded && decoded.exp) {
+        const timeLeft = decoded.exp - Math.floor(Date.now() / 1000);
+        if (timeLeft > 0) {
+          await redisClient.set(`blacklist:${token}`, 'true', {
+            EX: timeLeft,
+          });
+        }
+      } else {
+        await redisClient.set(`blacklist:${token}`, 'true', {
+          EX: 24 * 60 * 60,
+        });
+      }
+    } catch (error) {
+      await redisClient.set(`blacklist:${token}`, 'true', {
+        EX: 24 * 60 * 60,
+      });
+    }
+  }
+
+  async isTokenBlacklisted(token: string): Promise<boolean> {
+    const isBlacklisted = await redisClient.get(`blacklist:${token}`);
+    return !!isBlacklisted;
   }
 }

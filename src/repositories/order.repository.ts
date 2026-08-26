@@ -1,60 +1,20 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { db } from '../db/connection';
 import {
   orders,
   orderItems,
-  products,
   orderUsers,
   productCategories,
   categories,
-  Order,
   OrderWithDetails,
 } from '../entities';
 import { eq, and, sql, inArray } from 'drizzle-orm';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 
-export interface IOrderRepository {
-  create(
-    orderData: {
-      type: 'standard' | 'distributor';
-      communicationChannel?: 'quickbooks';
-      deliveryDate: Date;
-      stripePaymentIntentId?: string;
-    },
-    items: { productId: string; quantity: number }[],
-    orderUserLinks: { userId: string; roleId: string }[],
-  ): Promise<OrderWithDetails>;
-  findAll(filter: {
-    userId?: string;
-    type?: 'standard' | 'distributor';
-    category?: string;
-    status?: string;
-    page?: number;
-    limit?: number;
-    deliveryDate?: string;
-  }): Promise<{ data: OrderWithDetails[]; total: number }>;
-  findById(orderId: string): Promise<OrderWithDetails | null>;
-  update(
-    orderId: string,
-    updateData: {
-      status?: 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled';
-    },
-    updatedById?: string,
-    updatedByRoleId?: string,
-  ): Promise<OrderWithDetails | null>;
-  edit(
-    orderId: string,
-    updateData: {
-      communicationChannel?: 'quickbooks';
-      status?: 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled';
-      items?: { productId: string; quantity: number }[];
-      orderUserLinks?: { userId: string; roleId: string }[];
-    },
-    updatedById: string,
-    updatedByRoleId: string,
-  ): Promise<OrderWithDetails | null>;
-  updatePaymentStatusByIntentId(intentId: string, status: 'paid' | 'failed'): Promise<void>;
-  updateStripeIntentId(orderId: string, intentId: string): Promise<void>;
-}
+import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
+import { adjustStockForStatusChange, returnItemsStock } from '../helpers/stock.helper';
+import { verifyAndProcessOrderItems } from '../helpers/order.helper';
+import { mapRelationalOrderToDetails } from '../mappers/order.mapper';
 
 export class OrderRepository implements IOrderRepository {
   async create(
@@ -68,49 +28,12 @@ export class OrderRepository implements IOrderRepository {
     orderUserLinks: { userId: string; roleId: string }[],
   ): Promise<OrderWithDetails> {
     const orderId = await db.transaction(async (tx) => {
-      let totalPrice = 0;
-      const verifiedItems = [];
-
-      for (const item of items) {
-        const [product] = await tx
-          .select()
-          .from(products)
-          .where(eq(products.id, item.productId))
-          .limit(1);
-        if (!product) {
-          throw new NotFoundError(`Product with ID ${item.productId} not found`);
-        }
-        if (!product.inStock) {
-          throw new BadRequestError(`Product ${product.name} is out of stock`);
-        }
-
-        if (orderData.type === 'standard') {
-          if (product.stock < item.quantity) {
-            throw new BadRequestError(
-              `Insufficient stock for product ${product.name}. Available: ${product.stock}, Requested: ${item.quantity}`,
-            );
-          }
-          const newStock = product.stock - item.quantity;
-          const inStock = newStock > 0;
-          await tx
-            .update(products)
-            .set({ stock: newStock, inStock })
-            .where(eq(products.id, product.id));
-        }
-
-        const priceToUse =
-          orderData.type === 'distributor' ? product.distributorPrice : product.customerPrice;
-        const itemTotal = Math.round(priceToUse * item.quantity);
-        totalPrice += itemTotal;
-
-        verifiedItems.push({
-          productId: product.id,
-          name: product.name,
-          quantity: item.quantity,
-          price: priceToUse,
-          cost: product.cost,
-        });
-      }
+      const { totalPrice, verifiedItems } = await verifyAndProcessOrderItems(
+        tx,
+        items,
+        orderData.type,
+        true,
+      );
 
       const [newOrder] = await tx
         .insert(orders)
@@ -250,52 +173,12 @@ export class OrderRepository implements IOrderRepository {
     });
 
     const data = rawOrders.map((o) =>
-      this.mapRelationalOrderToDetails(
-        o as unknown as Parameters<typeof this.mapRelationalOrderToDetails>[0],
+      mapRelationalOrderToDetails(
+        o as unknown as Parameters<typeof mapRelationalOrderToDetails>[0],
       ),
     );
 
     return { data, total };
-  }
-
-  private mapRelationalOrderToDetails(
-    order: Order & {
-      items: {
-        productId: string;
-        quantity: number;
-        price: number;
-        cost: number;
-        product: { name: string };
-      }[];
-      users: { user: { id: string; name: string; email: string }; role: { name: string } }[];
-    },
-  ): OrderWithDetails {
-    return {
-      id: order.id,
-      orderNumber: order.orderNumber,
-      type: order.type,
-      communicationChannel: order.communicationChannel,
-      status: order.status,
-      totalPrice: order.totalPrice,
-      deliveryDate: order.deliveryDate,
-      paymentStatus: order.paymentStatus,
-      stripePaymentIntentId: order.stripePaymentIntentId,
-      createdAt: order.createdAt,
-      updatedAt: order.updatedAt,
-      items: (order.items || []).map((item) => ({
-        productId: item.productId,
-        name: item.product?.name || '',
-        quantity: item.quantity,
-        price: item.price,
-        cost: item.cost,
-      })),
-      users: (order.users || []).map((userLink) => ({
-        id: userLink.user?.id || '',
-        name: userLink.user?.name || '',
-        email: userLink.user?.email || '',
-        role: userLink.role?.name || '',
-      })),
-    };
   }
 
   async findById(orderId: string): Promise<OrderWithDetails | null> {
@@ -312,8 +195,8 @@ export class OrderRepository implements IOrderRepository {
     });
 
     if (!order) return null;
-    return this.mapRelationalOrderToDetails(
-      order as unknown as Parameters<typeof this.mapRelationalOrderToDetails>[0],
+    return mapRelationalOrderToDetails(
+      order as unknown as Parameters<typeof mapRelationalOrderToDetails>[0],
     );
   }
 
@@ -343,80 +226,13 @@ export class OrderRepository implements IOrderRepository {
       if (statusChanged) {
         const itemsList = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
 
-        if (existingOrder.type === 'standard') {
-          if (updateData.status === 'cancelled') {
-            for (const item of itemsList) {
-              const [product] = await tx
-                .select()
-                .from(products)
-                .where(eq(products.id, item.productId))
-                .limit(1);
-              if (product) {
-                const newStock = product.stock + item.quantity;
-                const inStock = newStock > 0;
-                await tx
-                  .update(products)
-                  .set({ stock: newStock, inStock })
-                  .where(eq(products.id, product.id));
-              }
-            }
-          } else if (existingOrder.status === 'cancelled') {
-            for (const item of itemsList) {
-              const [product] = await tx
-                .select()
-                .from(products)
-                .where(eq(products.id, item.productId))
-                .limit(1);
-              if (product) {
-                if (product.stock < item.quantity) {
-                  throw new BadRequestError(
-                    `Insufficient stock to restore order. Product: ${product.name}, Available: ${product.stock}, Required: ${item.quantity}`,
-                  );
-                }
-                const newStock = product.stock - item.quantity;
-                const inStock = newStock > 0;
-                await tx
-                  .update(products)
-                  .set({ stock: newStock, inStock })
-                  .where(eq(products.id, product.id));
-              }
-            }
-          }
-        } else if (existingOrder.type === 'distributor') {
-          if (updateData.status === 'delivered') {
-            for (const item of itemsList) {
-              const [product] = await tx
-                .select()
-                .from(products)
-                .where(eq(products.id, item.productId))
-                .limit(1);
-              if (product) {
-                const newStock = product.stock + item.quantity;
-                const inStock = newStock > 0;
-                await tx
-                  .update(products)
-                  .set({ stock: newStock, inStock })
-                  .where(eq(products.id, product.id));
-              }
-            }
-          } else if (existingOrder.status === 'delivered') {
-            for (const item of itemsList) {
-              const [product] = await tx
-                .select()
-                .from(products)
-                .where(eq(products.id, item.productId))
-                .limit(1);
-              if (product) {
-                const newStock = Math.max(0, product.stock - item.quantity);
-                const inStock = newStock > 0;
-                await tx
-                  .update(products)
-                  .set({ stock: newStock, inStock })
-                  .where(eq(products.id, product.id));
-              }
-            }
-          }
-        }
+        await adjustStockForStatusChange(
+          tx,
+          existingOrder.type,
+          existingOrder.status,
+          updateData.status!,
+          itemsList,
+        );
       }
 
       await tx
@@ -479,76 +295,17 @@ export class OrderRepository implements IOrderRepository {
         fieldsToUpdate.status = updateData.status;
       }
 
-      const verifiedItems: {
-        productId: string;
-        name: string;
-        quantity: number;
-        price: number;
-        cost: number;
-      }[] = [];
+      let verifiedItems: any[] = [];
       if (updateData.items !== undefined) {
-        let totalPrice = 0;
-
-        if (order.type === 'standard' && order.status !== 'cancelled') {
-          const oldItems = await tx
-            .select()
-            .from(orderItems)
-            .where(eq(orderItems.orderId, orderId));
-          for (const oldItem of oldItems) {
-            const [product] = await tx
-              .select()
-              .from(products)
-              .where(eq(products.id, oldItem.productId))
-              .limit(1);
-            if (product) {
-              const newStock = product.stock + oldItem.quantity;
-              await tx
-                .update(products)
-                .set({ stock: newStock, inStock: newStock > 0 })
-                .where(eq(products.id, product.id));
-            }
-          }
-        }
-
-        for (const item of updateData.items) {
-          const [product] = await tx
-            .select()
-            .from(products)
-            .where(eq(products.id, item.productId))
-            .limit(1);
-          if (!product) {
-            throw new NotFoundError(`Product with ID ${item.productId} not found`);
-          }
-          if (!product.inStock) {
-            throw new BadRequestError(`Product ${product.name} is out of stock`);
-          }
-
-          if (order.type === 'standard' && order.status !== 'cancelled') {
-            if (product.stock < item.quantity) {
-              throw new BadRequestError(
-                `Insufficient stock for product ${product.name}. Available: ${product.stock}, Requested: ${item.quantity}`,
-              );
-            }
-            const newStock = product.stock - item.quantity;
-            await tx
-              .update(products)
-              .set({ stock: newStock, inStock: newStock > 0 })
-              .where(eq(products.id, product.id));
-          }
-
-          const priceToUse =
-            order.type === 'distributor' ? product.distributorPrice : product.customerPrice;
-          const itemTotal = Math.round(priceToUse * item.quantity);
-          totalPrice += itemTotal;
-
-          verifiedItems.push({
-            productId: product.id,
-            name: product.name,
-            quantity: item.quantity,
-            price: priceToUse,
-            cost: product.cost,
-          });
-        }
+        const deductStock = order.type === 'standard' && order.status !== 'cancelled';
+        const result = await verifyAndProcessOrderItems(
+          tx,
+          updateData.items,
+          order.type,
+          deductStock,
+        );
+        verifiedItems = result.verifiedItems;
+        const totalPrice = result.totalPrice;
 
         await tx.delete(orderItems).where(eq(orderItems.orderId, orderId));
 
@@ -572,21 +329,7 @@ export class OrderRepository implements IOrderRepository {
           updateData.items !== undefined
             ? verifiedItems
             : await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
-        for (const item of finalItems) {
-          const [product] = await tx
-            .select()
-            .from(products)
-            .where(eq(products.id, item.productId))
-            .limit(1);
-          if (product) {
-            const newStock = product.stock + item.quantity;
-            const inStock = newStock > 0;
-            await tx
-              .update(products)
-              .set({ stock: newStock, inStock })
-              .where(eq(products.id, product.id));
-          }
-        }
+        await returnItemsStock(tx, finalItems);
       }
 
       if (updateData.orderUserLinks) {

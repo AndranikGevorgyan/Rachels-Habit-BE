@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { IProductRepository } from '../repositories/product.repository';
+import { IProductRepository } from '../interfaces/repositories/product.repository.interface';
 import { CreateProductInput, GetProductsQueryInput } from '../dtos/product.dto';
 import { Product, ProductWithCategories } from '../entities';
 import { NotFoundError } from '../shared/errors/app-error';

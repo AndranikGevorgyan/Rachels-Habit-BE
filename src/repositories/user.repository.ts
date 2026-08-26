@@ -4,17 +4,7 @@ import { users, User, UserWithRole } from '../entities/user.entity';
 import { roles } from '../entities/role.entity';
 import { eq, and, desc, count } from 'drizzle-orm';
 import { NotFoundError } from '../shared/errors/app-error';
-
-export interface IUserRepository {
-  findAll(
-    page: number,
-    limit: number,
-    filters: { role?: string; roleId?: string; isBlocked?: boolean; status?: string },
-  ): Promise<{ data: UserWithRole[]; total: number }>;
-  findById(userId: string): Promise<UserWithRole | null>;
-  create(userData: Partial<User>): Promise<UserWithRole>;
-  update(userId: string, updateData: Partial<User>): Promise<UserWithRole>;
-}
+import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
 
 export class UserRepository implements IUserRepository {
   async findAll(
@@ -53,6 +43,13 @@ export class UserRepository implements IUserRepository {
       data: data.map((d) => ({ ...d.user, role: d.roleName, permissions: d.permissions })),
       total: totalCount.count,
     };
+  }
+
+  async getAllPushTokens(): Promise<string[]> {
+    const allUsers = await db.select({ pushToken: users.pushToken }).from(users);
+    return allUsers
+      .map((u) => u.pushToken)
+      .filter((token): token is string => token !== null && token !== '');
   }
 
   async findById(userId: string): Promise<UserWithRole | null> {

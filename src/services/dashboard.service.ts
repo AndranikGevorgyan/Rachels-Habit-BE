@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { DashboardRepository, DashboardStats } from '../repositories/dashboard.repository';
+import { IDashboardRepository } from '../interfaces/repositories/dashboard.repository.interface';
+import { DashboardStats } from '../interfaces/repositories/dashboard.repository.interface';
 
 export class DashboardService {
-  constructor(private readonly dashboardRepository: DashboardRepository) {}
+  constructor(private readonly dashboardRepository: IDashboardRepository) {}
 
   async getStats(): Promise<DashboardStats> {
     return this.dashboardRepository.getStats();

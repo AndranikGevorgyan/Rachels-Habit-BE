@@ -23,6 +23,10 @@ import { StripeService } from './services/stripe.service';
 import { UploadService } from './services/upload.service';
 import { UserService } from './services/user.service';
 
+import { SettingRepository } from './repositories/setting.repository';
+
+import { ScheduledNotificationRepository } from './repositories/scheduled_notification.repository';
+
 // --- Repositories ---
 export const authRepository = new AuthRepository();
 export const categoryRepository = new CategoryRepository();
@@ -32,13 +36,15 @@ export const orderRepository = new OrderRepository();
 export const productRepository = new ProductRepository();
 export const roleRepository = new RoleRepository();
 export const userRepository = new UserRepository();
+export const settingRepository = new SettingRepository();
+export const scheduledNotificationRepository = new ScheduledNotificationRepository();
 
 // --- Services ---
 export const emailService = new EmailService();
 // We'll pass the repository instances to the services that need them
-export const quickbooksService = new QuickbooksService();
+export const quickbooksService = new QuickbooksService(settingRepository);
 export const notificationService = new NotificationService(quickbooksService);
-export const authService = new AuthService(authRepository, emailService);
+export const authService = new AuthService(authRepository, roleRepository, emailService);
 export const categoryService = new CategoryService(categoryRepository);
 export const dashboardService = new DashboardService(dashboardRepository);
 export const coolerService = new CoolerService(coolerRepository);
@@ -53,6 +59,10 @@ export const orderService = new OrderService(
 );
 export const productService = new ProductService(productRepository);
 export const roleService = new RoleService(roleRepository);
-export const scheduledNotificationService = new ScheduledNotificationService(pushService);
+export const scheduledNotificationService = new ScheduledNotificationService(
+  pushService,
+  scheduledNotificationRepository,
+  userRepository,
+);
 export const uploadService = new UploadService();
 export const userService = new UserService(userRepository, roleRepository);

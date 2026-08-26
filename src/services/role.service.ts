@@ -2,6 +2,7 @@ import { RoleRepository } from '../repositories/role.repository';
 import { Role } from '../entities/role.entity';
 import { CreateRoleInput, UpdateRoleInput } from '../dtos/role.dto';
 import { ConflictError, BadRequestError } from '../shared/errors/app-error';
+import { SYSTEM_ROLES, SystemRole } from '../shared/constants';
 
 export class RoleService {
   constructor(private readonly roleRepository: RoleRepository) {}
@@ -40,8 +41,7 @@ export class RoleService {
       }
     }
 
-    const protectedRoles = ['admin', 'customer', 'distributor', 'warehouse', 'driver'];
-    if (input.name && input.name !== role.name && protectedRoles.includes(role.name)) {
+    if (input.name && input.name !== role.name && SYSTEM_ROLES.includes(role.name as SystemRole)) {
       throw new BadRequestError(`Cannot rename the protected system role: '${role.name}'.`);
     }
 
@@ -54,8 +54,7 @@ export class RoleService {
       throw new BadRequestError(`Role with ID ${roleId} not found.`);
     }
 
-    const protectedRoles = ['admin', 'customer', 'distributor', 'warehouse', 'driver'];
-    if (protectedRoles.includes(role.name)) {
+    if (SYSTEM_ROLES.includes(role.name as SystemRole)) {
       throw new BadRequestError(`Cannot delete the protected system role: '${role.name}'.`);
     }
 

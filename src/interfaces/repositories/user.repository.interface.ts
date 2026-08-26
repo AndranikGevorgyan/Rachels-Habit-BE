@@ -8,6 +8,7 @@ export interface IUserRepository {
     filters: { role?: string; roleId?: string; isBlocked?: boolean; status?: string },
   ): Promise<{ data: UserWithRole[]; total: number }>;
   findById(userId: string): Promise<UserWithRole | null>;
+  getAllPushTokens(): Promise<string[]>;
   create(userData: Partial<User>): Promise<UserWithRole>;
   update(userId: string, updateData: Partial<User>): Promise<UserWithRole>;
 }

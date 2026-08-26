@@ -1,5 +1,5 @@
-import { IOrderRepository } from '../repositories/order.repository';
-import { IUserRepository } from '../repositories/user.repository';
+import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
+import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
 import { ForbiddenError, NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { OrderWithDetails } from '../entities';
 import { redisClient } from '../db/redis';

@@ -4,19 +4,12 @@ import { orders, users, orderItems } from '../entities';
 import { sql, eq } from 'drizzle-orm';
 import { OrderRepository } from './order.repository';
 
-export interface DashboardStats {
-  totalRevenue: number;
-  totalExpenses: number;
-  totalOrders: number;
-  totalCustomers: number;
-  inProgressOrders: number;
-  completedOrders: number;
-  canceledOrders: number;
-  pendingOrders: number;
-  lastOrder: unknown;
-}
+import {
+  IDashboardRepository,
+  DashboardStats,
+} from '../interfaces/repositories/dashboard.repository.interface';
 
-export class DashboardRepository {
+export class DashboardRepository implements IDashboardRepository {
   async getStats(): Promise<DashboardStats> {
     const revResult = (await db.execute(
       sql`SELECT COALESCE(SUM(total_price), 0)::int as total FROM ${orders} WHERE status != 'cancelled' AND type = 'standard'`,
