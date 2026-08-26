@@ -13,7 +13,7 @@ export const connectRedis = async (): Promise<void> => {
     await redisClient.connect();
     logger.info('Connected to Redis successfully');
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
+    const msg = err instanceof Error ? (err as Error).message : String(err);
     logger.error(`Failed to connect to Redis: ${msg}`);
   }
 };

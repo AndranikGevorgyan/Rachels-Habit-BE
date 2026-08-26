@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { DashboardRepository, DashboardStats } from '../repositories/dashboard.repository';
 
 export class DashboardService {

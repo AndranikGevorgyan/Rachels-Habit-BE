@@ -1,0 +1,13 @@
+import { User } from '../../entities/user.entity';
+import { UserWithRole } from './auth.repository.interface';
+
+export interface IUserRepository {
+  findAll(
+    page: number,
+    limit: number,
+    filters: { role?: string; roleId?: string; isBlocked?: boolean; status?: string },
+  ): Promise<{ data: UserWithRole[]; total: number }>;
+  findById(userId: string): Promise<UserWithRole | null>;
+  create(userData: Partial<User>): Promise<UserWithRole>;
+  update(userId: string, updateData: Partial<User>): Promise<UserWithRole>;
+}

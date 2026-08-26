@@ -179,7 +179,12 @@ export class OrderRepository implements IOrderRepository {
     }
 
     if (filter.status) {
-      conditions.push(eq(orders.status, filter.status as 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled'));
+      conditions.push(
+        eq(
+          orders.status,
+          filter.status as 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled',
+        ),
+      );
     }
 
     if (filter.deliveryDate) {
@@ -217,7 +222,10 @@ export class OrderRepository implements IOrderRepository {
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-    let countQuery = db.select({ count: sql<number>`COUNT(DISTINCT ${orders.id})` }).from(orders).$dynamic();
+    let countQuery = db
+      .select({ count: sql<number>`COUNT(DISTINCT ${orders.id})` })
+      .from(orders)
+      .$dynamic();
 
     if (whereClause) {
       countQuery = countQuery.where(whereClause);
@@ -242,7 +250,9 @@ export class OrderRepository implements IOrderRepository {
     });
 
     const data = rawOrders.map((o) =>
-      this.mapRelationalOrderToDetails(o as unknown as Parameters<typeof this.mapRelationalOrderToDetails>[0]),
+      this.mapRelationalOrderToDetails(
+        o as unknown as Parameters<typeof this.mapRelationalOrderToDetails>[0],
+      ),
     );
 
     return { data, total };
@@ -302,7 +312,9 @@ export class OrderRepository implements IOrderRepository {
     });
 
     if (!order) return null;
-    return this.mapRelationalOrderToDetails(order as unknown as Parameters<typeof this.mapRelationalOrderToDetails>[0]);
+    return this.mapRelationalOrderToDetails(
+      order as unknown as Parameters<typeof this.mapRelationalOrderToDetails>[0],
+    );
   }
 
   async update(
@@ -467,7 +479,13 @@ export class OrderRepository implements IOrderRepository {
         fieldsToUpdate.status = updateData.status;
       }
 
-      const verifiedItems: { productId: string; name: string; quantity: number; price: number; cost: number }[] = [];
+      const verifiedItems: {
+        productId: string;
+        name: string;
+        quantity: number;
+        price: number;
+        cost: number;
+      }[] = [];
       if (updateData.items !== undefined) {
         let totalPrice = 0;
 

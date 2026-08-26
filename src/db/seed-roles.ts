@@ -1,3 +1,4 @@
+import { logger } from '../shared/logger';
 import { db } from './connection';
 import { roles } from '../entities/role.entity';
 import { eq } from 'drizzle-orm';
@@ -42,7 +43,7 @@ const defaultRoles = [
 ];
 
 export async function seedRoles() {
-  console.log('Seeding default roles...');
+  logger.info('Seeding default roles...');
   try {
     for (const roleData of defaultRoles) {
       const [existing] = await db
@@ -53,18 +54,18 @@ export async function seedRoles() {
 
       if (!existing) {
         await db.insert(roles).values(roleData);
-        console.log(`Inserted role: ${roleData.name}`);
+        logger.info(`Inserted role: ${roleData.name}`);
       } else {
         // Optionally update permissions if they've changed
         await db
           .update(roles)
           .set({ permissions: roleData.permissions })
           .where(eq(roles.id, existing.id));
-        console.log(`Updated permissions for role: ${roleData.name}`);
+        logger.info(`Updated permissions for role: ${roleData.name}`);
       }
     }
-    console.log('Roles seeding completed successfully.');
+    logger.info('Roles seeding completed successfully.');
   } catch (err) {
-    console.error('Failed to seed roles:', err);
+    logger.error('Failed to seed roles:', err);
   }
 }

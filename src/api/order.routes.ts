@@ -1,7 +1,5 @@
 import { Router } from 'express';
-import { OrderRepository } from '../repositories/order.repository';
-import { UserRepository } from '../repositories/user.repository';
-import { OrderService } from '../services/order.service';
+import { orderService } from '../container';
 import { OrderController } from '../controllers/order.controller';
 import { validate } from '../middlewares/validation.middleware';
 import { authenticate } from '../middlewares/auth.middleware';
@@ -16,28 +14,21 @@ import { catchAsync } from '../middlewares/async.middleware';
 
 const router = Router();
 
-const orderRepository = new OrderRepository();
-const userRepository = new UserRepository();
-const orderService = new OrderService(orderRepository, userRepository);
 const orderController = new OrderController(orderService);
 
 // Protect all order endpoints
 router.use(authenticate);
 
-router.post('/', validate(createOrderSchema), catchAsync(orderController.createOrder as any));
-router.get('/', validate(getOrdersQuerySchema), catchAsync(orderController.getOrders as any));
-router.get('/:id', catchAsync(orderController.getOrderDetails as any));
-router.get('/:id/users', catchAsync(orderController.getOrderUsers as any));
-router.patch(
-  '/:id/assign',
-  validate(assignOrderSchema),
-  catchAsync(orderController.assignOrder as any),
-);
+router.post('/', validate(createOrderSchema), catchAsync(orderController.createOrder));
+router.get('/', validate(getOrdersQuerySchema), catchAsync(orderController.getOrders));
+router.get('/:id', catchAsync(orderController.getOrderDetails));
+router.get('/:id/users', catchAsync(orderController.getOrderUsers));
+router.patch('/:id/assign', validate(assignOrderSchema), catchAsync(orderController.assignOrder));
 router.patch(
   '/:id/status',
   validate(updateOrderStatusSchema),
-  catchAsync(orderController.updateOrderStatus as any),
+  catchAsync(orderController.updateOrderStatus),
 );
-router.patch('/:id', validate(editOrderSchema), catchAsync(orderController.editOrder as any));
+router.patch('/:id', validate(editOrderSchema), catchAsync(orderController.editOrder));
 
 export default router;

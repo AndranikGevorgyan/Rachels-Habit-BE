@@ -3,7 +3,7 @@ import { logger } from '../shared/logger';
 import { firebaseApp } from '../config/firebase';
 
 export class PushService {
-  private static async sendNotification(
+  private async sendNotification(
     pushToken: string | null,
     title: string,
     body: string,
@@ -31,14 +31,14 @@ export class PushService {
       logger.info(
         `Sent push notification for ${context || 'notification'} to ${pushToken}. Response: ${response}`,
       );
-    } catch (error: any) {
+    } catch (error: unknown) {
       logger.error(
-        `Error sending push notification for ${context || 'notification'}: ${error.message}`,
+        `Error sending push notification for ${context || 'notification'}: ${(error as Error).message}`,
       );
     }
   }
 
-  static async sendOrderStatusUpdate(
+  async sendOrderStatusUpdate(
     pushToken: string | null,
     orderId: string,
     status: string,
@@ -52,7 +52,7 @@ export class PushService {
     );
   }
 
-  static async sendCustomizationReminder(pushToken: string | null): Promise<void> {
+  async sendCustomizationReminder(pushToken: string | null): Promise<void> {
     await this.sendNotification(
       pushToken,
       'Customization Reminder',
@@ -62,7 +62,7 @@ export class PushService {
     );
   }
 
-  static async sendCoolerPickupReminder(pushToken: string | null): Promise<void> {
+  async sendCoolerPickupReminder(pushToken: string | null): Promise<void> {
     await this.sendNotification(
       pushToken,
       'Cooler Pick Up',
@@ -72,7 +72,7 @@ export class PushService {
     );
   }
 
-  static async sendPromotionsAndFreshFinds(
+  async sendPromotionsAndFreshFinds(
     pushToken: string | null,
     title?: string,
     body?: string,
@@ -87,7 +87,7 @@ export class PushService {
     );
   }
 
-  static async sendToMultipleUsers(
+  async sendToMultipleUsers(
     pushTokens: string[],
     title: string,
     body: string,
@@ -114,8 +114,8 @@ export class PushService {
       logger.info(
         `Sent push notifications to ${pushTokens.length} users. Success: ${response.successCount}, Failed: ${response.failureCount}`,
       );
-    } catch (error: any) {
-      logger.error(`Error sending multiple push notifications: ${error.message}`);
+    } catch (error: unknown) {
+      logger.error(`Error sending multiple push notifications: ${(error as Error).message}`);
     }
   }
 }

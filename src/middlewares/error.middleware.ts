@@ -8,7 +8,7 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof AppError) {
     const errorResponse: Record<string, unknown> = {
       status: 'error',
-      message: err.message,
+      message: (err as Error).message,
     };
 
     if (err instanceof ValidationError) {
@@ -20,11 +20,12 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   }
 
   // Log unexpected errors
-  logger.error(`💥 Unexpected Error: ${err.message}`, { stack: err.stack });
+  logger.error(`💥 Unexpected Error: ${(err as Error).message}`, { stack: err.stack });
 
   res.status(500).json({
     status: 'error',
-    message: env.NODE_ENV === 'production' ? 'Internal server error occurred' : err.message,
+    message:
+      env.NODE_ENV === 'production' ? 'Internal server error occurred' : (err as Error).message,
     ...(env.NODE_ENV !== 'production' && { stack: err.stack }),
   });
 };

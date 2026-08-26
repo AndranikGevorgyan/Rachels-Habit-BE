@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { db } from '../db/connection';
 import { categories, products, productCategories } from '../entities';
 import { eq, sql } from 'drizzle-orm';
@@ -8,7 +9,7 @@ export interface CategoryWithProducts {
   name: string;
   createdAt: Date;
   updatedAt: Date;
-  products: any[];
+  products: unknown[];
 }
 
 export class CategoryRepository {

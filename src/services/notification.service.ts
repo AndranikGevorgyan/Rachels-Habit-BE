@@ -3,7 +3,9 @@ import { OrderWithDetails } from '../entities';
 import { QuickbooksService } from './quickbooks.service';
 
 export class NotificationService {
-  static sendOrderToDistributor(order: OrderWithDetails): string | null {
+  constructor(private readonly quickbooksService: QuickbooksService) {}
+
+  sendOrderToDistributor(order: OrderWithDetails): string | null {
     const distributor = order.users.find((u) => u.role === 'distributor');
 
     if (order.type !== 'distributor' || !distributor || !order.communicationChannel) {
@@ -37,8 +39,10 @@ Total Price: ${totalStr}
     logger.info(message);
 
     if (order.communicationChannel === 'quickbooks') {
-      QuickbooksService.createInvoice(order).catch((err) => {
-        logger.error(`Failed async quickbooks creation: ${err.message}`);
+      this.quickbooksService.createInvoice(order).catch((err) => {
+        if (err instanceof Error) {
+          logger.error(`Failed async quickbooks creation: ${err.message}`);
+        }
       });
     }
 

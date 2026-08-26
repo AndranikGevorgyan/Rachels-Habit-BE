@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { db } from '../db/connection';
 import { users, User, UserWithRole } from '../entities/user.entity';
 import { roles } from '../entities/role.entity';

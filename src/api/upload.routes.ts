@@ -4,8 +4,10 @@ import { UploadController } from '../controllers/upload.controller';
 import { catchAsync } from '../middlewares/async.middleware';
 import { authenticate, requirePermission } from '../middlewares/auth.middleware';
 
+import { uploadService } from '../container';
+
 const router = Router();
-const uploadController = new UploadController();
+const uploadController = new UploadController(uploadService);
 
 // Use memory storage so we can upload buffer directly to Firebase
 const upload = multer({

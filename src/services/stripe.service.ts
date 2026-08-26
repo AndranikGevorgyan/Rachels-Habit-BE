@@ -1,32 +1,35 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import Stripe from 'stripe';
 import { OrderWithDetails } from '../entities';
-import { OrderRepository } from '../repositories/order.repository';
+import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { logger } from '../shared/logger';
 import { env } from '../config/env';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const stripe = new Stripe(env.STRIPE_SECRET_KEY as string, {} as any);
-
-const orderRepository = new OrderRepository();
-
 export class StripeService {
-  static async createBankTransferIntent(
+  private readonly stripe: Stripe;
+
+  constructor(private readonly orderRepository: IOrderRepository) {
+    this.stripe = new Stripe(env.STRIPE_SECRET_KEY as string, {
+      apiVersion: '2026-06-24.dahlia' as any,
+    });
+  }
+
+  async createBankTransferIntent(
     order: OrderWithDetails,
   ): Promise<{ clientSecret: string; intentId: string }> {
-    const customer = await stripe.customers.create({
+    const customer = await this.stripe.customers.create({
       email: order.users.find((u) => u.role === 'customer')?.email || 'unknown@customer.com',
       name: order.users.find((u) => u.role === 'customer')?.name || 'Unknown Customer',
     });
 
-    const paymentIntent = await stripe.paymentIntents.create({
+    const paymentIntent = await this.stripe.paymentIntents.create({
       amount: order.totalPrice, // in cents
       currency: 'usd',
       customer: customer.id,
       payment_method_types: ['customer_balance'],
       payment_method_data: {
         type: 'customer_balance',
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      } as any, // bypassing strict TS checking for customer_balance beta if needed
+      } as any,
       payment_method_options: {
         customer_balance: {
           funding_type: 'bank_transfer',
@@ -43,27 +46,36 @@ export class StripeService {
     return { clientSecret: paymentIntent.client_secret as string, intentId: paymentIntent.id };
   }
 
-  static async handleWebhook(event: Stripe.Event): Promise<void> {
+  async handleWebhook(event: Stripe.Event): Promise<void> {
     try {
       switch (event.type) {
         case 'payment_intent.succeeded': {
           const paymentIntent = event.data.object as Stripe.PaymentIntent;
-          await orderRepository.updatePaymentStatusByIntentId(paymentIntent.id, 'paid');
+          await this.orderRepository.updatePaymentStatusByIntentId(paymentIntent.id, 'paid');
           logger.info(`Payment intent ${paymentIntent.id} succeeded.`);
           break;
         }
         case 'payment_intent.payment_failed': {
           const paymentIntent = event.data.object as Stripe.PaymentIntent;
-          await orderRepository.updatePaymentStatusByIntentId(paymentIntent.id, 'failed');
+          await this.orderRepository.updatePaymentStatusByIntentId(paymentIntent.id, 'failed');
           logger.warn(`Payment intent ${paymentIntent.id} failed.`);
           break;
         }
         default:
           break;
       }
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } catch (err: any) {
-      logger.error(`Error processing Stripe webhook: ${err.message}`);
+    } catch (err) {
+      if (err instanceof Error) {
+        logger.error(`Error processing Stripe webhook: ${(err as Error).message}`);
+      }
     }
+  }
+
+  constructEvent(
+    payload: string | Buffer,
+    signature: string | string[],
+    secret: string,
+  ): Stripe.Event {
+    return this.stripe.webhooks.constructEvent(payload, signature, secret);
   }
 }

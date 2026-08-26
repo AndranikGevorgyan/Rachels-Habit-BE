@@ -2,8 +2,10 @@ import { Request, Response } from 'express';
 import { QuickbooksService } from '../services/quickbooks.service';
 
 export class QuickbooksController {
+  constructor(private readonly quickbooksService: QuickbooksService) {}
+
   auth = async (_req: Request, res: Response): Promise<void> => {
-    const url = QuickbooksService.getAuthUrl();
+    const url = this.quickbooksService.getAuthUrl();
     res.redirect(url);
   };
 
@@ -20,7 +22,7 @@ export class QuickbooksController {
       return;
     }
 
-    await QuickbooksService.exchangeCodeForToken(code as string, realmId as string);
+    await this.quickbooksService.exchangeCodeForToken(code as string, realmId as string);
 
     res.send('QuickBooks connected successfully. You can close this window and return to the app.');
   };

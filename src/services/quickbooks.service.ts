@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import axios from 'axios';
 import { OrderWithDetails } from '../entities';
 import { db } from '../db/connection';
@@ -7,20 +8,20 @@ import { logger } from '../shared/logger';
 import { env } from '../config/env';
 
 export class QuickbooksService {
-  private static readonly TOKEN_KEY = 'quickbooks_tokens';
+  private readonly TOKEN_KEY = 'quickbooks_tokens';
 
-  private static get apiBaseUrl() {
+  private get apiBaseUrl() {
     return env.QUICKBOOKS_ENVIRONMENT === 'production'
       ? 'https://quickbooks.api.intuit.com'
       : 'https://sandbox-quickbooks.api.intuit.com';
   }
 
-  private static get authHeader() {
+  private get authHeader() {
     const authString = `${env.QUICKBOOKS_CLIENT_ID}:${env.QUICKBOOKS_CLIENT_SECRET}`;
     return `Basic ${Buffer.from(authString).toString('base64')}`;
   }
 
-  static getAuthUrl(): string {
+  getAuthUrl(): string {
     const clientId = env.QUICKBOOKS_CLIENT_ID;
     const redirectUri = env.QUICKBOOKS_REDIRECT_URI;
     const scope = 'com.intuit.quickbooks.accounting';
@@ -29,7 +30,7 @@ export class QuickbooksService {
     return `https://appcenter.intuit.com/connect/oauth2?client_id=${clientId}&response_type=code&scope=${scope}&redirect_uri=${encodeURIComponent(redirectUri!)}&state=${state}`;
   }
 
-  static async exchangeCodeForToken(code: string, realmId: string): Promise<void> {
+  async exchangeCodeForToken(code: string, realmId: string): Promise<void> {
     const redirectUri = env.QUICKBOOKS_REDIRECT_URI;
     const data = new URLSearchParams({
       grant_type: 'authorization_code',
@@ -60,15 +61,15 @@ export class QuickbooksService {
       };
 
       await this.saveTokens(tokenData);
-    } catch (err: any) {
+    } catch (err: unknown) {
       logger.error(
-        `Error exchanging QB code: ${JSON.stringify(err?.response?.data || err.message)}`,
+        `Error exchanging QB code: ${JSON.stringify((err as any)?.response?.data || (err as Error).message)}`,
       );
       throw new Error('Failed to exchange authorization code for QuickBooks tokens');
     }
   }
 
-  private static async saveTokens(tokenData: any) {
+  private async saveTokens(tokenData: unknown) {
     const existing = await db
       .select()
       .from(settings)
@@ -84,7 +85,7 @@ export class QuickbooksService {
     }
   }
 
-  private static async getValidToken(): Promise<{ accessToken: string; realmId: string }> {
+  private async getValidToken(): Promise<{ accessToken: string; realmId: string }> {
     const [setting] = await db
       .select()
       .from(settings)
@@ -104,7 +105,7 @@ export class QuickbooksService {
     return { accessToken: tokenData.accessToken, realmId: tokenData.realmId };
   }
 
-  private static async refreshAccessToken(refreshToken: string, realmId: string) {
+  private async refreshAccessToken(refreshToken: string, realmId: string) {
     const data = new URLSearchParams({
       grant_type: 'refresh_token',
       refresh_token: refreshToken,
@@ -134,15 +135,15 @@ export class QuickbooksService {
 
       await this.saveTokens(tokenData);
       return { accessToken: tokenData.accessToken, realmId };
-    } catch (err: any) {
+    } catch (err: unknown) {
       logger.error(
-        `Error refreshing QB token: ${JSON.stringify(err?.response?.data || err.message)}`,
+        `Error refreshing QB token: ${JSON.stringify((err as any)?.response?.data || (err as Error).message)}`,
       );
       throw new Error('Failed to refresh QuickBooks token');
     }
   }
 
-  static async createInvoice(order: OrderWithDetails): Promise<void> {
+  async createInvoice(order: OrderWithDetails): Promise<void> {
     try {
       const { accessToken, realmId } = await this.getValidToken();
 
@@ -197,9 +198,9 @@ export class QuickbooksService {
       }
 
       logger.info(`QuickBooks Invoice created and sent for Order ${order.id}`);
-    } catch (error: any) {
+    } catch (error: unknown) {
       logger.error(
-        `Failed to create QuickBooks Invoice: ${JSON.stringify(error?.response?.data || error.message)}`,
+        `Failed to create QuickBooks Invoice: ${JSON.stringify((error as any)?.response?.data || (error as Error).message)}`,
       );
     }
   }

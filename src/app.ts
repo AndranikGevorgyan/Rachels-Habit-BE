@@ -1,5 +1,8 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import morgan from 'morgan';
 import authRoutes from './api/auth.routes';
 import productRoutes from './api/product.routes';
 import orderRoutes from './api/order.routes';
@@ -14,11 +17,21 @@ import coolerRoutes from './api/cooler.routes';
 import scheduledNotificationRoutes from './api/scheduled_notification.routes';
 import { errorHandler } from './middlewares/error.middleware';
 import { NotFoundError } from './shared/errors/app-error';
+import { env } from './config/env';
 
 const app = express();
 
 // Standard Middlewares
-app.use(cors());
+app.use(helmet());
+app.use(morgan('dev'));
+
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 1000, // limit each IP to 1000 requests per windowMs
+});
+app.use(limiter);
+
+app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
 
 // Mount Stripe webhook before express.json so it gets raw body
 app.use('/api/v1/stripe', stripeRoutes);

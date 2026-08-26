@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Request, Response } from 'express';
 import { DashboardService } from '../services/dashboard.service';
 import { ChartQueryInput } from '../dtos/dashboard.dto';
@@ -14,7 +15,12 @@ export class DashboardController {
   };
 
   getChartData = async (
-    req: Request<{}, {}, {}, ChartQueryInput>,
+    req: Request<
+      Record<string, never>,
+      Record<string, never>,
+      Record<string, never>,
+      ChartQueryInput
+    >,
     res: Response,
   ): Promise<void> => {
     const { interval } = req.query;

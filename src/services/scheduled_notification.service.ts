@@ -6,18 +6,20 @@ import { PushService } from './push.service';
 import { logger } from '../shared/logger';
 
 export class ScheduledNotificationService {
-  static async create(
+  constructor(private readonly pushService: PushService) {}
+
+  async create(
     payload: Omit<NewScheduledNotification, 'id' | 'isSent' | 'createdAt' | 'updatedAt'>,
   ) {
     const [notification] = await db.insert(scheduledNotifications).values(payload).returning();
     return notification;
   }
 
-  static async getAll() {
+  async getAll() {
     return db.select().from(scheduledNotifications).orderBy(scheduledNotifications.scheduledFor);
   }
 
-  static async processPendingNotifications() {
+  async processPendingNotifications() {
     try {
       const now = new Date();
 
@@ -43,7 +45,7 @@ export class ScheduledNotificationService {
       } else {
         for (const notification of pending) {
           const data = notification.data as { [key: string]: string } | undefined;
-          await PushService.sendToMultipleUsers(
+          await this.pushService.sendToMultipleUsers(
             pushTokens,
             notification.title,
             notification.body,
@@ -62,8 +64,8 @@ export class ScheduledNotificationService {
       }
 
       logger.info(`Processed ${pending.length} scheduled notifications.`);
-    } catch (error: any) {
-      logger.error(`Error processing scheduled notifications: ${error.message}`);
+    } catch (error: unknown) {
+      logger.error(`Error processing scheduled notifications: ${(error as Error).message}`);
     }
   }
 }

@@ -20,7 +20,12 @@ export class OrderController {
   };
 
   getOrders = async (
-    req: Request<{}, {}, {}, GetOrdersQueryInput>,
+    req: Request<
+      Record<string, never>,
+      Record<string, never>,
+      Record<string, never>,
+      GetOrdersQueryInput
+    >,
     res: Response,
   ): Promise<void> => {
     const user = (req as unknown as AuthenticatedRequest).user!;

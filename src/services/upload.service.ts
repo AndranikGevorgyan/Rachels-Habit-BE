@@ -1,10 +1,11 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { getStorage } from 'firebase-admin/storage';
 import { v4 as uuidv4 } from 'uuid';
 import { firebaseApp } from '../config/firebase';
 import { InternalServerError } from '../shared/errors/app-error';
 
 export class UploadService {
-  static async uploadImage(file: Express.Multer.File): Promise<string> {
+  async uploadImage(file: Express.Multer.File): Promise<string> {
     if (!firebaseApp) {
       throw new InternalServerError('Firebase is not initialized');
     }
@@ -26,7 +27,7 @@ export class UploadService {
 
     try {
       await fileRef.makePublic();
-    } catch (err: any) {
+    } catch (err: unknown) {
       // makePublic may fail depending on GCP IAM / Uniform Bucket-Level Access settings,
       // but we will still return the URL below.
     }

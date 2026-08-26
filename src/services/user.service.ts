@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { IUserRepository } from '../repositories/user.repository';
 import { User, UserWithRole } from '../entities/user.entity';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
@@ -5,9 +6,10 @@ import bcrypt from 'bcryptjs';
 import { RoleRepository } from '../repositories/role.repository';
 
 export class UserService {
-  private readonly roleRepository = new RoleRepository();
-
-  constructor(private readonly userRepository: IUserRepository) {}
+  constructor(
+    private readonly userRepository: IUserRepository,
+    private readonly roleRepository: RoleRepository,
+  ) {}
 
   async getUsers(
     page: number,
@@ -45,7 +47,7 @@ export class UserService {
     }
 
     const { role, ...dataToInsert } = userData;
-    if (roleId) (dataToInsert as any).roleId = roleId;
+    if (roleId) Object.assign(dataToInsert, { roleId });
 
     const newUser = await this.userRepository.create(dataToInsert);
     const { password, ...userWithoutPassword } = newUser;
@@ -68,7 +70,7 @@ export class UserService {
     }
 
     const { role, ...dataToUpdate } = updateData;
-    if (roleId) (dataToUpdate as any).roleId = roleId;
+    if (roleId) Object.assign(dataToUpdate, { roleId });
 
     const updatedUser = await this.userRepository.update(userId, dataToUpdate);
     const { password, ...userWithoutPassword } = updatedUser;

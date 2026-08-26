@@ -5,7 +5,15 @@ import { GetUsersQueryInput, CreateUserInput, UpdateUserInput } from '../dtos/us
 export class UserController {
   constructor(private readonly userService: UserService) {}
 
-  getUsers = async (req: Request<{}, {}, {}, GetUsersQueryInput>, res: Response): Promise<void> => {
+  getUsers = async (
+    req: Request<
+      Record<string, never>,
+      Record<string, never>,
+      Record<string, never>,
+      GetUsersQueryInput
+    >,
+    res: Response,
+  ): Promise<void> => {
     const { page, limit, ...filters } = req.query;
     const result = await this.userService.getUsers(page, limit, filters);
 
@@ -26,7 +34,10 @@ export class UserController {
     });
   };
 
-  createUser = async (req: Request<{}, {}, CreateUserInput>, res: Response): Promise<void> => {
+  createUser = async (
+    req: Request<Record<string, never>, Record<string, never>, CreateUserInput>,
+    res: Response,
+  ): Promise<void> => {
     const user = await this.userService.createUser(req.body);
 
     res.status(201).json({
@@ -36,7 +47,7 @@ export class UserController {
   };
 
   updateUser = async (
-    req: Request<{ id: string }, {}, UpdateUserInput>,
+    req: Request<{ id: string }, Record<string, never>, UpdateUserInput>,
     res: Response,
   ): Promise<void> => {
     const user = await this.userService.updateUser(req.params.id, req.body);
@@ -48,7 +59,9 @@ export class UserController {
   };
 
   updatePushToken = async (
-    req: Request<{}, {}, { pushToken: string }> & { user?: { id: string } },
+    req: Request<Record<string, never>, Record<string, never>, { pushToken: string }> & {
+      user?: { id: string };
+    },
     res: Response,
   ): Promise<void> => {
     const userId = req.user?.id;

@@ -1,3 +1,4 @@
+import { logger } from '../shared/logger';
 import { db } from './connection';
 import { roles, users, categories, products, productCategories } from '../entities';
 import { eq } from 'drizzle-orm';
@@ -34,10 +35,10 @@ const defaultRoles = [
 ];
 
 export async function seed() {
-  console.log('Starting seed...');
+  logger.info('Starting seed...');
 
   // 1. Roles
-  console.log('Seeding roles...');
+  logger.info('Seeding roles...');
   for (const roleData of defaultRoles) {
     const [existing] = await db.select().from(roles).where(eq(roles.name, roleData.name)).limit(1);
     if (!existing) {
@@ -54,7 +55,7 @@ export async function seed() {
   const getRole = (name: string) => allRoles.find((r) => r.name === name)!;
 
   // 2. Users
-  console.log('Seeding users...');
+  logger.info('Seeding users...');
   const password = await bcrypt.hash('password123', 10);
 
   const dummyUsers = [
@@ -118,7 +119,7 @@ export async function seed() {
   }
 
   // 3. Categories
-  console.log('Seeding categories...');
+  logger.info('Seeding categories...');
   const defaultCategories = ['Protein', 'Produce', 'Dairy', 'Snacks'];
   for (const c of defaultCategories) {
     const [existing] = await db.select().from(categories).where(eq(categories.name, c)).limit(1);
@@ -130,7 +131,7 @@ export async function seed() {
   const allCategories = await db.select().from(categories);
 
   // 4. Products
-  console.log('Seeding products...');
+  logger.info('Seeding products...');
   const dummyProducts = [
     {
       name: 'Premium Steak',
@@ -192,9 +193,9 @@ export async function seed() {
     }
   }
 
-  console.log('Seeding complete!');
+  logger.info('Seeding complete!');
 }
 
 seed()
-  .catch(console.error)
+  .catch(logger.error)
   .finally(() => process.exit(0));

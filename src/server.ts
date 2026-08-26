@@ -13,7 +13,7 @@ const startServer = async (): Promise<void> => {
   try {
     await connectRedis();
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
+    const msg = error instanceof Error ? (error as Error).message : String(error);
     logger.error(`Failed startup steps: ${msg}`);
   }
 
@@ -36,7 +36,7 @@ const handleSystemTermination = async (signal: string): Promise<void> => {
         logger.info('Redis client disconnected successfully.');
         process.exit(0);
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
+        const message = error instanceof Error ? (error as Error).message : String(error);
         logger.error(`Error during graceful shutdown: ${message}`);
         process.exit(1);
       }
@@ -50,7 +50,7 @@ process.on('SIGTERM', () => handleSystemTermination('SIGTERM'));
 process.on('SIGINT', () => handleSystemTermination('SIGINT'));
 
 process.on('uncaughtException', (error) => {
-  logger.error(`💥 Uncaught Exception: ${error.message}`, { stack: error.stack });
+  logger.error(`💥 Uncaught Exception: ${(error as Error).message}`, { stack: error.stack });
   process.exit(1);
 });
 

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { IProductRepository } from '../repositories/product.repository';
 import { CreateProductInput, GetProductsQueryInput } from '../dtos/product.dto';
 import { Product, ProductWithCategories } from '../entities';

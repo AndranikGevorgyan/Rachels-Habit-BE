@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { db } from '../db/connection';
 import { orders, users, orderItems } from '../entities';
 import { sql, eq } from 'drizzle-orm';
@@ -12,7 +13,7 @@ export interface DashboardStats {
   completedOrders: number;
   canceledOrders: number;
   pendingOrders: number;
-  lastOrder: any;
+  lastOrder: unknown;
 }
 
 export class DashboardRepository {

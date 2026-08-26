@@ -34,9 +34,9 @@ export const createUserSchema = z.object({
     // Distributor fields
     companyName: z.string().optional(),
     paymentTerms: z.string().optional(),
-    deliverySchedule: z.any().optional(), // Or a more specific schema if needed
-    contacts: z.any().optional(),
-    documents: z.any().optional(),
+    deliverySchedule: z.record(z.unknown()).optional(),
+    contacts: z.array(z.record(z.unknown())).optional(),
+    documents: z.array(z.string()).optional(),
     notes: z.string().optional(),
 
     // Source fields
@@ -66,9 +66,9 @@ export const updateUserSchema = z.object({
     // Distributor fields
     companyName: z.string().optional(),
     paymentTerms: z.string().optional(),
-    deliverySchedule: z.any().optional(), // Or a more specific schema if needed
-    contacts: z.any().optional(),
-    documents: z.any().optional(),
+    deliverySchedule: z.record(z.unknown()).optional(),
+    contacts: z.array(z.record(z.unknown())).optional(),
+    documents: z.array(z.string()).optional(),
     notes: z.string().optional(),
 
     // Source fields

@@ -1,13 +1,13 @@
 import cron from 'node-cron';
 import { logger } from '../shared/logger';
-import { ScheduledNotificationService } from '../services/scheduled_notification.service';
+import { scheduledNotificationService } from '../container';
 
 export const startNotificationScheduler = () => {
   cron.schedule('* * * * *', async () => {
     try {
-      await ScheduledNotificationService.processPendingNotifications();
-    } catch (error: any) {
-      logger.error(`Error in notification scheduler cron job: ${error.message}`);
+      await scheduledNotificationService.processPendingNotifications();
+    } catch (error: unknown) {
+      logger.error(`Error in notification scheduler cron job: ${(error as Error).message}`);
     }
   });
 

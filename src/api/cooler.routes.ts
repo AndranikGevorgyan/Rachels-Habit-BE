@@ -9,8 +9,10 @@ import {
 } from '../dtos/cooler.dto';
 import { catchAsync } from '../middlewares/async.middleware';
 
+import { coolerService } from '../container';
+
 const router = Router();
-const controller = new CoolerController();
+const controller = new CoolerController(coolerService);
 
 router.use(authenticate);
 

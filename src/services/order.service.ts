@@ -14,6 +14,9 @@ export class OrderService {
   constructor(
     private readonly orderRepository: IOrderRepository,
     private readonly userRepository: IUserRepository,
+    private readonly pushService: PushService,
+    private readonly stripeService: StripeService,
+    private readonly notificationService: NotificationService,
   ) {}
 
   async createOrder(
@@ -80,7 +83,7 @@ export class OrderService {
         orderUserLinks,
       );
 
-      NotificationService.sendOrderToDistributor(created);
+      this.notificationService.sendOrderToDistributor(created);
 
       return created;
     } else {
@@ -126,7 +129,7 @@ export class OrderService {
         orderUserLinks,
       );
 
-      const { clientSecret, intentId } = await StripeService.createBankTransferIntent(created);
+      const { clientSecret, intentId } = await this.stripeService.createBankTransferIntent(created);
       await this.orderRepository.updateStripeIntentId(created.id, intentId);
 
       return {
@@ -281,13 +284,13 @@ export class OrderService {
     }
 
     if (updated && updated.type === 'distributor') {
-      NotificationService.sendOrderToDistributor(updated);
+      this.notificationService.sendOrderToDistributor(updated);
     } else if (updated && updated.type === 'standard') {
       const customerUser = updated.users.find((u) => u.role === 'customer');
       if (customerUser) {
         const customer = await this.userRepository.findById(customerUser.id);
         if (customer && customer.pushToken) {
-          PushService.sendOrderStatusUpdate(customer.pushToken, updated.id, updated.status);
+          this.pushService.sendOrderStatusUpdate(customer.pushToken, updated.id, updated.status);
         }
       }
     }
@@ -360,14 +363,14 @@ export class OrderService {
     }
 
     if (updated) {
-      NotificationService.sendOrderToDistributor(updated);
+      this.notificationService.sendOrderToDistributor(updated);
 
       if (updateData.status && updated.type === 'standard') {
         const customerUser = updated.users.find((u) => u.role === 'customer');
         if (customerUser) {
           const customer = await this.userRepository.findById(customerUser.id);
           if (customer && customer.pushToken) {
-            PushService.sendOrderStatusUpdate(customer.pushToken, updated.id, updated.status);
+            this.pushService.sendOrderStatusUpdate(customer.pushToken, updated.id, updated.status);
           }
         }
       }

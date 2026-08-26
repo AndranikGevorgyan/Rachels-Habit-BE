@@ -1,8 +1,6 @@
 import { Router } from 'express';
-import { UserRepository } from '../repositories/auth.repository';
-import { AuthService } from '../services/auth.service';
+import { authService } from '../container';
 import { AuthController } from '../controllers/auth.controller';
-import { EmailService } from '../services/email.service';
 import { validate } from '../middlewares/validation.middleware';
 import {
   registerSchema,
@@ -17,9 +15,6 @@ import { authenticate } from '../middlewares/auth.middleware';
 const router = Router();
 
 // Wire dependencies
-const userRepository = new UserRepository();
-const emailService = new EmailService();
-const authService = new AuthService(userRepository, emailService);
 const authController = new AuthController(authService);
 
 router.post('/register', validate(registerSchema), catchAsync(authController.register));
