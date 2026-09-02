@@ -10,6 +10,8 @@ export const getProductsQuerySchema = z.object({
       .enum(['true', 'false'])
       .optional()
       .transform((val) => (val === 'true' ? true : val === 'false' ? false : undefined)),
+    distributorId: z.string().uuid().optional(),
+    sourceId: z.string().uuid().optional(),
   }),
 });
 
@@ -37,7 +39,36 @@ export const createProductSchema = z.object({
     sourceId: z.string().uuid().optional(),
     subCategory: z.string().optional(),
     merchandisingName: z.string().optional(),
-    images: z.any().optional(), // Array of URLs
+    images: z.array(z.string().url()).max(3, 'Maximum 3 photos allowed').optional(),
+    buyingUnit: z.string().optional(),
+    buyingPrice: z.number().int().optional(),
+    contents: z.string().optional(),
+    singleItemUnit: z.string().optional(),
+    costPerUnit: z.number().int().optional(),
+    marginSugPrice: z.number().int().optional(),
+    sellingPrice: z.number().int().optional(),
+    finalMargin: z.string().optional(),
+    isLive: z.boolean().optional(),
+  }),
+});
+
+export const updateProductSchema = z.object({
+  body: z.object({
+    name: z.string().min(1).optional(),
+    categoryNames: z.array(z.string()).min(1).optional(),
+    type: z.string().min(1).optional(),
+    distributorPrice: z.number().int().nonnegative().optional(),
+    customerPrice: z.number().int().nonnegative().optional(),
+    description: z.string().optional(),
+    imageUrl: z.string().url().optional(),
+    inventoryType: z.enum(['count', 'weight']).optional(),
+    stock: z.number().nonnegative().optional(),
+    inStock: z.boolean().optional(),
+    distributorId: z.string().uuid().optional(),
+    sourceId: z.string().uuid().optional(),
+    subCategory: z.string().optional(),
+    merchandisingName: z.string().optional(),
+    images: z.array(z.string().url()).max(3, 'Maximum 3 photos allowed').optional(),
     buyingUnit: z.string().optional(),
     buyingPrice: z.number().int().optional(),
     contents: z.string().optional(),
@@ -65,3 +96,4 @@ export const reorderProductsSchema = z.object({
 
 export type GetProductsQueryInput = z.infer<typeof getProductsQuerySchema>['query'];
 export type CreateProductInput = z.infer<typeof createProductSchema>['body'];
+export type UpdateProductInput = z.infer<typeof updateProductSchema>['body'];

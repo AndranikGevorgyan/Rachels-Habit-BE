@@ -28,6 +28,18 @@ export class ProductController {
     });
   };
 
+  updateProduct = async (req: Request, res: Response): Promise<void> => {
+    const { id } = req.params;
+    const result = await this.productService.updateProduct(id, req.body);
+
+    res.status(200).json({
+      status: 'success',
+      data: {
+        product: result,
+      },
+    });
+  };
+
   getProductSuppliers = async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params;
     const result = await this.productService.getProductSuppliers(id);

@@ -22,6 +22,8 @@ export class ProductRepository implements IProductRepository {
     type?: string;
     search?: string;
     isLive?: boolean;
+    distributorId?: string;
+    sourceId?: string;
   }): Promise<ProductWithCategories[]> {
     const query = db
       .select({
@@ -78,6 +80,14 @@ export class ProductRepository implements IProductRepository {
       conditions.push(eq(products.type, filters.type));
     }
 
+    if (filters.distributorId) {
+      conditions.push(eq(products.distributorId, filters.distributorId));
+    }
+
+    if (filters.sourceId) {
+      conditions.push(eq(products.sourceId, filters.sourceId));
+    }
+
     if (filters.search) {
       conditions.push(ilike(products.name, `%${filters.search}%`));
     }
@@ -112,6 +122,40 @@ export class ProductRepository implements IProductRepository {
       }
 
       return insertedProduct;
+    });
+  }
+
+  async update(productId: string, updateData: Partial<Product>, categoryNames?: string[]): Promise<Product | null> {
+    return db.transaction(async (tx) => {
+      const [updatedProduct] = await tx
+        .update(products)
+        .set({ ...updateData, updatedAt: new Date() })
+        .where(eq(products.id, productId))
+        .returning();
+
+      if (!updatedProduct) {
+        return null;
+      }
+
+      if (categoryNames && categoryNames.length > 0) {
+        // Delete old associations
+        await tx.delete(productCategories).where(eq(productCategories.productId, productId));
+
+        // Add new associations
+        for (const name of categoryNames) {
+          let [cat] = await tx.select().from(categories).where(eq(categories.name, name)).limit(1);
+          if (!cat) {
+            [cat] = await tx.insert(categories).values({ name }).returning();
+          }
+
+          await tx.insert(productCategories).values({
+            productId: updatedProduct.id,
+            categoryId: cat.id,
+          });
+        }
+      }
+
+      return updatedProduct;
     });
   }
 

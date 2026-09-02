@@ -6,6 +6,7 @@ import { validate } from '../middlewares/validation.middleware';
 import {
   getProductsQuerySchema,
   createProductSchema,
+  updateProductSchema,
   reorderProductsSchema,
 } from '../dtos/product.dto';
 import { catchAsync } from '../middlewares/async.middleware';
@@ -17,6 +18,7 @@ const productController = new ProductController(productService);
 
 router.get('/', validate(getProductsQuerySchema), catchAsync(productController.getProducts));
 router.post('/', validate(createProductSchema), catchAsync(productController.createProduct));
+router.patch('/:id', validate(updateProductSchema), catchAsync(productController.updateProduct));
 
 router.patch(
   '/reorder',
