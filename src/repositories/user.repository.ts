@@ -2,7 +2,7 @@
 import { db } from '../db/connection';
 import { users, User, UserWithRole } from '../entities/user.entity';
 import { roles } from '../entities/role.entity';
-import { eq, and, desc, count } from 'drizzle-orm';
+import { eq, and, or, ilike, desc, count } from 'drizzle-orm';
 import { NotFoundError } from '../shared/errors/app-error';
 import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
 
@@ -10,13 +10,36 @@ export class UserRepository implements IUserRepository {
   async findAll(
     page: number,
     limit: number,
-    filters: { role?: string; roleId?: string; isBlocked?: boolean; status?: string },
+    filters: { role?: string; roleId?: string; isBlocked?: boolean; status?: string; search?: string; location?: string; distributorId?: string },
   ): Promise<{ data: UserWithRole[]; total: number }> {
     const conditions = [];
     if (filters.role) conditions.push(eq(roles.name, filters.role));
     if (filters.roleId) conditions.push(eq(users.roleId, filters.roleId));
     if (filters.isBlocked !== undefined) conditions.push(eq(users.isBlocked, filters.isBlocked));
     if (filters.status) conditions.push(eq(users.status, filters.status));
+    
+    // New filters for Module 2: Source Setup / Distributor Setup
+    if (filters.distributorId) conditions.push(eq(users.distributorId, filters.distributorId));
+    if (filters.search) {
+      const searchPattern = `%${filters.search}%`;
+      conditions.push(
+        or(
+          ilike(users.name, searchPattern),
+          ilike(users.companyName, searchPattern),
+          ilike(users.email, searchPattern)
+        )
+      );
+    }
+    if (filters.location) {
+      const locationPattern = `%${filters.location}%`;
+      conditions.push(
+        or(
+          ilike(users.city, locationPattern),
+          ilike(users.state, locationPattern),
+          ilike(users.address, locationPattern)
+        )
+      );
+    }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
@@ -89,5 +112,10 @@ export class UserRepository implements IUserRepository {
     }
     const [role] = await db.select().from(roles).where(eq(roles.id, updatedUser.roleId)).limit(1);
     return { ...updatedUser, role: role.name, permissions: role.permissions };
+  }
+
+  async delete(userId: string): Promise<boolean> {
+    const [deletedUser] = await db.delete(users).where(eq(users.id, userId)).returning();
+    return !!deletedUser;
   }
 }

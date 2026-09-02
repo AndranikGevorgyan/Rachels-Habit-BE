@@ -14,7 +14,7 @@ export class UserService {
   async getUsers(
     page: number,
     limit: number,
-    filters: { role?: string; roleId?: string; isBlocked?: boolean; status?: string },
+    filters: { role?: string; roleId?: string; isBlocked?: boolean; status?: string; search?: string; location?: string; distributorId?: string },
   ): Promise<{ data: UserWithRole[]; total: number }> {
     return this.userRepository.findAll(page, limit, filters);
   }
@@ -75,5 +75,13 @@ export class UserService {
     const updatedUser = await this.userRepository.update(userId, dataToUpdate);
     const { password, ...userWithoutPassword } = updatedUser;
     return userWithoutPassword as Omit<UserWithRole, 'password'>;
+  }
+
+  async deleteUser(userId: string): Promise<boolean> {
+    const deleted = await this.userRepository.delete(userId);
+    if (!deleted) {
+      throw new NotFoundError(`User with ID ${userId} not found`);
+    }
+    return deleted;
   }
 }

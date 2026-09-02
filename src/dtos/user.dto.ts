@@ -8,6 +8,9 @@ export const getUsersQuerySchema = z.object({
     roleId: z.string().uuid().optional(),
     isBlocked: z.coerce.boolean().optional(),
     status: z.string().optional(),
+    search: z.string().optional(), // For searching by name or company name
+    location: z.string().optional(), // For filtering by city or state
+    distributorId: z.string().uuid().optional(), // For filtering sources by distributor
   }),
 });
 

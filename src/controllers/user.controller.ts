@@ -74,4 +74,95 @@ export class UserController {
       message: 'Push token updated successfully',
     });
   };
+
+  // Role-based User Management
+  getUsersByRole = async (
+    req: Request<
+      { roleName: string },
+      Record<string, never>,
+      Record<string, never>,
+      GetUsersQueryInput
+    >,
+    res: Response,
+  ): Promise<void> => {
+    const { page, limit, ...filters } = req.query;
+    const result = await this.userService.getUsers(page, limit, {
+      ...filters,
+      role: req.params.roleName,
+    });
+
+    res.status(200).json({
+      status: 'success',
+      results: result.data.length,
+      total: result.total,
+      data: { users: result.data },
+    });
+  };
+
+  getUserByIdAndRole = async (
+    req: Request<{ roleName: string; id: string }>,
+    res: Response,
+  ): Promise<void> => {
+    const user = await this.userService.getUserById(req.params.id);
+    if (user.role !== req.params.roleName) {
+      res.status(404).json({ status: 'error', message: `User with role ${req.params.roleName} not found` });
+      return;
+    }
+
+    res.status(200).json({
+      status: 'success',
+      data: { user },
+    });
+  };
+
+  createUserByRole = async (
+    req: Request<{ roleName: string }, Record<string, never>, CreateUserInput>,
+    res: Response,
+  ): Promise<void> => {
+    const userData = { ...req.body, role: req.params.roleName };
+    const user = await this.userService.createUser(userData);
+
+    res.status(201).json({
+      status: 'success',
+      data: { user },
+    });
+  };
+
+  updateUserByRole = async (
+    req: Request<{ roleName: string; id: string }, Record<string, never>, UpdateUserInput>,
+    res: Response,
+  ): Promise<void> => {
+    // Optionally verify existing user has the correct role before updating
+    const existingUser = await this.userService.getUserById(req.params.id);
+    if (existingUser.role !== req.params.roleName) {
+      res.status(404).json({ status: 'error', message: `User with role ${req.params.roleName} not found` });
+      return;
+    }
+
+    const updateData = { ...req.body, role: req.params.roleName };
+    const user = await this.userService.updateUser(req.params.id, updateData);
+
+    res.status(200).json({
+      status: 'success',
+      data: { user },
+    });
+  };
+
+  deleteUserByRole = async (
+    req: Request<{ roleName: string; id: string }>,
+    res: Response,
+  ): Promise<void> => {
+    const existingUser = await this.userService.getUserById(req.params.id);
+    if (existingUser.role !== req.params.roleName) {
+      res.status(404).json({ status: 'error', message: `User with role ${req.params.roleName} not found` });
+      return;
+    }
+
+    await this.userService.deleteUser(req.params.id);
+
+    res.status(204).json({
+      status: 'success',
+      data: null,
+    });
+  };
 }

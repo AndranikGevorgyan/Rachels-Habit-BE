@@ -30,4 +30,11 @@ router.post('/', validate(createUserSchema), catchAsync(userController.createUse
 router.get('/:id', catchAsync(userController.getUserById));
 router.patch('/:id', validate(updateUserSchema), catchAsync(userController.updateUser));
 
+// Role-based User Routes (Distributors, Sources, etc.)
+router.get('/role/:roleName', validate(getUsersQuerySchema), catchAsync(userController.getUsersByRole));
+router.post('/role/:roleName', validate(createUserSchema), catchAsync(userController.createUserByRole));
+router.get('/role/:roleName/:id', catchAsync(userController.getUserByIdAndRole));
+router.patch('/role/:roleName/:id', validate(updateUserSchema), catchAsync(userController.updateUserByRole));
+router.delete('/role/:roleName/:id', catchAsync(userController.deleteUserByRole));
+
 export default router;
