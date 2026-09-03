@@ -105,7 +105,9 @@ export class UserController {
   ): Promise<void> => {
     const user = await this.userService.getUserById(req.params.id);
     if (user.role !== req.params.roleName) {
-      res.status(404).json({ status: 'error', message: `User with role ${req.params.roleName} not found` });
+      res
+        .status(404)
+        .json({ status: 'error', message: `User with role ${req.params.roleName} not found` });
       return;
     }
 
@@ -135,7 +137,9 @@ export class UserController {
     // Optionally verify existing user has the correct role before updating
     const existingUser = await this.userService.getUserById(req.params.id);
     if (existingUser.role !== req.params.roleName) {
-      res.status(404).json({ status: 'error', message: `User with role ${req.params.roleName} not found` });
+      res
+        .status(404)
+        .json({ status: 'error', message: `User with role ${req.params.roleName} not found` });
       return;
     }
 
@@ -154,7 +158,9 @@ export class UserController {
   ): Promise<void> => {
     const existingUser = await this.userService.getUserById(req.params.id);
     if (existingUser.role !== req.params.roleName) {
-      res.status(404).json({ status: 'error', message: `User with role ${req.params.roleName} not found` });
+      res
+        .status(404)
+        .json({ status: 'error', message: `User with role ${req.params.roleName} not found` });
       return;
     }
 

@@ -10,14 +10,22 @@ export class UserRepository implements IUserRepository {
   async findAll(
     page: number,
     limit: number,
-    filters: { role?: string; roleId?: string; isBlocked?: boolean; status?: string; search?: string; location?: string; distributorId?: string },
+    filters: {
+      role?: string;
+      roleId?: string;
+      isBlocked?: boolean;
+      status?: string;
+      search?: string;
+      location?: string;
+      distributorId?: string;
+    },
   ): Promise<{ data: UserWithRole[]; total: number }> {
     const conditions = [];
     if (filters.role) conditions.push(eq(roles.name, filters.role));
     if (filters.roleId) conditions.push(eq(users.roleId, filters.roleId));
     if (filters.isBlocked !== undefined) conditions.push(eq(users.isBlocked, filters.isBlocked));
     if (filters.status) conditions.push(eq(users.status, filters.status));
-    
+
     // New filters for Module 2: Source Setup / Distributor Setup
     if (filters.distributorId) conditions.push(eq(users.distributorId, filters.distributorId));
     if (filters.search) {
@@ -26,8 +34,8 @@ export class UserRepository implements IUserRepository {
         or(
           ilike(users.name, searchPattern),
           ilike(users.companyName, searchPattern),
-          ilike(users.email, searchPattern)
-        )
+          ilike(users.email, searchPattern),
+        ),
       );
     }
     if (filters.location) {
@@ -36,8 +44,8 @@ export class UserRepository implements IUserRepository {
         or(
           ilike(users.city, locationPattern),
           ilike(users.state, locationPattern),
-          ilike(users.address, locationPattern)
-        )
+          ilike(users.address, locationPattern),
+        ),
       );
     }
 

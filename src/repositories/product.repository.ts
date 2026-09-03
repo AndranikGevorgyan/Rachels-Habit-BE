@@ -125,7 +125,11 @@ export class ProductRepository implements IProductRepository {
     });
   }
 
-  async update(productId: string, updateData: Partial<Product>, categoryNames?: string[]): Promise<Product | null> {
+  async update(
+    productId: string,
+    updateData: Partial<Product>,
+    categoryNames?: string[],
+  ): Promise<Product | null> {
     return db.transaction(async (tx) => {
       const [updatedProduct] = await tx
         .update(products)

@@ -15,6 +15,8 @@ import stripeRoutes from './api/stripe.routes';
 import uploadRoutes from './api/upload.routes';
 import coolerRoutes from './api/cooler.routes';
 import scheduledNotificationRoutes from './api/scheduled_notification.routes';
+import notificationRuleRoutes from './api/notification_rule.routes';
+import { notificationTriggerMiddleware } from './middlewares/notification_trigger.middleware';
 import { errorHandler } from './middlewares/error.middleware';
 import { NotFoundError } from './shared/errors/app-error';
 import { env } from './config/env';
@@ -39,6 +41,9 @@ app.use('/api/v1/stripe', stripeRoutes);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Intercept requests for dynamic notification scheduling
+app.use(notificationTriggerMiddleware);
+
 // Domain Routes
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/products', productRoutes);
@@ -51,6 +56,7 @@ app.use('/api/v1/quickbooks', quickbooksRoutes);
 app.use('/api/v1/upload', uploadRoutes);
 app.use('/api/v1/coolers', coolerRoutes);
 app.use('/api/v1/scheduled-notifications', scheduledNotificationRoutes);
+app.use('/api/v1/notification-rules', notificationRuleRoutes);
 
 // Catch-all route (404 handler)
 app.use((_req, _res, next) => {

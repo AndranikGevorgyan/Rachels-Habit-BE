@@ -16,7 +16,7 @@ export class ProductService {
       const contentsNum = parseFloat(productData.contents);
       if (contentsNum > 0) {
         productData.costPerUnit = Math.round(productData.buyingPrice / contentsNum);
-        productData.marginSugPrice = Math.round(productData.costPerUnit / 0.60);
+        productData.marginSugPrice = Math.round(productData.costPerUnit / 0.6);
       }
     }
 

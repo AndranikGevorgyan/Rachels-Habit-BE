@@ -14,7 +14,15 @@ export class UserService {
   async getUsers(
     page: number,
     limit: number,
-    filters: { role?: string; roleId?: string; isBlocked?: boolean; status?: string; search?: string; location?: string; distributorId?: string },
+    filters: {
+      role?: string;
+      roleId?: string;
+      isBlocked?: boolean;
+      status?: string;
+      search?: string;
+      location?: string;
+      distributorId?: string;
+    },
   ): Promise<{ data: UserWithRole[]; total: number }> {
     return this.userRepository.findAll(page, limit, filters);
   }
