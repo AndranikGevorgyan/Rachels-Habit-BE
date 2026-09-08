@@ -103,6 +103,51 @@ export class ProductRepository implements IProductRepository {
     return query.orderBy(asc(products.position), desc(products.createdAt));
   }
 
+  async findById(id: string): Promise<ProductWithCategories | null> {
+    const [result] = await db
+      .select({
+        id: products.id,
+        name: products.name,
+        type: products.type,
+        description: products.description,
+        distributorPrice: products.distributorPrice,
+        customerPrice: products.customerPrice,
+        cost: products.cost,
+        imageUrl: products.imageUrl,
+        inventoryType: products.inventoryType,
+        stock: products.stock,
+        inStock: products.inStock,
+        distributorId: products.distributorId,
+        sourceId: products.sourceId,
+        subCategory: products.subCategory,
+        merchandisingName: products.merchandisingName,
+        images: products.images,
+        buyingUnit: products.buyingUnit,
+        buyingPrice: products.buyingPrice,
+        contents: products.contents,
+        singleItemUnit: products.singleItemUnit,
+        costPerUnit: products.costPerUnit,
+        marginSugPrice: products.marginSugPrice,
+        sellingPrice: products.sellingPrice,
+        finalMargin: products.finalMargin,
+        isLive: products.isLive,
+        position: products.position,
+        createdAt: products.createdAt,
+        updatedAt: products.updatedAt,
+        categories: sql<
+          string[]
+        >`coalesce(array_agg(${categories.name}) filter (where ${categories.name} is not null), ARRAY[]::varchar[])`,
+      })
+      .from(products)
+      .leftJoin(productCategories, eq(products.id, productCategories.productId))
+      .leftJoin(categories, eq(categories.id, productCategories.categoryId))
+      .where(eq(products.id, id))
+      .groupBy(products.id)
+      .limit(1);
+
+    return result || null;
+  }
+
   async create(product: NewProduct, categoryNames?: string[]): Promise<Product> {
     return db.transaction(async (tx) => {
       const [insertedProduct] = await tx.insert(products).values(product).returning();

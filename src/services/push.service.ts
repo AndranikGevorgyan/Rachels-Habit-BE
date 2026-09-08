@@ -38,39 +38,7 @@ export class PushService {
     }
   }
 
-  async sendOrderStatusUpdate(
-    pushToken: string | null,
-    orderId: string,
-    status: string,
-  ): Promise<void> {
-    await this.sendNotification(
-      pushToken,
-      'Order Status Update',
-      `Your order is now: ${status}!`,
-      { orderId, status },
-      `order ${orderId}`,
-    );
-  }
 
-  async sendCustomizationReminder(pushToken: string | null): Promise<void> {
-    await this.sendNotification(
-      pushToken,
-      'Customization Reminder',
-      'Friendly nudge to build your dream fridge before the weekly cutoff time!',
-      undefined,
-      'customization reminder',
-    );
-  }
-
-  async sendCoolerPickupReminder(pushToken: string | null): Promise<void> {
-    await this.sendNotification(
-      pushToken,
-      'Cooler Pick Up',
-      'Please remember to put your cooler out of the house for pick up.',
-      undefined,
-      'cooler pickup reminder',
-    );
-  }
 
   async sendPromotionsAndFreshFinds(
     pushToken: string | null,

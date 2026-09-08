@@ -53,7 +53,6 @@ export const stripeService = new StripeService(orderRepository);
 export const orderService = new OrderService(
   orderRepository,
   userRepository,
-  pushService,
   stripeService,
   notificationService,
 );

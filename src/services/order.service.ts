@@ -6,7 +6,6 @@ import { redisClient } from '../db/redis';
 import { NotificationService } from './notification.service';
 import { StripeService } from './stripe.service';
 import { RoleRepository } from '../repositories/role.repository';
-import { PushService } from './push.service';
 
 export class OrderService {
   private readonly roleRepository = new RoleRepository();
@@ -14,7 +13,6 @@ export class OrderService {
   constructor(
     private readonly orderRepository: IOrderRepository,
     private readonly userRepository: IUserRepository,
-    private readonly pushService: PushService,
     private readonly stripeService: StripeService,
     private readonly notificationService: NotificationService,
   ) {}
@@ -285,14 +283,6 @@ export class OrderService {
 
     if (updated && updated.type === 'distributor') {
       this.notificationService.sendOrderToDistributor(updated);
-    } else if (updated && updated.type === 'standard') {
-      const customerUser = updated.users.find((u) => u.role === 'customer');
-      if (customerUser) {
-        const customer = await this.userRepository.findById(customerUser.id);
-        if (customer && customer.pushToken) {
-          this.pushService.sendOrderStatusUpdate(customer.pushToken, updated.id, updated.status);
-        }
-      }
     }
 
     return updated;
@@ -364,16 +354,6 @@ export class OrderService {
 
     if (updated) {
       this.notificationService.sendOrderToDistributor(updated);
-
-      if (updateData.status && updated.type === 'standard') {
-        const customerUser = updated.users.find((u) => u.role === 'customer');
-        if (customerUser) {
-          const customer = await this.userRepository.findById(customerUser.id);
-          if (customer && customer.pushToken) {
-            this.pushService.sendOrderStatusUpdate(customer.pushToken, updated.id, updated.status);
-          }
-        }
-      }
     }
 
     return updated;

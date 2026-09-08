@@ -11,6 +11,14 @@ export class ProductService {
     return this.productRepository.findAll(filters);
   }
 
+  async getProductById(id: string): Promise<ProductWithCategories> {
+    const product = await this.productRepository.findById(id);
+    if (!product) {
+      throw new NotFoundError(`Product with ID ${id} not found`);
+    }
+    return product;
+  }
+
   private calculatePrices(productData: any) {
     if (productData.buyingPrice && productData.contents) {
       const contentsNum = parseFloat(productData.contents);

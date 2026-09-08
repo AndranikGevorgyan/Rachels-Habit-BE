@@ -17,6 +17,7 @@ const router = Router();
 const productController = new ProductController(productService);
 
 router.get('/', validate(getProductsQuerySchema), catchAsync(productController.getProducts));
+router.get('/:id', catchAsync(productController.getProductById));
 router.post('/', validate(createProductSchema), catchAsync(productController.createProduct));
 router.patch('/:id', validate(updateProductSchema), catchAsync(productController.updateProduct));
 

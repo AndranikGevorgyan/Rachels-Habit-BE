@@ -17,6 +17,18 @@ export class ProductController {
     });
   };
 
+  getProductById = async (req: Request, res: Response): Promise<void> => {
+    const { id } = req.params;
+    const result = await this.productService.getProductById(id);
+
+    res.status(200).json({
+      status: 'success',
+      data: {
+        product: result,
+      },
+    });
+  };
+
   createProduct = async (req: Request, res: Response): Promise<void> => {
     const result = await this.productService.createProduct(req.body);
 
