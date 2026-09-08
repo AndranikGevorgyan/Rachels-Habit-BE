@@ -23,8 +23,6 @@ export class CategoryRepository implements ICategoryRepository {
               'id', ${products.id},
               'name', ${products.name},
               'type', ${products.type},
-              'distributorPrice', ${products.distributorPrice},
-              'customerPrice', ${products.customerPrice},
               'imageUrl', ${products.imageUrl},
               'inStock', ${products.inStock}
             )

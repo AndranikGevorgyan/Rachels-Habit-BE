@@ -41,7 +41,7 @@ export async function verifyAndProcessOrderItems(
     }
 
     const priceToUse =
-      orderType === 'distributor' ? product.distributorPrice : product.customerPrice;
+      orderType === 'distributor' ? product.costPerUnit : product.sellingPrice;
     const itemTotal = Math.round(priceToUse * item.quantity);
     totalPrice += itemTotal;
 
@@ -50,7 +50,7 @@ export async function verifyAndProcessOrderItems(
       name: product.name,
       quantity: item.quantity,
       price: priceToUse,
-      cost: product.cost,
+      cost: product.costPerUnit,
       frequency: item.frequency || 'one_time',
     });
   }

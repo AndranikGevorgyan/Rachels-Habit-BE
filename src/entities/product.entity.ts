@@ -17,9 +17,6 @@ export const products = pgTable('products', {
   name: varchar('name', { length: 255 }).notNull(),
   type: varchar('type', { length: 100 }).notNull(), // 'meat', 'fish', 'multivitamins' etc.
   description: text('description'),
-  distributorPrice: integer('distributor_price').notNull(), // price in cents
-  customerPrice: integer('customer_price').notNull(), // price in cents
-  cost: integer('cost').default(0).notNull(), // cost in cents for expense calculation
   imageUrl: varchar('image_url', { length: 500 }),
   inventoryType: varchar('inventory_type', { length: 50 })
     .$type<'count' | 'weight'>()
@@ -35,12 +32,12 @@ export const products = pgTable('products', {
   merchandisingName: varchar('merchandising_name', { length: 255 }),
   images: jsonb('images'), // Array of photo URLs
   buyingUnit: varchar('buying_unit', { length: 100 }), // e.g. Case/Box
-  buyingPrice: integer('buying_price'), // in cents
+  buyingPrice: integer('buying_price').default(0).notNull(), // in cents
   contents: varchar('contents', { length: 100 }), // e.g. 16
   singleItemUnit: varchar('single_item_unit', { length: 100 }), // e.g. 1 steak (12 oz)
-  costPerUnit: integer('cost_per_unit'), // in cents
-  marginSugPrice: integer('margin_sug_price'), // in cents
-  sellingPrice: integer('selling_price'), // in cents
+  costPerUnit: integer('cost_per_unit').default(0).notNull(), // in cents
+  marginSugPrice: integer('margin_sug_price').default(0).notNull(), // in cents
+  sellingPrice: integer('selling_price').default(0).notNull(), // in cents
   finalMargin: varchar('final_margin', { length: 50 }), // e.g. 41.68%
   isLive: boolean('is_live').default(false).notNull(), // Whether product is visible to customers
   position: integer('position').default(0).notNull(), // For sorting products in the UI
