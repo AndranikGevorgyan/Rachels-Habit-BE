@@ -45,6 +45,11 @@ export const products = pgTable('products', {
   isLive: boolean('is_live').default(false).notNull(), // Whether product is visible to customers
   position: integer('position').default(0).notNull(), // For sorting products in the UI
 
+  // New calculation fields
+  weightPerPieceOz: doublePrecision('weight_per_piece_oz'),
+  lbsPerCase: doublePrecision('lbs_per_case'),
+  unitsPerCase: integer('units_per_case'),
+
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });

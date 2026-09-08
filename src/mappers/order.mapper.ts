@@ -19,6 +19,7 @@ export function mapRelationalOrderToDetails(
     communicationChannel: order.communicationChannel,
     status: order.status,
     totalPrice: order.totalPrice,
+    deliveryFee: order.deliveryFee,
     deliveryDate: order.deliveryDate,
     paymentStatus: order.paymentStatus,
     stripePaymentIntentId: order.stripePaymentIntentId,
@@ -30,6 +31,7 @@ export function mapRelationalOrderToDetails(
       quantity: item.quantity,
       price: item.price,
       cost: item.cost,
+      frequency: (item as any).frequency || 'one_time',
     })),
     users: (order.users || []).map((userLink) => ({
       id: userLink.user?.id || '',

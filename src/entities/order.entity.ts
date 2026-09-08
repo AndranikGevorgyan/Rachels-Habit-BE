@@ -25,6 +25,7 @@ export const orders = pgTable('orders', {
     .default('pending')
     .notNull(),
   totalPrice: integer('total_price').notNull(), // totalPrice in cents
+  deliveryFee: integer('delivery_fee').default(0).notNull(), // deliveryFee in cents
   deliveryDate: timestamp('delivery_date').notNull(),
   paymentStatus: varchar('payment_status', { length: 50 })
     .$type<'unpaid' | 'paid' | 'failed'>()
@@ -47,6 +48,10 @@ export const orderItems = pgTable(
     quantity: doublePrecision('quantity').notNull(),
     price: integer('price').notNull(), // price in cents at purchase time
     cost: integer('cost').default(0).notNull(), // cost in cents at purchase time
+    frequency: varchar('frequency', { length: 50 })
+      .$type<'one_time' | 'weekly'>()
+      .default('one_time')
+      .notNull(),
   },
   (t) => ({
     pk: primaryKey({ columns: [t.orderId, t.productId] }),
@@ -87,6 +92,7 @@ export interface OrderWithDetails extends Order {
     quantity: number;
     price: number;
     cost: number;
+    frequency: 'one_time' | 'weekly';
   }[];
   users: {
     id: string;

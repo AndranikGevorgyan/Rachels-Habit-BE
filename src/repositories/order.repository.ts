@@ -28,7 +28,7 @@ export class OrderRepository implements IOrderRepository {
     orderUserLinks: { userId: string; roleId: string }[],
   ): Promise<OrderWithDetails> {
     const orderId = await db.transaction(async (tx) => {
-      const { totalPrice, verifiedItems } = await verifyAndProcessOrderItems(
+      const { totalPrice, deliveryFee, verifiedItems } = await verifyAndProcessOrderItems(
         tx,
         items,
         orderData.type,
@@ -43,6 +43,7 @@ export class OrderRepository implements IOrderRepository {
           deliveryDate: orderData.deliveryDate,
           stripePaymentIntentId: orderData.stripePaymentIntentId,
           totalPrice,
+          deliveryFee,
           status: 'pending',
           paymentStatus: 'unpaid',
         })
@@ -55,6 +56,7 @@ export class OrderRepository implements IOrderRepository {
           quantity: item.quantity,
           price: item.price,
           cost: item.cost,
+          frequency: item.frequency,
         });
       }
 
@@ -306,6 +308,7 @@ export class OrderRepository implements IOrderRepository {
         );
         verifiedItems = result.verifiedItems;
         const totalPrice = result.totalPrice;
+        const deliveryFee = result.deliveryFee;
 
         await tx.delete(orderItems).where(eq(orderItems.orderId, orderId));
 
@@ -316,10 +319,12 @@ export class OrderRepository implements IOrderRepository {
             quantity: item.quantity,
             price: item.price,
             cost: item.cost,
+            frequency: item.frequency,
           });
         }
 
         fieldsToUpdate.totalPrice = totalPrice;
+        fieldsToUpdate.deliveryFee = deliveryFee;
       }
 
       await tx.update(orders).set(fieldsToUpdate).where(eq(orders.id, orderId));

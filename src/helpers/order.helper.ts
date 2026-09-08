@@ -5,7 +5,7 @@ import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 
 export async function verifyAndProcessOrderItems(
   tx: any,
-  items: { productId: string; quantity: number }[],
+  items: { productId: string; quantity: number; frequency?: 'one_time' | 'weekly' }[],
   orderType: 'standard' | 'distributor',
   deductStock: boolean,
 ) {
@@ -51,8 +51,20 @@ export async function verifyAndProcessOrderItems(
       quantity: item.quantity,
       price: priceToUse,
       cost: product.cost,
+      frequency: item.frequency || 'one_time',
     });
   }
 
-  return { totalPrice, verifiedItems };
+  if (orderType === 'standard') {
+    if (totalPrice < 2500) {
+      throw new BadRequestError('Standard orders must have a minimum subtotal of $25.00');
+    }
+  }
+
+  let deliveryFee = 0;
+  if (orderType === 'standard' && totalPrice < 10000) {
+    deliveryFee = 1000;
+  }
+
+  return { totalPrice, deliveryFee, verifiedItems };
 }

@@ -20,10 +20,38 @@ export class ProductService {
   }
 
   private calculatePrices(productData: any) {
-    if (productData.buyingPrice && productData.contents) {
-      const contentsNum = parseFloat(productData.contents);
-      if (contentsNum > 0) {
-        productData.costPerUnit = Math.round(productData.buyingPrice / contentsNum);
+    const isMode1 = productData.buyingUnit?.toLowerCase() === 'unit';
+    const isMode2 = productData.buyingUnit?.toLowerCase() === 'case';
+
+    if (productData.buyingPrice) {
+      if (isMode1 && productData.weightPerPieceOz) {
+        // Mode 1
+        // buyingPrice acts as Cost Per lb
+        const costPerPiece = (productData.weightPerPieceOz / 16) * productData.buyingPrice;
+        productData.costPerUnit = Math.round(costPerPiece);
+      } else if (isMode2) {
+        // Mode 2
+        // buyingPrice acts as Cost Per Case
+        let numberOfUnits = productData.unitsPerCase; // Scenario 2
+
+        if (!numberOfUnits && productData.lbsPerCase && productData.weightPerPieceOz) {
+          // Scenario 1: calculate number of units based on weight
+          numberOfUnits = (productData.lbsPerCase * 16) / productData.weightPerPieceOz;
+        }
+
+        if (numberOfUnits > 0) {
+          productData.costPerUnit = Math.round(productData.buyingPrice / numberOfUnits);
+        }
+      } else if (productData.contents) {
+        // Fallback for existing tests/data using the old 'contents' string field
+        const contentsNum = parseFloat(productData.contents);
+        if (contentsNum > 0) {
+          productData.costPerUnit = Math.round(productData.buyingPrice / contentsNum);
+        }
+      }
+
+      // Calculate suggested price
+      if (productData.costPerUnit) {
         productData.marginSugPrice = Math.round(productData.costPerUnit / 0.6);
       }
     }
