@@ -197,5 +197,7 @@ export async function seed() {
 }
 
 seed()
-  .catch(logger.error)
+  .catch((e) => {
+    console.error('Seed Error:', e);
+  })
   .finally(() => process.exit(0));
