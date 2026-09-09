@@ -21,14 +21,15 @@ import { errorHandler } from './middlewares/error.middleware';
 import { NotFoundError } from './shared/errors/app-error';
 import { env } from './config/env';
 
-const app = express();
-
-// Standard Middlewares
-app.use(helmet());
-app.use(morgan('dev'));
-
 import { redisClient } from './db/redis';
 import { RedisStore } from 'rate-limit-redis';
+
+export const createApp = () => {
+  const app = express();
+
+  // Standard Middlewares
+  app.use(helmet());
+  app.use(morgan('dev'));
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
@@ -72,4 +73,5 @@ app.use((_req, _res, next) => {
 // Centralized Error Handling Middleware
 app.use(errorHandler);
 
-export default app;
+  return app;
+};

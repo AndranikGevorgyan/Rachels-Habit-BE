@@ -1,5 +1,5 @@
 import { Server } from 'http';
-import app from './app';
+import { createApp } from './app';
 import { env } from './config/env';
 import { logger } from './shared/logger';
 import { pool } from './db/connection';
@@ -17,6 +17,7 @@ const startServer = async (): Promise<void> => {
     logger.error(`Failed startup steps: ${msg}`);
   }
 
+  const app = createApp();
   server = app.listen(env.PORT, () => {
     logger.info(`🚀 Server successfully started in ${env.NODE_ENV} mode on port ${env.PORT}`);
     startNotificationScheduler();
