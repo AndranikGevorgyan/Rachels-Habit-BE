@@ -33,15 +33,25 @@ export const createProductSchema = z.object({
     merchandisingName: z.string().optional(),
     images: z.array(z.string().url()).max(3, 'Maximum 3 photos allowed').optional(),
     buyingUnit: z.string().optional(),
-    buyingPrice: z.number().int().nonnegative('Buying price must be a non-negative integer in cents'),
+    buyingPrice: z
+      .number()
+      .int()
+      .nonnegative('Buying price must be a non-negative integer in cents'),
     contents: z.string().optional(),
     singleItemUnit: z.string().optional(),
     weightPerPieceOz: z.number().optional(),
     lbsPerCase: z.number().optional(),
     unitsPerCase: z.number().int().optional(),
-    costPerUnit: z.number().int().nonnegative('Cost per unit must be a non-negative integer in cents').optional(),
+    costPerUnit: z
+      .number()
+      .int()
+      .nonnegative('Cost per unit must be a non-negative integer in cents')
+      .optional(),
     marginSugPrice: z.number().int().optional(),
-    sellingPrice: z.number().int().nonnegative('Selling price must be a non-negative integer in cents'),
+    sellingPrice: z
+      .number()
+      .int()
+      .nonnegative('Selling price must be a non-negative integer in cents'),
     finalMargin: z.string().optional(),
     isLive: z.boolean().optional(),
   }),
@@ -65,15 +75,27 @@ export const updateProductSchema = z.object({
     merchandisingName: z.string().optional(),
     images: z.array(z.string().url()).max(3, 'Maximum 3 photos allowed').optional(),
     buyingUnit: z.string().optional(),
-    buyingPrice: z.number().int().nonnegative('Buying price must be a non-negative integer in cents').optional(),
+    buyingPrice: z
+      .number()
+      .int()
+      .nonnegative('Buying price must be a non-negative integer in cents')
+      .optional(),
     contents: z.string().optional(),
     singleItemUnit: z.string().optional(),
     weightPerPieceOz: z.number().optional(),
     lbsPerCase: z.number().optional(),
     unitsPerCase: z.number().int().optional(),
-    costPerUnit: z.number().int().nonnegative('Cost per unit must be a non-negative integer in cents').optional(),
+    costPerUnit: z
+      .number()
+      .int()
+      .nonnegative('Cost per unit must be a non-negative integer in cents')
+      .optional(),
     marginSugPrice: z.number().int().optional(),
-    sellingPrice: z.number().int().nonnegative('Selling price must be a non-negative integer in cents').optional(),
+    sellingPrice: z
+      .number()
+      .int()
+      .nonnegative('Selling price must be a non-negative integer in cents')
+      .optional(),
     finalMargin: z.string().optional(),
     isLive: z.boolean().optional(),
   }),

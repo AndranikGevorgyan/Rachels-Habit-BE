@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { IProductRepository } from '../interfaces/repositories/product.repository.interface';
-import { CreateProductInput, GetProductsQueryInput } from '../dtos/product.dto';
+import { CreateProductInput, GetProductsQueryInput, UpdateProductInput } from '../dtos/product.dto';
 import { Product, ProductWithCategories } from '../entities';
 import { NotFoundError } from '../shared/errors/app-error';
 
@@ -19,7 +19,7 @@ export class ProductService {
     return product;
   }
 
-  private calculatePrices(productData: any) {
+  private calculatePrices(productData: CreateProductInput | UpdateProductInput) {
     const isMode1 = productData.buyingUnit?.toLowerCase() === 'unit';
     const isMode2 = productData.buyingUnit?.toLowerCase() === 'case';
 
@@ -39,7 +39,7 @@ export class ProductService {
           numberOfUnits = (productData.lbsPerCase * 16) / productData.weightPerPieceOz;
         }
 
-        if (numberOfUnits > 0) {
+        if (numberOfUnits && numberOfUnits > 0) {
           productData.costPerUnit = Math.round(productData.buyingPrice / numberOfUnits);
         }
       } else if (productData.contents) {
@@ -72,7 +72,7 @@ export class ProductService {
     return this.productRepository.create(productData, categoryNames);
   }
 
-  async updateProduct(productId: string, input: any): Promise<Product> {
+  async updateProduct(productId: string, input: UpdateProductInput): Promise<Product> {
     const { categoryNames, ...productData } = input;
     this.calculatePrices(productData);
     const updated = await this.productRepository.update(productId, productData, categoryNames);

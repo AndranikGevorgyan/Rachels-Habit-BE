@@ -7,6 +7,7 @@ import {
   primaryKey,
   doublePrecision,
   serial,
+  index,
 } from 'drizzle-orm/pg-core';
 import { users } from './user.entity';
 import { products } from './product.entity';
@@ -55,6 +56,8 @@ export const orderItems = pgTable(
   },
   (t) => ({
     pk: primaryKey({ columns: [t.orderId, t.productId] }),
+    orderIdx: index('idx_order_items_order_id').on(t.orderId),
+    productIdx: index('idx_order_items_product_id').on(t.productId),
   }),
 );
 
@@ -79,6 +82,8 @@ export const orderUsers = pgTable(
   },
   (t) => ({
     pk: primaryKey({ columns: [t.orderId, t.userId, t.roleId] }),
+    orderIdx: index('idx_order_users_order_id').on(t.orderId),
+    userIdx: index('idx_order_users_user_id').on(t.userId),
   }),
 );
 

@@ -40,8 +40,7 @@ export async function verifyAndProcessOrderItems(
         .where(eq(products.id, product.id));
     }
 
-    const priceToUse =
-      orderType === 'distributor' ? product.costPerUnit : product.sellingPrice;
+    const priceToUse = orderType === 'distributor' ? product.costPerUnit : product.sellingPrice;
     const itemTotal = Math.round(priceToUse * item.quantity);
     totalPrice += itemTotal;
 

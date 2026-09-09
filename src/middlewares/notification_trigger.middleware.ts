@@ -4,6 +4,7 @@ import { notificationRules } from '../entities/notification_rule.entity';
 import { scheduledNotifications } from '../entities/scheduled_notification.entity';
 import { eq, and } from 'drizzle-orm';
 import { logger } from '../shared/logger';
+import { AuthenticatedRequest } from './auth.middleware';
 
 // Helper to replace dynamic placeholders like {{id}} or {{user.name}} with req properties
 function replaceTemplates(text: string, req: Request): string {
@@ -11,7 +12,12 @@ function replaceTemplates(text: string, req: Request): string {
     key = key.trim();
     // basic dot notation resolution on req
     const keys = key.split('.');
-    let value: unknown = { params: req.params, body: req.body, query: req.query, user: (req as any).user };
+    let value: unknown = {
+      params: req.params,
+      body: req.body,
+      query: req.query,
+      user: (req as AuthenticatedRequest).user,
+    };
 
     for (const k of keys) {
       if (value && typeof value === 'object' && k in value) {

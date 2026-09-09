@@ -38,8 +38,6 @@ export class PushService {
     }
   }
 
-
-
   async sendPromotionsAndFreshFinds(
     pushToken: string | null,
     title?: string,

@@ -165,7 +165,14 @@ export class OrderService {
     try {
       const cachedOrder = await redisClient.get(cacheKey);
       if (cachedOrder) {
-        order = JSON.parse(cachedOrder) as OrderWithDetails;
+        const dateReviver = (key: string, value: unknown) => {
+          const isDateKey = ['createdAt', 'updatedAt', 'deliveryDate'].includes(key);
+          if (isDateKey && typeof value === 'string') {
+            return new Date(value);
+          }
+          return value;
+        };
+        order = JSON.parse(cachedOrder, dateReviver) as OrderWithDetails;
       }
     } catch (err) {
       // Gracefully handle redis read failures

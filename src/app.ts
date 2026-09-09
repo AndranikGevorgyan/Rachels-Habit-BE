@@ -27,9 +27,15 @@ const app = express();
 app.use(helmet());
 app.use(morgan('dev'));
 
+import { redisClient } from './db/redis';
+import { RedisStore } from 'rate-limit-redis';
+
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 1000, // limit each IP to 1000 requests per windowMs
+  store: new RedisStore({
+    sendCommand: (...args: string[]) => redisClient.sendCommand(args),
+  }),
 });
 app.use(limiter);
 

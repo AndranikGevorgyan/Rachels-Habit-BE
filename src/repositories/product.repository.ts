@@ -7,6 +7,7 @@ import {
   Product,
   NewProduct,
   ProductWithCategories,
+  Category,
   orders,
   orderItems,
   roles,
@@ -153,17 +154,36 @@ export class ProductRepository implements IProductRepository {
       const [insertedProduct] = await tx.insert(products).values(product).returning();
 
       if (categoryNames && categoryNames.length > 0) {
-        for (const name of categoryNames) {
-          let [cat] = await tx.select().from(categories).where(eq(categories.name, name)).limit(1);
-          if (!cat) {
-            [cat] = await tx.insert(categories).values({ name }).returning();
-          }
+        // Find existing categories
+        const existingCats = await tx
+          .select()
+          .from(categories)
+          .where(
+            sql`${categories.name} IN (${sql.join(
+              categoryNames.map((n) => sql`${n}`),
+              sql`, `,
+            )})`,
+          );
+        const existingCatNames = existingCats.map((c) => c.name);
 
-          await tx.insert(productCategories).values({
+        // Find missing categories
+        const missingCatNames = categoryNames.filter((name) => !existingCatNames.includes(name));
+        let newCats: Category[] = [];
+        if (missingCatNames.length > 0) {
+          newCats = await tx
+            .insert(categories)
+            .values(missingCatNames.map((name) => ({ name })))
+            .returning();
+        }
+
+        // Combine all and insert into productCategories
+        const allCats = [...existingCats, ...newCats];
+        await tx.insert(productCategories).values(
+          allCats.map((cat) => ({
             productId: insertedProduct.id,
             categoryId: cat.id,
-          });
-        }
+          })),
+        );
       }
 
       return insertedProduct;
@@ -190,18 +210,36 @@ export class ProductRepository implements IProductRepository {
         // Delete old associations
         await tx.delete(productCategories).where(eq(productCategories.productId, productId));
 
-        // Add new associations
-        for (const name of categoryNames) {
-          let [cat] = await tx.select().from(categories).where(eq(categories.name, name)).limit(1);
-          if (!cat) {
-            [cat] = await tx.insert(categories).values({ name }).returning();
-          }
+        // Find existing categories
+        const existingCats = await tx
+          .select()
+          .from(categories)
+          .where(
+            sql`${categories.name} IN (${sql.join(
+              categoryNames.map((n) => sql`${n}`),
+              sql`, `,
+            )})`,
+          );
+        const existingCatNames = existingCats.map((c) => c.name);
 
-          await tx.insert(productCategories).values({
+        // Find missing categories
+        const missingCatNames = categoryNames.filter((name) => !existingCatNames.includes(name));
+        let newCats: Category[] = [];
+        if (missingCatNames.length > 0) {
+          newCats = await tx
+            .insert(categories)
+            .values(missingCatNames.map((name) => ({ name })))
+            .returning();
+        }
+
+        // Combine all and insert into productCategories
+        const allCats = [...existingCats, ...newCats];
+        await tx.insert(productCategories).values(
+          allCats.map((cat) => ({
             productId: updatedProduct.id,
             categoryId: cat.id,
-          });
-        }
+          })),
+        );
       }
 
       return updatedProduct;
@@ -245,12 +283,14 @@ export class ProductRepository implements IProductRepository {
 
   async bulkUpdatePositions(updates: { id: string; position: number }[]): Promise<void> {
     await db.transaction(async (tx) => {
-      for (const update of updates) {
-        await tx
-          .update(products)
-          .set({ position: update.position, updatedAt: new Date() })
-          .where(eq(products.id, update.id));
-      }
+      await Promise.all(
+        updates.map((update) =>
+          tx
+            .update(products)
+            .set({ position: update.position, updatedAt: new Date() })
+            .where(eq(products.id, update.id)),
+        ),
+      );
     });
   }
 }
