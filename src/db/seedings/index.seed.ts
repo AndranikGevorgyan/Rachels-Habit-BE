@@ -10,6 +10,7 @@ const defaultRoles = [
     description: 'System administrator',
     permissions: [
       'manage:users',
+      'add:users',
       'manage:orders',
       'manage:products',
       'manage:inventory',

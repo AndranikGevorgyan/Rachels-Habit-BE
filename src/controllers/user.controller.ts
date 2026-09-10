@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { UserService } from '../services/user.service';
-import { GetUsersQueryInput, CreateUserInput, UpdateUserInput } from '../dtos/user.dto';
+import { GetUsersQueryInput, CreateUserInput, UpdateUserInput, AdminAddUserInput } from '../dtos/user.dto';
 
 export class UserController {
   constructor(private readonly userService: UserService) {}
@@ -45,6 +45,19 @@ export class UserController {
       data: { user },
     });
   };
+
+  adminAddUser = async (
+    req: Request<Record<string, never>, Record<string, never>, AdminAddUserInput>,
+    res: Response,
+  ): Promise<void> => {
+    const user = await this.userService.createUser(req.body);
+
+    res.status(201).json({
+      status: 'success',
+      data: { user },
+    });
+  };
+
 
   updateUser = async (
     req: Request<{ id: string }, Record<string, never>, UpdateUserInput>,

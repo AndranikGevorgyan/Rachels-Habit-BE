@@ -7,6 +7,7 @@ import {
   createUserSchema,
   updateUserSchema,
   updatePushTokenSchema,
+  adminAddUserSchema,
 } from '../dtos/user.dto';
 import { catchAsync } from '../middlewares/async.middleware';
 import { authenticate, requirePermission } from '../middlewares/auth.middleware';
@@ -20,6 +21,14 @@ router.patch(
   '/me/push-token',
   validate(updatePushTokenSchema),
   catchAsync(userController.updatePushToken),
+);
+
+// Endpoint for admins (or designated roles) to add users without passwords
+router.post(
+  '/admin-add',
+  requirePermission('add:users'),
+  validate(adminAddUserSchema),
+  catchAsync(userController.adminAddUser),
 );
 
 // All other user routes are restricted to Admins

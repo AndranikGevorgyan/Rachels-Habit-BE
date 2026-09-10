@@ -49,6 +49,41 @@ export const createUserSchema = z.object({
   }),
 });
 
+export const adminAddUserSchema = z.object({
+  body: z.object({
+    email: z.string().email('Please provide a valid email address').optional(),
+    name: z.string().min(2, 'Name must be at least 2 characters long'),
+    role: z.string().min(1, 'Role is required'),
+    status: z.string().optional(),
+    isSubscribed: z.boolean().optional(),
+    isBlocked: z.boolean().optional(),
+
+    // Delivery Information Fields
+    firstName: z.string().optional(),
+    lastName: z.string().optional(),
+    phoneNumber: z.string().optional(),
+    address: z.string().optional(),
+    aptUnit: z.string().optional(),
+    city: z.string().optional(),
+    state: z.string().optional(),
+    zipCode: z.string().optional(),
+    heardFrom: z.string().optional(),
+
+    // Distributor fields
+    companyName: z.string().optional(),
+    paymentTerms: z.string().optional(),
+    deliverySchedule: z.record(z.unknown()).optional(),
+    contacts: z.array(z.record(z.unknown())).optional(),
+    documents: z.array(z.string()).optional(),
+    notes: z.string().optional(),
+
+    // Source fields
+    logoUrl: z.string().optional(),
+    description: z.string().optional(),
+    distributorId: z.string().uuid().optional(),
+  }),
+});
+
 export const updateUserSchema = z.object({
   body: z.object({
     name: z.string().min(2).optional(),
@@ -89,5 +124,6 @@ export const updatePushTokenSchema = z.object({
 
 export type GetUsersQueryInput = z.infer<typeof getUsersQuerySchema>['query'];
 export type CreateUserInput = z.infer<typeof createUserSchema>['body'];
+export type AdminAddUserInput = z.infer<typeof adminAddUserSchema>['body'];
 export type UpdateUserInput = z.infer<typeof updateUserSchema>['body'];
 export type UpdatePushTokenInput = z.infer<typeof updatePushTokenSchema>['body'];
