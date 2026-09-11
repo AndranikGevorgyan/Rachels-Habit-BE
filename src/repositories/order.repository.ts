@@ -44,7 +44,7 @@ export class OrderRepository implements IOrderRepository {
           stripePaymentIntentId: orderData.stripePaymentIntentId,
           totalPrice,
           deliveryFee,
-          status: 'pending',
+          status: 'requested',
           paymentStatus: 'unpaid',
         })
         .returning();
@@ -87,6 +87,13 @@ export class OrderRepository implements IOrderRepository {
       .where(eq(orders.id, orderId));
   }
 
+  async updateQuickbooksInvoiceId(orderId: string, invoiceId: string): Promise<void> {
+    await db
+      .update(orders)
+      .set({ quickbooksInvoiceId: invoiceId, updatedAt: new Date() })
+      .where(eq(orders.id, orderId));
+  }
+
   async findAll(filter: {
     userId?: string;
     type?: 'standard' | 'distributor';
@@ -107,7 +114,15 @@ export class OrderRepository implements IOrderRepository {
       conditions.push(
         eq(
           orders.status,
-          filter.status as 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled',
+          filter.status as
+            | 'requested'
+            | 'packing'
+            | 'on_route'
+            | 'delivered'
+            | 'cooler_pickup'
+            | 'return'
+            | 'cancelled'
+            | 'archived',
         ),
       );
     }
@@ -205,7 +220,15 @@ export class OrderRepository implements IOrderRepository {
   async update(
     orderId: string,
     updateData: {
-      status?: 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled';
+      status?:
+        | 'requested'
+        | 'packing'
+        | 'on_route'
+        | 'delivered'
+        | 'cooler_pickup'
+        | 'return'
+        | 'cancelled'
+        | 'archived';
     },
     updatedById?: string,
     updatedByRoleId?: string,
@@ -264,7 +287,15 @@ export class OrderRepository implements IOrderRepository {
     orderId: string,
     updateData: {
       communicationChannel?: 'quickbooks';
-      status?: 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled';
+      status?:
+        | 'requested'
+        | 'packing'
+        | 'on_route'
+        | 'delivered'
+        | 'cooler_pickup'
+        | 'return'
+        | 'cancelled'
+        | 'archived';
       items?: { productId: string; quantity: number }[];
       orderUserLinks?: { userId: string; roleId: string }[];
     },
@@ -362,5 +393,23 @@ export class OrderRepository implements IOrderRepository {
     });
 
     return this.findById(orderId);
+  }
+
+  async archiveOldOrders(daysOld: number): Promise<number> {
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() - daysOld);
+
+    const result = await db
+      .update(orders)
+      .set({ status: 'archived', updatedAt: new Date() })
+      .where(
+        and(
+          inArray(orders.status, ['delivered', 'cooler_pickup', 'return', 'cancelled']),
+          sql`${orders.updatedAt} < ${cutoffDate.toISOString()}`,
+        ),
+      )
+      .returning({ id: orders.id });
+
+    return result.length;
   }
 }

@@ -235,7 +235,15 @@ export class OrderService {
 
   async updateStatus(
     orderId: string,
-    status: 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled',
+    status:
+      | 'requested'
+      | 'packing'
+      | 'on_route'
+      | 'delivered'
+      | 'cooler_pickup'
+      | 'return'
+      | 'cancelled'
+      | 'archived',
     user: { id: string; role: string; permissions?: string[] },
   ): Promise<OrderWithDetails | null> {
     const order = await this.orderRepository.findById(orderId);
@@ -258,10 +266,10 @@ export class OrderService {
         }
 
         if (user.permissions?.includes('update:order_status')) {
-          const allowedDriverStatuses = ['dispatched', 'delivered'];
+          const allowedDriverStatuses = ['on_route', 'delivered'];
           if (!allowedDriverStatuses.includes(status)) {
             throw new BadRequestError(
-              'Users with update:order_status can only update status to dispatched or delivered',
+              'Users with update:order_status can only update status to on_route or delivered',
             );
           }
         } else {
@@ -270,8 +278,8 @@ export class OrderService {
             throw new ForbiddenError('Basic users can only transition orders to cancelled status');
           }
 
-          if (order.status !== 'pending') {
-            throw new BadRequestError('Only pending orders can be cancelled');
+          if (order.status !== 'requested') {
+            throw new BadRequestError('Only requested orders can be cancelled');
           }
         }
       }
@@ -300,7 +308,15 @@ export class OrderService {
     updateData: {
       distributorId?: string;
       communicationChannel?: 'quickbooks';
-      status?: 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled';
+      status?:
+        | 'requested'
+        | 'packing'
+        | 'on_route'
+        | 'delivered'
+        | 'cooler_pickup'
+        | 'return'
+        | 'cancelled'
+        | 'archived';
       items?: { productId: string; quantity: number }[];
     },
     user: { id: string; role: string; permissions?: string[] },
@@ -321,8 +337,8 @@ export class OrderService {
         if (!isLinked) {
           throw new ForbiddenError('You do not have permission to edit this order');
         }
-        if (order.status !== 'pending') {
-          throw new BadRequestError('Only pending standard orders can be edited by customers');
+        if (order.status !== 'requested') {
+          throw new BadRequestError('Only requested standard orders can be edited by customers');
         }
       }
     }
@@ -364,5 +380,9 @@ export class OrderService {
     }
 
     return updated;
+  }
+
+  async archiveOldOrders(daysOld: number = 7): Promise<number> {
+    return this.orderRepository.archiveOldOrders(daysOld);
   }
 }

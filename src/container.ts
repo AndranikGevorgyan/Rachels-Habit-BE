@@ -43,7 +43,7 @@ export const scheduledNotificationRepository = new ScheduledNotificationReposito
 export const emailService = new EmailService();
 // We'll pass the repository instances to the services that need them
 export const quickbooksService = new QuickbooksService(settingRepository);
-export const notificationService = new NotificationService(quickbooksService);
+export const notificationService = new NotificationService(quickbooksService, orderRepository);
 export const authService = new AuthService(authRepository, roleRepository, emailService);
 export const categoryService = new CategoryService(categoryRepository);
 export const dashboardService = new DashboardService(dashboardRepository);

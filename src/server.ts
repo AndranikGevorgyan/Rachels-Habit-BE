@@ -6,6 +6,7 @@ import { pool } from './db/connection';
 import { connectRedis, redisClient } from './db/redis';
 
 import { startNotificationScheduler } from './scheduler/notification.scheduler';
+import { startOrderScheduler } from './scheduler/order.scheduler';
 
 let server: Server;
 
@@ -21,6 +22,7 @@ const startServer = async (): Promise<void> => {
   server = app.listen(env.PORT, () => {
     logger.info(`🚀 Server successfully started in ${env.NODE_ENV} mode on port ${env.PORT}`);
     startNotificationScheduler();
+    startOrderScheduler();
   });
 };
 

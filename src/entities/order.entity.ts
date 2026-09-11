@@ -22,9 +22,19 @@ export const orders = pgTable('orders', {
     .notNull(),
   communicationChannel: varchar('communication_channel', { length: 50 }).$type<'quickbooks'>(),
   status: varchar('status', { length: 50 })
-    .$type<'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled'>()
-    .default('pending')
+    .$type<
+      | 'requested'
+      | 'packing'
+      | 'on_route'
+      | 'delivered'
+      | 'cooler_pickup'
+      | 'return'
+      | 'cancelled'
+      | 'archived'
+    >()
+    .default('requested')
     .notNull(),
+  quickbooksInvoiceId: varchar('quickbooks_invoice_id', { length: 255 }),
   totalPrice: integer('total_price').notNull(), // totalPrice in cents
   deliveryFee: integer('delivery_fee').default(0).notNull(), // deliveryFee in cents
   deliveryDate: timestamp('delivery_date').notNull(),

@@ -3,9 +3,13 @@ import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { OrderService } from '../services/order.service';
 import { ForbiddenError } from '../shared/errors/app-error';
 import { GetOrdersQueryInput } from '../dtos/order.dto';
+import { QuickbooksService } from '../services/quickbooks.service';
 
 export class OrderController {
-  constructor(private readonly orderService: OrderService) {}
+  constructor(
+    private readonly orderService: OrderService,
+    private readonly quickbooksService: QuickbooksService,
+  ) {}
 
   createOrder = async (req: Request, res: Response): Promise<void> => {
     const user = (req as AuthenticatedRequest).user!;
@@ -119,5 +123,26 @@ export class OrderController {
         order: result,
       },
     });
+  };
+
+  downloadInvoicePdf = async (req: Request, res: Response): Promise<void> => {
+    const user = (req as AuthenticatedRequest).user!;
+    const orderId = req.params.id;
+
+    const order = await this.orderService.getOrderById(orderId, user);
+
+    if (!order.quickbooksInvoiceId) {
+      res.status(404).json({
+        status: 'error',
+        message: 'QuickBooks Invoice not generated for this order',
+      });
+      return;
+    }
+
+    const pdfBuffer = await this.quickbooksService.downloadInvoicePdf(order.quickbooksInvoiceId);
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename=Invoice_${order.id}.pdf`);
+    res.send(pdfBuffer);
   };
 }

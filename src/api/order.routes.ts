@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { orderService } from '../container';
+import { orderService, quickbooksService } from '../container';
 import { OrderController } from '../controllers/order.controller';
 import { validate } from '../middlewares/validation.middleware';
 import { authenticate } from '../middlewares/auth.middleware';
@@ -14,7 +14,7 @@ import { catchAsync } from '../middlewares/async.middleware';
 
 const router = Router();
 
-const orderController = new OrderController(orderService);
+const orderController = new OrderController(orderService, quickbooksService);
 
 // Protect all order endpoints
 router.use(authenticate);
@@ -30,5 +30,6 @@ router.patch(
   catchAsync(orderController.updateOrderStatus),
 );
 router.patch('/:id', validate(editOrderSchema), catchAsync(orderController.editOrder));
+router.get('/:id/invoice-pdf', catchAsync(orderController.downloadInvoicePdf));
 
 export default router;

@@ -127,7 +127,7 @@ export class QuickbooksService {
     }
   }
 
-  async createInvoice(order: OrderWithDetails): Promise<void> {
+  async createInvoice(order: OrderWithDetails): Promise<string | null> {
     try {
       const { accessToken, realmId } = await this.getValidToken();
 
@@ -182,10 +182,35 @@ export class QuickbooksService {
       }
 
       logger.info(`QuickBooks Invoice created and sent for Order ${order.id}`);
+      return invoiceId as string;
     } catch (error: unknown) {
       logger.error(
         `Failed to create QuickBooks Invoice: ${JSON.stringify((error as any)?.response?.data || (error as Error).message)}`,
       );
+      return null;
+    }
+  }
+
+  async downloadInvoicePdf(invoiceId: string): Promise<Buffer> {
+    const { accessToken, realmId } = await this.getValidToken();
+
+    const url = `${this.apiBaseUrl}/v3/company/${realmId}/invoice/${invoiceId}/pdf`;
+
+    try {
+      const response = await axios.get(url, {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          Accept: 'application/pdf',
+        },
+        responseType: 'arraybuffer',
+      });
+
+      return Buffer.from(response.data);
+    } catch (error: unknown) {
+      logger.error(
+        `Failed to download QuickBooks Invoice PDF: ${JSON.stringify((error as any)?.response?.data || (error as Error).message)}`,
+      );
+      throw new Error('Could not download invoice PDF from QuickBooks');
     }
   }
 }

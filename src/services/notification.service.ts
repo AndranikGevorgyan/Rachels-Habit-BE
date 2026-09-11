@@ -1,9 +1,13 @@
 import { logger } from '../shared/logger';
 import { OrderWithDetails } from '../entities';
 import { QuickbooksService } from './quickbooks.service';
+import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 
 export class NotificationService {
-  constructor(private readonly quickbooksService: QuickbooksService) {}
+  constructor(
+    private readonly quickbooksService: QuickbooksService,
+    private readonly orderRepository: IOrderRepository,
+  ) {}
 
   sendOrderToDistributor(order: OrderWithDetails): string | null {
     const distributor = order.users.find((u) => u.role === 'distributor');
@@ -39,11 +43,22 @@ Total Price: ${totalStr}
     logger.info(message);
 
     if (order.communicationChannel === 'quickbooks') {
-      this.quickbooksService.createInvoice(order).catch((err) => {
-        if (err instanceof Error) {
-          logger.error(`Failed async quickbooks creation: ${err.message}`);
-        }
-      });
+      this.quickbooksService
+        .createInvoice(order)
+        .then((invoiceId) => {
+          if (invoiceId) {
+            this.orderRepository
+              .updateQuickbooksInvoiceId(order.id, invoiceId)
+              .catch((err) => {
+                logger.error(`Failed to update order with invoiceId: ${err.message}`);
+              });
+          }
+        })
+        .catch((err) => {
+          if (err instanceof Error) {
+            logger.error(`Failed async quickbooks creation: ${err.message}`);
+          }
+        });
     }
 
     return message;

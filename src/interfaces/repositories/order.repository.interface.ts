@@ -24,7 +24,15 @@ export interface IOrderRepository {
   update(
     orderId: string,
     updateData: {
-      status?: 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled';
+      status?:
+        | 'requested'
+        | 'packing'
+        | 'on_route'
+        | 'delivered'
+        | 'cooler_pickup'
+        | 'return'
+        | 'cancelled'
+        | 'archived';
     },
     updatedById?: string,
     updatedByRoleId?: string,
@@ -33,7 +41,15 @@ export interface IOrderRepository {
     orderId: string,
     updateData: {
       communicationChannel?: 'quickbooks';
-      status?: 'pending' | 'processing' | 'dispatched' | 'delivered' | 'cancelled';
+      status?:
+        | 'requested'
+        | 'packing'
+        | 'on_route'
+        | 'delivered'
+        | 'cooler_pickup'
+        | 'return'
+        | 'cancelled'
+        | 'archived';
       items?: { productId: string; quantity: number }[];
       orderUserLinks?: { userId: string; roleId: string }[];
     },
@@ -42,4 +58,6 @@ export interface IOrderRepository {
   ): Promise<OrderWithDetails | null>;
   updatePaymentStatusByIntentId(intentId: string, status: 'paid' | 'failed'): Promise<void>;
   updateStripeIntentId(orderId: string, intentId: string): Promise<void>;
+  updateQuickbooksInvoiceId(orderId: string, invoiceId: string): Promise<void>;
+  archiveOldOrders(daysOld: number): Promise<number>;
 }
