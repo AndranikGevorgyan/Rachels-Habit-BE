@@ -51,4 +51,35 @@ export class EmailService {
       throw new Error('Failed to send password reset email');
     }
   }
+  async sendSignupVerificationEmail(to: string, code: string): Promise<void> {
+    const mailOptions = {
+      from: `"GetReal Food" <${env.FROM_EMAIL}>`,
+      to,
+      subject: 'Your Signup Verification Code',
+      text: `Welcome to GetReal Food! Your 5-digit verification code is: ${code}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; text-align: center;">
+          <h2>Verify Your Email</h2>
+          <p>Welcome to GetReal Food! Please enter the following 5-digit code to verify your email address and complete your registration:</p>
+          <div style="font-size: 32px; font-weight: bold; letter-spacing: 5px; padding: 20px; margin: 20px 0; background-color: #f4f4f4; border-radius: 8px;">
+            ${code}
+          </div>
+          <p>This verification code is only valid for the next 1 hour.</p>
+          <p>If you did not attempt to sign up for an account, you can safely ignore this email.</p>
+          <p>Thanks,<br>The GetReal Food Team</p>
+        </div>
+      `,
+    };
+
+    try {
+      const info = await this.transporter.sendMail(mailOptions);
+      logger.info(`Signup verification email sent to ${to}. MessageId: ${info.messageId}`);
+      if (env.SMTP_HOST === 'smtp.ethereal.email') {
+        logger.info(`Preview URL: ${nodemailer.getTestMessageUrl(info)}`);
+      }
+    } catch (error) {
+      logger.error('Error sending signup verification email:', error);
+      throw new Error('Failed to send signup verification email');
+    }
+  }
 }

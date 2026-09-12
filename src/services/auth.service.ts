@@ -8,6 +8,8 @@ import {
   SocialLoginInput,
   ForgotPasswordInput,
   ResetPasswordInput,
+  SendSignupVerificationInput,
+  VerifyAuthCodeInput,
 } from '../dtos/auth.dto';
 import {
   ConflictError,
@@ -52,6 +54,11 @@ export class AuthService {
   }
 
   async register(input: RegisterInput): Promise<AuthResponse> {
+    const isVerified = await redisClient.get(`auth_verified:signup:${input.email}`);
+    if (!isVerified) {
+      throw new BadRequestError('Email address must be verified before registration');
+    }
+
     const existingUser = await this.userRepository.findByEmail(input.email);
     if (existingUser) {
       throw new ConflictError('A user with this email address already exists');
@@ -81,6 +88,10 @@ export class AuthService {
     });
 
     const token = this.generateToken(createdUser);
+
+    // Clean up verification flag
+    await redisClient.del(`auth_verified:signup:${input.email}`);
+
     return {
       user: this.sanitizeUser(createdUser),
       token,
@@ -182,7 +193,7 @@ export class AuthService {
     const resetCode = Math.floor(10000 + crypto.randomInt(90000)).toString();
 
     // Store token in Redis with 1 hour expiration
-    await redisClient.set(`pwd_reset:${resetCode}`, user.id, {
+    await redisClient.set(`pwd_reset:${resetCode}`, user.email, {
       EX: 3600,
     });
 
@@ -190,13 +201,13 @@ export class AuthService {
   }
 
   async resetPassword(input: ResetPasswordInput): Promise<void> {
-    const userId = await redisClient.get(`pwd_reset:${input.code}`);
+    const isVerified = await redisClient.get(`auth_verified:reset_password:${input.email}`);
 
-    if (!userId) {
-      throw new BadRequestError('Invalid or expired verification code');
+    if (!isVerified) {
+      throw new BadRequestError('Email address must be verified before resetting password');
     }
 
-    const user = await this.userRepository.findById(userId);
+    const user = await this.userRepository.findByEmail(input.email);
     if (!user) {
       throw new NotFoundError('User not found');
     }
@@ -204,10 +215,44 @@ export class AuthService {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(input.newPassword, salt);
 
-    await this.userRepository.updatePassword(userId, hashedPassword);
+    await this.userRepository.updatePassword(user.id, hashedPassword);
 
-    // Delete token after successful use
-    await redisClient.del(`pwd_reset:${input.code}`);
+    // Delete verification flag after successful use
+    await redisClient.del(`auth_verified:reset_password:${input.email}`);
+  }
+
+  async sendSignupVerification(input: SendSignupVerificationInput): Promise<void> {
+    const existingUser = await this.userRepository.findByEmail(input.email);
+    if (existingUser) {
+      throw new ConflictError('A user with this email address already exists');
+    }
+
+    // Generate a secure 5-digit code
+    const verificationCode = Math.floor(10000 + crypto.randomInt(90000)).toString();
+
+    // Store in Redis (1 hour expiry)
+    await redisClient.set(`signup_verification:${verificationCode}`, input.email, {
+      EX: 3600,
+    });
+
+    await this.emailService.sendSignupVerificationEmail(input.email, verificationCode);
+  }
+
+  async verifyAuthCode(input: VerifyAuthCodeInput): Promise<void> {
+    const prefix = input.type === 'signup' ? 'signup_verification' : 'pwd_reset';
+    const storedEmail = await redisClient.get(`${prefix}:${input.code}`);
+
+    if (!storedEmail || storedEmail !== input.email) {
+      throw new BadRequestError('Invalid or expired verification code');
+    }
+
+    // Code is valid. Mark the email as verified for 1 hour.
+    await redisClient.set(`auth_verified:${input.type}:${input.email}`, 'true', {
+      EX: 3600,
+    });
+
+    // Delete the code so it cannot be reused
+    await redisClient.del(`${prefix}:${input.code}`);
   }
 
   async logout(token: string): Promise<void> {

@@ -70,4 +70,22 @@ export class AuthController {
       message: 'Password has been successfully reset. You can now log in.',
     });
   };
+
+  sendSignupVerification = async (req: Request, res: Response): Promise<void> => {
+    await this.authService.sendSignupVerification(req.body);
+
+    res.status(200).json({
+      status: 'success',
+      message: 'If the email is valid and not already in use, a verification code has been sent.',
+    });
+  };
+
+  verifyAuthCode = async (req: Request, res: Response): Promise<void> => {
+    await this.authService.verifyAuthCode(req.body);
+
+    res.status(200).json({
+      status: 'success',
+      message: 'Code successfully verified. You can now proceed.',
+    });
+  };
 }

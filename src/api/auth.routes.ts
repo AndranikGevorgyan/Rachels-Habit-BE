@@ -8,6 +8,8 @@ import {
   socialLoginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  sendSignupVerificationSchema,
+  verifyAuthCodeSchema,
 } from '../dtos/auth.dto';
 import { catchAsync } from '../middlewares/async.middleware';
 import { authenticate } from '../middlewares/auth.middleware';
@@ -17,6 +19,16 @@ const router = Router();
 // Wire dependencies
 const authController = new AuthController(authService);
 
+router.post(
+  '/send-signup-verification',
+  validate(sendSignupVerificationSchema),
+  catchAsync(authController.sendSignupVerification),
+);
+router.post(
+  '/verify-auth-code',
+  validate(verifyAuthCodeSchema),
+  catchAsync(authController.verifyAuthCode),
+);
 router.post('/register', validate(registerSchema), catchAsync(authController.register));
 router.post('/login', validate(loginSchema), catchAsync(authController.login));
 router.post('/social-login', validate(socialLoginSchema), catchAsync(authController.socialLogin));

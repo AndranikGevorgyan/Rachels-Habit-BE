@@ -43,8 +43,22 @@ export const forgotPasswordSchema = z.object({
 
 export const resetPasswordSchema = z.object({
   body: z.object({
-    code: z.string().length(5, 'Verification code must be exactly 5 digits'),
+    email: z.string().email('Please provide a valid email address'),
     newPassword: z.string().min(8, 'Password must be at least 8 characters long'),
+  }),
+});
+
+export const sendSignupVerificationSchema = z.object({
+  body: z.object({
+    email: z.string().email('Please provide a valid email address'),
+  }),
+});
+
+export const verifyAuthCodeSchema = z.object({
+  body: z.object({
+    email: z.string().email('Please provide a valid email address'),
+    code: z.string().length(5, 'Verification code must be exactly 5 digits'),
+    type: z.enum(['signup', 'reset_password']),
   }),
 });
 
@@ -53,3 +67,5 @@ export type LoginInput = z.infer<typeof loginSchema>['body'];
 export type SocialLoginInput = z.infer<typeof socialLoginSchema>['body'];
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>['body'];
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>['body'];
+export type SendSignupVerificationInput = z.infer<typeof sendSignupVerificationSchema>['body'];
+export type VerifyAuthCodeInput = z.infer<typeof verifyAuthCodeSchema>['body'];
