@@ -25,6 +25,7 @@ export function mapRelationalOrderToDetails(
     stripePaymentIntentId: order.stripePaymentIntentId,
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
+    quickbooksInvoiceId: order.quickbooksInvoiceId,
     items: (order.items || []).map((item) => ({
       productId: item.productId,
       name: item.product?.name || '',
