@@ -119,7 +119,7 @@
                 "url": "{{baseUrl}}/auth/register",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"newuser@example.com\",\n  \"password\": \"Password123!\",\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"phoneNumber\": \"+15551234567\",\n  \"address\": \"123 Main St\",\n  \"city\": \"Anytown\",\n  \"state\": \"CA\",\n  \"zipCode\": \"90210\",\n  \"role\": \"customer\"\n}",
+                  "raw": "{\n  \"email\": \"newuser@example.com\",\n  \"password\": \"Password123!\",\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"phoneNumber\": \"+15551234567\",\n  \"address\": \"123 Main St\",\n  \"city\": \"Anytown\",\n  \"state\": \"CA\",\n  \"zipCode\": \"90210\",\n  \"role\": \"customer\",\n  \"heardFrom\": \"Social Media\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1677,7 +1677,7 @@
                 "url": "{{baseUrl}}/users",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"newuser@example.com\",\n  \"password\": \"password123\",\n  \"name\": \"New Admin\",\n  \"role\": \"admin\",\n  \"status\": \"vip\"\n}"
+                  "raw": "{\n  \"email\": \"newuser@example.com\",\n  \"password\": \"password123\",\n  \"name\": \"New Admin\",\n  \"role\": \"admin\",\n  \"status\": \"vip\",\n  \"heardFrom\": \"Word of Mouth\"\n}"
                 }
               },
               "event": [
@@ -1736,7 +1736,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"isBlocked\": true,\n  \"status\": \"regular\",\n  \"role\": \"warehouse\"\n}"
+                  "raw": "{\n  \"isBlocked\": true,\n  \"status\": \"regular\",\n  \"role\": \"warehouse\",\n  \"heardFrom\": \"Advertisement\"\n}"
                 }
               },
               "event": [
