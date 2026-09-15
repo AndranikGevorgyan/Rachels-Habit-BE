@@ -795,7 +795,7 @@
                 "url": "{{baseUrl}}/products",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"New Steak\",\n  \"categoryNames\": [\n    \"Protein\",\n    \"Meat\"\n  ],\n  \"type\": \"meat\",\n  \"price\": 3599,\n  \"description\": \"Awesome steak\",\n  \"imageUrl\": \"https://storage.googleapis.com/bucket/image.jpg\"\n}"
+                  "raw": "{\n  \"itemId\": \"00000000-0000-0000-0000-000000000000\",\n  \"merchandisingName\": \"Premium Cut Steak\",\n  \"sellingPrice\": 2599,\n  \"description\": \"Awesome steak\"\n}"
                 }
               },
               "event": [
@@ -2261,6 +2261,974 @@
                   }
                 }
               ]
+            }
+          ]
+        },
+        {
+          "name": "Items",
+          "item": [
+            {
+              "name": "Get All Items",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/items",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "items"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Get Items By ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/items/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "items",
+                    ":id"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Create Items",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/items",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "items"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Premium Steak (Wholesale)\",\n  \"categoryId\": \"00000000-0000-0000-0000-000000000000\",\n  \"distributorId\": \"00000000-0000-0000-0000-000000000000\",\n  \"buyingPrice\": 1500,\n  \"contents\": 1\n}"
+                }
+              }
+            },
+            {
+              "name": "Update Items",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/items/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "items",
+                    ":id"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Premium Steak (Wholesale)\",\n  \"categoryId\": \"00000000-0000-0000-0000-000000000000\",\n  \"distributorId\": \"00000000-0000-0000-0000-000000000000\",\n  \"buyingPrice\": 1500,\n  \"contents\": 1\n}"
+                }
+              }
+            },
+            {
+              "name": "Delete Items",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/items/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "items",
+                    ":id"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Distributors",
+          "item": [
+            {
+              "name": "Get All Distributors",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/distributors",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "distributors"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Get Distributors By ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/distributors/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "distributors",
+                    ":id"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Create Distributors",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/distributors",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "distributors"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Sysco\",\n  \"distributorCode\": \"DIS-10001\",\n  \"contacts\": [\n    {\n      \"firstName\": \"John\",\n      \"email\": \"john@sysco.com\"\n    }\n  ]\n}"
+                }
+              }
+            },
+            {
+              "name": "Update Distributors",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/distributors/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "distributors",
+                    ":id"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Sysco\",\n  \"distributorCode\": \"DIS-10001\",\n  \"contacts\": [\n    {\n      \"firstName\": \"John\",\n      \"email\": \"john@sysco.com\"\n    }\n  ]\n}"
+                }
+              }
+            },
+            {
+              "name": "Delete Distributors",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/distributors/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "distributors",
+                    ":id"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sources",
+          "item": [
+            {
+              "name": "Get All Sources",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/sources",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "sources"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Get Sources By ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/sources/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "sources",
+                    ":id"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Create Sources",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/sources",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "sources"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Local Farms Co\",\n  \"sourceCode\": \"SRC-10001\",\n  \"distributorId\": \"00000000-0000-0000-0000-000000000000\"\n}"
+                }
+              }
+            },
+            {
+              "name": "Update Sources",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/sources/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "sources",
+                    ":id"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Local Farms Co\",\n  \"sourceCode\": \"SRC-10001\",\n  \"distributorId\": \"00000000-0000-0000-0000-000000000000\"\n}"
+                }
+              }
+            },
+            {
+              "name": "Delete Sources",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/sources/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "sources",
+                    ":id"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inventory",
+          "item": [
+            {
+              "name": "Get All Inventory",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/inventory",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "inventory"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Get Inventory By ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/inventory/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "inventory",
+                    ":id"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Create Inventory",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/inventory",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "inventory"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"itemId\": \"00000000-0000-0000-0000-000000000000\",\n  \"quantity\": 50,\n  \"location\": \"A1-Bin1\"\n}"
+                }
+              }
+            },
+            {
+              "name": "Update Inventory",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/inventory/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "inventory",
+                    ":id"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"itemId\": \"00000000-0000-0000-0000-000000000000\",\n  \"quantity\": 50,\n  \"location\": \"A1-Bin1\"\n}"
+                }
+              }
+            },
+            {
+              "name": "Delete Inventory",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/inventory/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "inventory",
+                    ":id"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Receiving",
+          "item": [
+            {
+              "name": "Get All Receiving",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/receiving",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "receiving"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Get Receiving By ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/receiving/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "receiving",
+                    ":id"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Create Receiving",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/receiving",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "receiving"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"poNumber\": \"PO-12345\",\n  \"items\": [\n    {\n      \"itemId\": \"00000000-0000-0000-0000-000000000000\",\n      \"quantityReceived\": 10,\n      \"unitCost\": 1500\n    }\n  ]\n}"
+                }
+              }
+            },
+            {
+              "name": "Update Receiving",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/receiving/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "receiving",
+                    ":id"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"poNumber\": \"PO-12345\",\n  \"items\": [\n    {\n      \"itemId\": \"00000000-0000-0000-0000-000000000000\",\n      \"quantityReceived\": 10,\n      \"unitCost\": 1500\n    }\n  ]\n}"
+                }
+              }
+            },
+            {
+              "name": "Delete Receiving",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/receiving/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "receiving",
+                    ":id"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Coolers",
+          "item": [
+            {
+              "name": "Get All Coolers",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/coolers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "coolers"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Get Coolers By ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/coolers/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "coolers",
+                    ":id"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Create Coolers",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/coolers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "coolers"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Cooler A\",\n  \"status\": \"available\"\n}"
+                }
+              }
+            },
+            {
+              "name": "Update Coolers",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/coolers/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "coolers",
+                    ":id"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Cooler A\",\n  \"status\": \"available\"\n}"
+                }
+              }
+            },
+            {
+              "name": "Delete Coolers",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/coolers/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "coolers",
+                    ":id"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Notification Rules",
+          "item": [
+            {
+              "name": "Get All Notification Rules",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/notification-rules",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "notification-rules"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Get Notification Rules By ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/notification-rules/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "notification-rules",
+                    ":id"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Create Notification Rules",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/notification-rules",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "notification-rules"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Order Received SMS\",\n  \"channel\": \"sms\",\n  \"actionEndpoint\": \"/api/v1/orders\",\n  \"triggerMethod\": \"POST\",\n  \"title\": \"Order Received\",\n  \"subtext\": \"Your order {{id}} has been received\",\n  \"scheduleDelay\": 0,\n  \"scheduleUnit\": \"minutes\"\n}"
+                }
+              }
+            },
+            {
+              "name": "Update Notification Rules",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/notification-rules/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "notification-rules",
+                    ":id"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Order Received SMS\",\n  \"channel\": \"sms\",\n  \"actionEndpoint\": \"/api/v1/orders\",\n  \"triggerMethod\": \"POST\",\n  \"title\": \"Order Received\",\n  \"subtext\": \"Your order {{id}} has been received\",\n  \"scheduleDelay\": 0,\n  \"scheduleUnit\": \"minutes\"\n}"
+                }
+              }
+            },
+            {
+              "name": "Delete Notification Rules",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/notification-rules/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "notification-rules",
+                    ":id"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Scheduled Notifications",
+          "item": [
+            {
+              "name": "Get All Scheduled Notifications",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/scheduled-notifications",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "scheduled-notifications"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Get Scheduled Notifications By ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/scheduled-notifications/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "scheduled-notifications",
+                    ":id"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Create Scheduled Notifications",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/scheduled-notifications",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "scheduled-notifications"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Reminder\",\n  \"body\": \"Don't forget!\",\n  \"scheduledFor\": \"2026-10-01T10:00:00Z\",\n  \"data\": {}\n}"
+                }
+              }
+            },
+            {
+              "name": "Update Scheduled Notifications",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/scheduled-notifications/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "scheduled-notifications",
+                    ":id"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Reminder\",\n  \"body\": \"Don't forget!\",\n  \"scheduledFor\": \"2026-10-01T10:00:00Z\",\n  \"data\": {}\n}"
+                }
+              }
+            },
+            {
+              "name": "Delete Scheduled Notifications",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/scheduled-notifications/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "scheduled-notifications",
+                    ":id"
+                  ]
+                }
+              }
             }
           ]
         }
