@@ -2752,7 +2752,7 @@
           "name": "Receiving",
           "item": [
             {
-              "name": "Get All Receiving",
+              "name": "Get Deliveries",
               "request": {
                 "method": "GET",
                 "header": [
@@ -2762,40 +2762,19 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/receiving",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "receiving"
-                  ]
-                }
-              }
-            },
-            {
-              "name": "Get Receiving By ID",
-              "request": {
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/receiving/:id",
+                  "raw": "{{baseUrl}}/receiving/deliveries",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "receiving",
-                    ":id"
+                    "deliveries"
                   ]
                 }
               }
             },
             {
-              "name": "Create Receiving",
+              "name": "Validate Delivery",
               "request": {
                 "method": "POST",
                 "header": [
@@ -2805,65 +2784,25 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/receiving",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "receiving"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"poNumber\": \"PO-12345\",\n  \"items\": [\n    {\n      \"itemId\": \"00000000-0000-0000-0000-000000000000\",\n      \"quantityReceived\": 10,\n      \"unitCost\": 1500\n    }\n  ]\n}"
-                }
-              }
-            },
-            {
-              "name": "Update Receiving",
-              "request": {
-                "method": "PATCH",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/receiving/:id",
+                  "raw": "{{baseUrl}}/receiving/:orderId/validate",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "receiving",
-                    ":id"
+                    ":orderId",
+                    "validate"
+                  ],
+                  "variable": [
+                    {
+                      "key": "orderId",
+                      "value": "uuid-here"
+                    }
                   ]
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"poNumber\": \"PO-12345\",\n  \"items\": [\n    {\n      \"itemId\": \"00000000-0000-0000-0000-000000000000\",\n      \"quantityReceived\": 10,\n      \"unitCost\": 1500\n    }\n  ]\n}"
-                }
-              }
-            },
-            {
-              "name": "Delete Receiving",
-              "request": {
-                "method": "DELETE",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/receiving/:id",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "receiving",
-                    ":id"
-                  ]
+                  "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"uuid-here\",\n      \"status\": \"accepted\"\n    },\n    {\n      \"productId\": \"uuid-here\",\n      \"status\": \"rejected\",\n      \"reason\": \"Damaged\",\n      \"evidenceUrl\": \"http://example.com/photo.jpg\"\n    }\n  ]\n}"
                 }
               }
             }
