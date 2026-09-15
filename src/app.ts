@@ -27,6 +27,7 @@ import { NotFoundError } from './shared/errors/app-error';
 import { env } from './config/env';
 
 import { redisClient } from './db/redis';
+import { pool } from './db/connection';
 import { RedisStore } from 'rate-limit-redis';
 
 export const createApp = () => {
@@ -34,7 +35,16 @@ export const createApp = () => {
 
   // Standard Middlewares
   app.use(helmet());
-  app.use(morgan('dev'));
+  if (env.NODE_ENV === 'development') {
+    app.use(morgan('dev'));
+  } else {
+    // In production, pipe morgan through Winston's http log level
+    app.use(
+      morgan('combined', {
+        stream: { write: (msg) => (require('./shared/logger').logger.http(msg.trim())) },
+      })
+    );
+  }
 
   const limiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
@@ -54,23 +64,17 @@ export const createApp = () => {
   app.use(express.urlencoded({ extended: true }));
 
   // Intercept requests for dynamic notification scheduling
-  app.use(notificationTriggerMiddleware);
+  // Filter out health checks, stripe webhooks, etc.
+  app.use('/api', notificationTriggerMiddleware);
 
   // Health check endpoint (no auth required)
   app.get('/health', async (_req, res) => {
     try {
-      // Quick DB check
-      const { pool } = await import('./db/connection');
       await pool.query('SELECT 1');
-      // Quick Redis check
-      const { redisClient: redis } = await import('./db/redis');
-      await redis.ping();
-      res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+      await redisClient.ping();
+      res.status(200).json({ status: 'ok', timestamp: new Date() });
     } catch (error) {
-      res.status(503).json({
-        status: 'unhealthy',
-        message: error instanceof Error ? error.message : 'Service unavailable',
-      });
+      res.status(503).json({ status: 'error', message: 'Database connection failed' });
     }
   });
 

@@ -1,4 +1,5 @@
 import { OrderWithDetails } from '../../entities';
+import { OrderStatus } from '../../shared/constants';
 
 export interface IOrderRepository {
   create(
@@ -26,15 +27,7 @@ export interface IOrderRepository {
   update(
     orderId: string,
     updateData: {
-      status?:
-        | 'requested'
-        | 'packing'
-        | 'on_route'
-        | 'delivered'
-        | 'cooler_pickup'
-        | 'return'
-        | 'cancelled'
-        | 'archived';
+      status?: OrderStatus;
       packerId?: string;
       coolerId?: string;
       packingStartedAt?: Date;
@@ -48,15 +41,7 @@ export interface IOrderRepository {
     orderId: string,
     updateData: {
       communicationChannel?: 'quickbooks';
-      status?:
-        | 'requested'
-        | 'packing'
-        | 'on_route'
-        | 'delivered'
-        | 'cooler_pickup'
-        | 'return'
-        | 'cancelled'
-        | 'archived';
+      status?: OrderStatus;
       items?: { productId: string; quantity: number }[];
       orderUserLinks?: { userId: string; roleId: string }[];
     },

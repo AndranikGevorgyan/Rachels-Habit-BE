@@ -15,5 +15,6 @@ export const connectRedis = async (): Promise<void> => {
   } catch (err) {
     const msg = err instanceof Error ? (err as Error).message : String(err);
     logger.error(`Failed to connect to Redis: ${msg}`);
+    throw err;
   }
 };

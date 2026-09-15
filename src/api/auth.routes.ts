@@ -20,6 +20,9 @@ const router = Router();
 // Wire dependencies
 const authController = new AuthController(authService);
 
+import { redisClient } from '../db/redis';
+import { RedisStore } from 'rate-limit-redis';
+
 // Stricter rate limiter for sensitive auth endpoints (brute-force protection)
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
@@ -27,6 +30,9 @@ const authLimiter = rateLimit({
   message: { status: 'error', message: 'Too many attempts. Please try again later.' },
   standardHeaders: true,
   legacyHeaders: false,
+  store: new RedisStore({
+    sendCommand: (...args: string[]) => redisClient.sendCommand(args),
+  }),
 });
 
 router.post(

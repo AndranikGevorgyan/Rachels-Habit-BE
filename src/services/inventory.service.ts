@@ -58,10 +58,13 @@ export class InventoryService {
 
   async storeInventory(input: StoreInventoryInput): Promise<Inventory[]> {
     const itemsToCreate = [];
+    
+    const productIds = input.items.map((i) => i.productId);
+    const products = await this.productRepository.findByIds(productIds);
+    const productMap = new Map(products.map((p) => [p.id, p]));
 
     for (const i of input.items) {
-      // Resolve productId → itemId via the products table
-      const product = await this.productRepository.findById(i.productId);
+      const product = productMap.get(i.productId);
       if (!product) {
         throw new NotFoundError(`Product with ID ${i.productId} not found`);
       }
@@ -90,10 +93,6 @@ export class InventoryService {
       throw new BadRequestError('The sum of split quantities must equal the original quantity');
     }
 
-    // Delete the original inventory record
-    await this.inventoryRepository.delete(id);
-
-    // Create the new split records
     const newRecords = input.splits.map((split) => ({
       ...existing,
       id: undefined, // Let the DB generate a new UUID
@@ -103,6 +102,6 @@ export class InventoryService {
       updatedAt: undefined,
     }));
 
-    return this.inventoryRepository.bulkCreate(newRecords as NewInventory[]);
+    return this.inventoryRepository.replaceInventory(id, newRecords as NewInventory[]);
   }
 }

@@ -7,6 +7,7 @@ import {
   createOrderSchema,
   updateOrderStatusSchema,
   assignOrderSchema,
+  assignPackerSchema,
   assignCoolerSchema,
   getOrdersQuerySchema,
   editOrderSchema,
@@ -33,6 +34,7 @@ router.patch(
 router.patch(
   '/:id/packer',
   requirePermission('manage:orders'),
+  validate(assignPackerSchema),
   catchAsync(orderController.assignPacker),
 );
 router.patch(

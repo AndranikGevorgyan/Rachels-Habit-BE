@@ -24,7 +24,7 @@ export class DistributorService {
   }
 
   async createDistributor(input: CreateDistributorInput): Promise<Distributor> {
-    const distributorCode = `DIS-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    const distributorCode = `DIS-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
     return this.distributorRepository.create({ ...input, distributorCode });
   }
 

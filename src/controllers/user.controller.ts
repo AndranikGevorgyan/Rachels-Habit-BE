@@ -6,6 +6,7 @@ import {
   UpdateUserInput,
   AdminAddUserInput,
 } from '../dtos/user.dto';
+import { NotFoundError } from '../shared/errors/app-error';
 
 export class UserController {
   constructor(private readonly userService: UserService) {}
@@ -55,12 +56,8 @@ export class UserController {
     req: Request<Record<string, never>, Record<string, never>, AdminAddUserInput>,
     res: Response,
   ): Promise<void> => {
-    const user = await this.userService.createUser(req.body);
-
-    res.status(201).json({
-      status: 'success',
-      data: { user },
-    });
+    // AdminAddUserInput satisfies CreateUserInput internally
+    await this.createUser(req as any, res);
   };
 
   updateUser = async (
@@ -76,7 +73,7 @@ export class UserController {
   };
 
   deleteUser = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
-    await this.userService.deleteUser(req.params.id);
+    await this.userService.deactivateUser(req.params.id);
     res.status(204).json({
       status: 'success',
       data: null,
@@ -130,10 +127,7 @@ export class UserController {
   ): Promise<void> => {
     const user = await this.userService.getUserById(req.params.id);
     if (user.role !== req.params.roleName) {
-      res
-        .status(404)
-        .json({ status: 'error', message: `User with role ${req.params.roleName} not found` });
-      return;
+      throw new NotFoundError(`User with role ${req.params.roleName} not found`);
     }
 
     res.status(200).json({
@@ -162,10 +156,7 @@ export class UserController {
     // Optionally verify existing user has the correct role before updating
     const existingUser = await this.userService.getUserById(req.params.id);
     if (existingUser.role !== req.params.roleName) {
-      res
-        .status(404)
-        .json({ status: 'error', message: `User with role ${req.params.roleName} not found` });
-      return;
+      throw new NotFoundError(`User with role ${req.params.roleName} not found`);
     }
 
     const updateData = { ...req.body, role: req.params.roleName };
@@ -183,13 +174,10 @@ export class UserController {
   ): Promise<void> => {
     const existingUser = await this.userService.getUserById(req.params.id);
     if (existingUser.role !== req.params.roleName) {
-      res
-        .status(404)
-        .json({ status: 'error', message: `User with role ${req.params.roleName} not found` });
-      return;
+      throw new NotFoundError(`User with role ${req.params.roleName} not found`);
     }
 
-    await this.userService.deleteUser(req.params.id);
+    await this.userService.deactivateUser(req.params.id);
 
     res.status(204).json({
       status: 'success',

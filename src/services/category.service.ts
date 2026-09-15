@@ -1,5 +1,6 @@
 import { ICategoryRepository } from '../interfaces/repositories/category.repository.interface';
-import { NotFoundError } from '../shared/errors/app-error';
+import { Category } from '../entities';
+import { BadRequestError } from '../shared/errors/app-error';
 
 export class CategoryService {
   constructor(private readonly categoryRepository: ICategoryRepository) {}
@@ -8,20 +9,16 @@ export class CategoryService {
     return this.categoryRepository.findAll();
   }
 
-  async createCategory(data: { name: string }) {
+  async createCategory(data: { name: string }): Promise<Category> {
     return this.categoryRepository.create(data.name);
   }
 
-  async updateCategory(id: string, data: { name?: string }) {
-    if (data.name) {
-      const updated = await this.categoryRepository.update(id, data.name);
-      if (!updated) {
-        throw new NotFoundError(`Category with ID ${id} not found`);
-      }
-      return updated;
+  async updateCategory(id: string, data: { name?: string }): Promise<Category | null> {
+    if (!data || !data.name) {
+      throw new BadRequestError('No update data provided');
     }
-    // If no data to update, just return the existing one if needed, or throw error
-    throw new NotFoundError(`Category with ID ${id} not found`);
+    const updated = await this.categoryRepository.update(id, data.name);
+    return updated;
   }
 
   async deleteCategory(id: string) {

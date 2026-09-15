@@ -20,5 +20,5 @@ export interface IUserRepository {
   getAllPushTokens(): Promise<string[]>;
   create(userData: Partial<User>): Promise<UserWithRole>;
   update(userId: string, updateData: Partial<User>): Promise<UserWithRole>;
-  delete(userId: string): Promise<boolean>;
+  deactivate(userId: string): Promise<boolean>;
 }

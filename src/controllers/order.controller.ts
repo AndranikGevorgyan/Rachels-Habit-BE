@@ -1,4 +1,6 @@
 import { Request, Response } from 'express';
+
+import { NotFoundError } from '../shared/errors/app-error';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { OrderService } from '../services/order.service';
 import { OrderFulfillmentService } from '../services/order_fulfillment.service';
@@ -139,11 +141,7 @@ export class OrderController {
     const order = await this.orderService.getOrderById(orderId, user);
 
     if (!order.quickbooksInvoiceId) {
-      res.status(404).json({
-        status: 'error',
-        message: 'QuickBooks Invoice not generated for this order',
-      });
-      return;
+      throw new NotFoundError('QuickBooks Invoice not generated for this order');
     }
 
     const pdfBuffer = await this.quickbooksService.downloadInvoicePdf(order.quickbooksInvoiceId);

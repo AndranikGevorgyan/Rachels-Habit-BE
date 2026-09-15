@@ -14,6 +14,7 @@ import { IOrderRepository } from '../interfaces/repositories/order.repository.in
 import { adjustStockForStatusChange, returnItemsStock } from '../helpers/stock.helper';
 import { verifyAndProcessOrderItems } from '../helpers/order.helper';
 import { mapRelationalOrderToDetails } from '../mappers/order.mapper';
+import { OrderStatus } from '../shared/constants';
 
 export class OrderRepository implements IOrderRepository {
   async create(
@@ -115,15 +116,7 @@ export class OrderRepository implements IOrderRepository {
       conditions.push(
         eq(
           orders.status,
-          filter.status as
-            | 'requested'
-            | 'packing'
-            | 'on_route'
-            | 'delivered'
-            | 'cooler_pickup'
-            | 'return'
-            | 'cancelled'
-            | 'archived',
+          filter.status as OrderStatus,
         ),
       );
     }
@@ -227,15 +220,7 @@ export class OrderRepository implements IOrderRepository {
   async update(
     orderId: string,
     updateData: {
-      status?:
-        | 'requested'
-        | 'packing'
-        | 'on_route'
-        | 'delivered'
-        | 'cooler_pickup'
-        | 'return'
-        | 'cancelled'
-        | 'archived';
+      status?: OrderStatus;
       packerId?: string;
       coolerId?: string;
       packingStartedAt?: Date;
@@ -299,15 +284,7 @@ export class OrderRepository implements IOrderRepository {
     orderId: string,
     updateData: {
       communicationChannel?: 'quickbooks';
-      status?:
-        | 'requested'
-        | 'packing'
-        | 'on_route'
-        | 'delivered'
-        | 'cooler_pickup'
-        | 'return'
-        | 'cancelled'
-        | 'archived';
+      status?: OrderStatus;
       items?: { productId: string; quantity: number }[];
       orderUserLinks?: { userId: string; roleId: string }[];
     },

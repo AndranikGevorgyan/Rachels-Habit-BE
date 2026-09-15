@@ -84,7 +84,7 @@ export class DashboardRepository implements IDashboardRepository {
     const result = (await db.execute(
       sql`
       SELECT 
-        date_trunc(${truncUnit}, o.created_at) as date,
+        date_trunc(${sql.raw("'" + truncUnit + "'")}, o.created_at) as date,
         COALESCE(SUM(o.total_price), 0)::int as revenue,
         COUNT(o.id)::int as total_orders
       FROM ${orders} o

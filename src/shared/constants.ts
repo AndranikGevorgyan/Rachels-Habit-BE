@@ -1,2 +1,44 @@
 export const SYSTEM_ROLES = ['admin', 'customer', 'distributor', 'warehouse', 'driver'] as const;
 export type SystemRole = (typeof SYSTEM_ROLES)[number];
+
+export const ORDER_STATUSES = [
+  'requested',
+  'packing',
+  'on_route',
+  'delivered',
+  'cooler_pickup',
+  'return',
+  'cancelled',
+  'archived',
+] as const;
+
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export const BUSINESS_RULES = {
+  MIN_STANDARD_ORDER_SUBTOTAL_CENTS: 2500, // $25.00
+  FREE_DELIVERY_THRESHOLD_CENTS: 10000, // $100.00
+  STANDARD_DELIVERY_FEE_CENTS: 1000, // $10.00
+  OTP_TTL_SECONDS: 3600, // 1 hour
+} as const;
+
+export const STANDARD_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  requested: ['packing', 'cancelled'],
+  packing: ['on_route', 'cancelled'],
+  on_route: ['delivered'],
+  delivered: ['cooler_pickup', 'archived'],
+  cooler_pickup: ['return', 'archived'],
+  return: ['archived'],
+  cancelled: ['archived'],
+  archived: [],
+};
+
+export const DISTRIBUTOR_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  requested: ['on_route', 'cancelled'],
+  packing: [],
+  on_route: ['delivered'],
+  delivered: ['archived'],
+  cooler_pickup: [],
+  return: [],
+  cancelled: ['archived'],
+  archived: [],
+};

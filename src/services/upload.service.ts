@@ -2,6 +2,7 @@ import { getStorage } from 'firebase-admin/storage';
 import { v4 as uuidv4 } from 'uuid';
 import { firebaseApp } from '../config/firebase';
 import { InternalServerError } from '../shared/errors/app-error';
+import { logger } from '../shared/logger';
 
 export class UploadService {
   async uploadImage(file: Express.Multer.File): Promise<string> {
@@ -27,6 +28,8 @@ export class UploadService {
     try {
       await fileRef.makePublic();
     } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      logger.warn(`Failed to make uploaded file public: ${msg}`);
       // makePublic may fail depending on GCP IAM / Uniform Bucket-Level Access settings,
       // but we will still return the URL below.
     }

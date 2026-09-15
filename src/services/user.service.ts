@@ -3,6 +3,7 @@ import { User, UserWithRole } from '../entities/user.entity';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import bcrypt from 'bcryptjs';
 import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
+import { sanitizeUser } from '../helpers/user.helper';
 
 export class UserService {
   constructor(
@@ -58,9 +59,7 @@ export class UserService {
     if (roleId) Object.assign(dataToInsert, { roleId });
 
     const newUser = await this.userRepository.create(dataToInsert);
-    const userWithoutPassword = { ...newUser } as Omit<UserWithRole, 'password'>;
-    delete (userWithoutPassword as unknown as { password?: string }).password;
-    return userWithoutPassword;
+    return sanitizeUser(newUser);
   }
 
   async updateUser(
@@ -82,16 +81,14 @@ export class UserService {
     if (roleId) Object.assign(dataToUpdate, { roleId });
 
     const updatedUser = await this.userRepository.update(userId, dataToUpdate);
-    const userWithoutPassword = { ...updatedUser } as Omit<UserWithRole, 'password'>;
-    delete (userWithoutPassword as unknown as { password?: string }).password;
-    return userWithoutPassword;
+    return sanitizeUser(updatedUser);
   }
 
-  async deleteUser(userId: string): Promise<boolean> {
-    const deleted = await this.userRepository.delete(userId);
-    if (!deleted) {
+  async deactivateUser(userId: string): Promise<boolean> {
+    const deactivated = await this.userRepository.deactivate(userId);
+    if (!deactivated) {
       throw new NotFoundError(`User with ID ${userId} not found`);
     }
-    return deleted;
+    return deactivated;
   }
 }

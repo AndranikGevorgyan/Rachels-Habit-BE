@@ -32,7 +32,7 @@ export class ItemService {
   async createItem(input: CreateItemInput): Promise<Item> {
     const itemData: Partial<Item> = { ...input };
     this.calculatePrices(itemData);
-    itemData.itemCode = `IT-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    itemData.itemCode = `IT-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
     return this.itemRepository.create(itemData as NewItem);
   }
 

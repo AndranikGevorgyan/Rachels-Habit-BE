@@ -1,7 +1,7 @@
 import { NotFoundError } from '../shared/errors/app-error';
 import { db } from '../db/connection';
 import { products, Product, NewProduct, items, productCategories, categories } from '../entities';
-import { eq, ilike, asc, and } from 'drizzle-orm';
+import { eq, ilike, asc, and, inArray } from 'drizzle-orm';
 import { IProductRepository } from '../interfaces/repositories/product.repository.interface';
 
 export class ProductRepository implements IProductRepository {
@@ -84,6 +84,14 @@ export class ProductRepository implements IProductRepository {
 
     return result[0] || null;
   }
+
+  async findByIds(ids: string[]): Promise<Product[]> {
+    if (!ids.length) return [];
+    // using inArray from drizzle-orm, need to import it if it's not there. Or we can import it.
+    // Let's use inArray. Wait, I should make sure inArray is imported. I will do it in another tool call.
+    return db.select().from(products).where(inArray(products.id, ids));
+  }
+
   async findByIdOrThrow(id: string): Promise<Product> {
     const record = await this.findById(id);
     if (!record) throw new NotFoundError(`Record with ID ${id} not found`);

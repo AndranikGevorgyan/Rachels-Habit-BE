@@ -10,6 +10,7 @@ export class StripeService {
   constructor(private readonly orderRepository: IOrderRepository) {
     if (env.STRIPE_SECRET_KEY) {
       this.stripe = new Stripe(env.STRIPE_SECRET_KEY as string, {
+        // Cast is required because the pinned Stripe type version may lag behind the string literal
         apiVersion: '2024-06-20' as Stripe.LatestApiVersion,
       });
     } else {

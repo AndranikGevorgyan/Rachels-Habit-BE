@@ -8,41 +8,9 @@ import { NotificationService } from './notification.service';
 import { StripeService } from './stripe.service';
 import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
 import { logger } from '../shared/logger';
+import { OrderStatus, STANDARD_ORDER_TRANSITIONS, DISTRIBUTOR_ORDER_TRANSITIONS } from '../shared/constants';
 
-type OrderStatus =
-  | 'requested'
-  | 'packing'
-  | 'on_route'
-  | 'delivered'
-  | 'cooler_pickup'
-  | 'return'
-  | 'cancelled'
-  | 'archived';
-
-// Valid status transitions for standard customer orders
-const STANDARD_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-  requested: ['packing', 'cancelled'],
-  packing: ['on_route', 'cancelled'],
-  on_route: ['delivered'],
-  delivered: ['cooler_pickup', 'archived'],
-  cooler_pickup: ['return', 'archived'],
-  return: ['archived'],
-  cancelled: ['archived'],
-  archived: [],
-};
-
-// Valid status transitions for distributor orders
-const DISTRIBUTOR_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-  requested: ['on_route', 'cancelled'],
-  packing: [],
-  on_route: ['delivered'],
-  delivered: ['archived'],
-  cooler_pickup: [],
-  return: [],
-  cancelled: ['archived'],
-  archived: [],
-};
-
+ 
 export class OrderService {
   constructor(
     private readonly orderRepository: IOrderRepository,
@@ -52,6 +20,18 @@ export class OrderService {
     private readonly notificationService: NotificationService,
     private readonly roleRepository: IRoleRepository,
   ) {}
+
+  private calculateDeliveryDate(inputDate?: string): Date {
+    if (inputDate) {
+      return new Date(inputDate);
+    }
+    const deliveryDate = new Date();
+    const currentDay = deliveryDate.getDay();
+    const daysUntilSaturday = (6 - currentDay + 7) % 7;
+    deliveryDate.setDate(deliveryDate.getDate() + daysUntilSaturday + 4);
+    deliveryDate.setHours(0, 0, 0, 0);
+    return deliveryDate;
+  }
 
   async createOrder(
     user: { id: string; role: string; permissions?: string[] },
@@ -92,16 +72,7 @@ export class OrderService {
         throw new NotFoundError(`Distributor with ID ${orderData.distributorId} not found`);
       }
 
-      let deliveryDate: Date;
-      if (orderData.deliveryDate) {
-        deliveryDate = new Date(orderData.deliveryDate);
-      } else {
-        deliveryDate = new Date();
-        const currentDay = deliveryDate.getDay();
-        const daysUntilSaturday = (6 - currentDay + 7) % 7;
-        deliveryDate.setDate(deliveryDate.getDate() + daysUntilSaturday + 4);
-        deliveryDate.setHours(0, 0, 0, 0);
-      }
+      const deliveryDate = this.calculateDeliveryDate(orderData.deliveryDate);
 
       const created = await this.orderRepository.create(
         {
@@ -145,16 +116,7 @@ export class OrderService {
         }
       }
 
-      let deliveryDate: Date;
-      if (orderData.deliveryDate) {
-        deliveryDate = new Date(orderData.deliveryDate);
-      } else {
-        deliveryDate = new Date();
-        const currentDay = deliveryDate.getDay();
-        const daysUntilSaturday = (6 - currentDay + 7) % 7;
-        deliveryDate.setDate(deliveryDate.getDate() + daysUntilSaturday + 4);
-        deliveryDate.setHours(0, 0, 0, 0);
-      }
+      const deliveryDate = this.calculateDeliveryDate(orderData.deliveryDate);
 
       const created = await this.orderRepository.create(
         {
@@ -175,8 +137,9 @@ export class OrderService {
         };
       } catch (stripeError) {
         // Compensation Transaction: cancel order and restore stock
+        logger.error(`Stripe intent creation failed: ${(stripeError as Error).message}`);
         await this.orderRepository.update(created.id, { status: 'cancelled' });
-        throw new Error('Payment initialization failed. Order cancelled.');
+        throw new BadRequestError('Payment initialization failed. Order cancelled.');
       }
     }
   }
@@ -253,7 +216,7 @@ export class OrderService {
         order = JSON.parse(cachedOrder, dateReviver) as OrderWithDetails;
       }
     } catch (err) {
-      // Gracefully handle redis read failures
+      logger.warn(`Redis read failed for key ${cacheKey}: ${(err as Error).message}`);
     }
 
     if (!order) {
@@ -264,7 +227,7 @@ export class OrderService {
       try {
         await redisClient.set(cacheKey, JSON.stringify(order), { EX: 300 }); // 5 minutes TTL
       } catch (err) {
-        // Gracefully handle redis write failures
+        logger.warn(`Redis write failed for key ${cacheKey}: ${(err as Error).message}`);
       }
     }
 
@@ -305,7 +268,7 @@ export class OrderService {
     try {
       await redisClient.del(`order:${orderId}`);
     } catch (err) {
-      // Gracefully handle redis delete failures
+      logger.warn(`Redis delete failed for order ${orderId}: ${(err as Error).message}`);
     }
 
     return updated;
@@ -313,15 +276,7 @@ export class OrderService {
 
   async updateStatus(
     orderId: string,
-    status:
-      | 'requested'
-      | 'packing'
-      | 'on_route'
-      | 'delivered'
-      | 'cooler_pickup'
-      | 'return'
-      | 'cancelled'
-      | 'archived',
+    status: OrderStatus,
     user: { id: string; role: string; permissions?: string[] },
   ): Promise<OrderWithDetails | null> {
     const order = await this.orderRepository.findById(orderId);
@@ -381,7 +336,7 @@ export class OrderService {
     try {
       await redisClient.del(`order:${orderId}`);
     } catch (err) {
-      // Gracefully handle redis delete failures
+      logger.warn(`Redis delete failed for order ${orderId}: ${(err as Error).message}`);
     }
 
     if (updated && updated.type === 'distributor') {
@@ -396,15 +351,7 @@ export class OrderService {
     updateData: {
       distributorId?: string;
       communicationChannel?: 'quickbooks';
-      status?:
-        | 'requested'
-        | 'packing'
-        | 'on_route'
-        | 'delivered'
-        | 'cooler_pickup'
-        | 'return'
-        | 'cancelled'
-        | 'archived';
+      status?: OrderStatus;
       items?: { productId: string; quantity: number }[];
     },
     user: { id: string; role: string; permissions?: string[] },
@@ -452,10 +399,10 @@ export class OrderService {
     try {
       await redisClient.del(`order:${orderId}`);
     } catch (err) {
-      // Gracefully handle redis delete failures
+      logger.warn(`Redis delete failed for order ${orderId}: ${(err as Error).message}`);
     }
 
-    if (updated) {
+    if (updated && updated.type === 'distributor') {
       this.notificationService.sendOrderToDistributor(updated);
     }
 

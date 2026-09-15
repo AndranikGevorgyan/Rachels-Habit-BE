@@ -63,4 +63,11 @@ export class InventoryRepository implements IInventoryRepository {
   async bulkCreate(data: NewInventory[]): Promise<Inventory[]> {
     return db.insert(inventory).values(data).returning();
   }
+
+  async replaceInventory(deleteId: string, newRecords: NewInventory[]): Promise<Inventory[]> {
+    return await db.transaction(async (tx) => {
+      await tx.delete(inventory).where(eq(inventory.id, deleteId));
+      return await tx.insert(inventory).values(newRecords).returning();
+    });
+  }
 }

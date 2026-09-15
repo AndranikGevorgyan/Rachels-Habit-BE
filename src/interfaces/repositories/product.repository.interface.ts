@@ -10,6 +10,7 @@ export interface IProductRepository {
     sourceId?: string;
   }): Promise<Product[]>;
   findById(id: string): Promise<Product | null>;
+  findByIds(ids: string[]): Promise<Product[]>;
   findByIdOrThrow(id: string): Promise<Product>;
   create(product: NewProduct): Promise<Product>;
   update(productId: string, updateData: Partial<Product>): Promise<Product | null>;

@@ -29,7 +29,7 @@ export class ProductService {
 
   async createProduct(input: CreateProductInput): Promise<Product> {
     // Generate a collision-resistant alphanumeric short-ID (6 chars)
-    const shortId = crypto.randomBytes(3).toString('hex').toUpperCase();
+    const shortId = crypto.randomBytes(4).toString('hex').toUpperCase();
     const productId = `PR-${shortId}`;
     const newProduct = {
       ...input,

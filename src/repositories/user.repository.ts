@@ -118,7 +118,7 @@ export class UserRepository implements IUserRepository {
     return { ...updatedUser, role: role.name, permissions: role.permissions };
   }
 
-  async delete(userId: string): Promise<boolean> {
+  async deactivate(userId: string): Promise<boolean> {
     const [deletedUser] = await db
       .update(users)
       .set({ status: 'inactive', updatedAt: new Date() })

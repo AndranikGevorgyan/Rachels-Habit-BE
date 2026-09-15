@@ -1,12 +1,13 @@
 import { ValidateDeliveryInput } from '../dtos/receiving.dto';
 import { ExpectedDelivery } from '../interfaces/repositories/receiving.repository.interface';
-import { ReceivingRepository } from '../repositories/receiving.repository';
+ 
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
+import { IReceivingRepository } from '../interfaces/repositories/receiving.repository.interface';
 
 export class ReceivingService {
   constructor(
-    private readonly receivingRepository: ReceivingRepository,
+    private readonly receivingRepository: IReceivingRepository,
     private readonly orderRepository: IOrderRepository,
   ) {}
 

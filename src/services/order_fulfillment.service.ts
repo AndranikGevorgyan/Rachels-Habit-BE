@@ -1,6 +1,7 @@
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
-import { NotFoundError } from '../shared/errors/app-error';
+import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { OrderWithDetails } from '../entities';
+import { OrderStatus, STANDARD_ORDER_TRANSITIONS } from '../shared/constants';
 
 export class OrderFulfillmentService {
   constructor(private readonly orderRepository: IOrderRepository) {}
@@ -18,6 +19,14 @@ export class OrderFulfillmentService {
   }
 
   async startPacking(orderId: string): Promise<OrderWithDetails> {
+    const order = await this.orderRepository.findById(orderId);
+    if (!order) throw new NotFoundError(`Order with ID ${orderId} not found`);
+
+    const allowedNextStatuses = STANDARD_ORDER_TRANSITIONS[order.status as OrderStatus] || [];
+    if (!allowedNextStatuses.includes('packing')) {
+      throw new BadRequestError(`Cannot transition order from '${order.status}' to 'packing'`);
+    }
+
     const updated = await this.orderRepository.update(orderId, {
       packingStartedAt: new Date(),
       status: 'packing'
@@ -35,6 +44,14 @@ export class OrderFulfillmentService {
   }
 
   async setOrderLoaded(orderId: string): Promise<OrderWithDetails> {
+    const order = await this.orderRepository.findById(orderId);
+    if (!order) throw new NotFoundError(`Order with ID ${orderId} not found`);
+
+    const allowedNextStatuses = STANDARD_ORDER_TRANSITIONS[order.status as OrderStatus] || [];
+    if (!allowedNextStatuses.includes('on_route')) {
+      throw new BadRequestError(`Cannot transition order from '${order.status}' to 'on_route'`);
+    }
+
     const updated = await this.orderRepository.update(orderId, {
       loadedAt: new Date(),
       status: 'on_route'

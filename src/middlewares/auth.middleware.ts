@@ -13,6 +13,15 @@ export interface AuthenticatedRequest extends Request {
   };
 }
 
+export type RequiredAuthRequest = Request & {
+  user: {
+    id: string;
+    email: string;
+    role: string;
+    permissions: string[];
+  };
+};
+
 interface DecodedToken {
   id: string;
   email: string;

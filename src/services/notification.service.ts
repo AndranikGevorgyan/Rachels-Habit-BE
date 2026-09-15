@@ -9,11 +9,15 @@ export class NotificationService {
     private readonly orderRepository: IOrderRepository,
   ) {}
 
-  sendOrderToDistributor(order: OrderWithDetails): string | null {
+  /**
+   * Intentionally fire-and-forget to sync with Quickbooks asynchronously.
+   * Returns immediately so the main thread isn't blocked by external APIs.
+   */
+  sendOrderToDistributor(order: OrderWithDetails): void {
     const distributor = order.users.find((u) => u.role === 'distributor');
 
     if (order.type !== 'distributor' || !distributor || !order.communicationChannel) {
-      return null;
+      return;
     }
 
     const distributorName = distributor.name;
@@ -58,7 +62,5 @@ Total Price: ${totalStr}
           }
         });
     }
-
-    return message;
   }
 }

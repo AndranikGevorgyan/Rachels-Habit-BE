@@ -12,4 +12,5 @@ export interface IInventoryRepository {
   update(id: string, data: Partial<Inventory>): Promise<Inventory | null>;
   delete(id: string): Promise<void>;
   bulkCreate(data: NewInventory[]): Promise<Inventory[]>;
+  replaceInventory(deleteId: string, newRecords: NewInventory[]): Promise<Inventory[]>;
 }

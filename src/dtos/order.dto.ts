@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ORDER_STATUSES } from '../shared/constants';
 
 const statusTransform = (val: unknown) => {
   if (typeof val !== 'string') return val;
@@ -16,16 +17,7 @@ const statusTransform = (val: unknown) => {
 
 const OrderStatusSchema = z.preprocess(
   statusTransform,
-  z.enum([
-    'requested',
-    'packing',
-    'on_route',
-    'delivered',
-    'cooler_pickup',
-    'return',
-    'cancelled',
-    'archived',
-  ]),
+  z.enum(ORDER_STATUSES),
 );
 
 export const getOrdersQuerySchema = z.object({
@@ -39,17 +31,6 @@ export const getOrdersQuerySchema = z.object({
     paymentStatus: z.enum(['unpaid', 'paid', 'failed']).optional(),
     stripePaymentIntentId: z.string().optional(),
     quickbooksInvoiceId: z.string().optional(),
-
-    // Packer workflow updates
-    packerId: z.string().uuid().nullable().optional(),
-    coolerId: z.string().uuid().nullable().optional(),
-    packingStartedAt: z.string().datetime().nullable().optional(),
-    coolerReadyAt: z.string().datetime().nullable().optional(),
-    loadedAt: z.string().datetime().nullable().optional(),
-
-    // Receiver workflow updates
-    receivedAt: z.string().datetime().nullable().optional(),
-    validatedAt: z.string().datetime().nullable().optional(),
   }),
 });
 
@@ -84,6 +65,12 @@ export const assignOrderSchema = z.object({
   }),
 });
 
+export const assignPackerSchema = z.object({
+  body: z.object({
+    packerId: z.string().uuid('Packer ID must be a valid UUID'),
+  }),
+});
+
 export const assignCoolerSchema = z.object({
   body: z.object({
     coolerId: z.string().uuid('Cooler ID must be a valid UUID'),
@@ -111,5 +98,6 @@ export const editOrderSchema = z.object({
 export type CreateOrderInput = z.infer<typeof createOrderSchema>['body'];
 export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusSchema>['body'];
 export type AssignOrderInput = z.infer<typeof assignOrderSchema>['body'];
+export type AssignPackerInput = z.infer<typeof assignPackerSchema>['body'];
 export type GetOrdersQueryInput = z.infer<typeof getOrdersQuerySchema>['query'];
 export type EditOrderInput = z.infer<typeof editOrderSchema>['body'];

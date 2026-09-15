@@ -2,6 +2,7 @@ import { db } from '../db/connection';
 import { eq, sum } from 'drizzle-orm';
 import { products, items, inventory } from '../entities';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
+import { BUSINESS_RULES } from '../shared/constants';
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -73,14 +74,14 @@ export async function verifyAndProcessOrderItems(
   }
 
   if (orderType === 'standard') {
-    if (totalPrice < 2500) {
+    if (totalPrice < BUSINESS_RULES.MIN_STANDARD_ORDER_SUBTOTAL_CENTS) {
       throw new BadRequestError('Standard orders must have a minimum subtotal of $25.00');
     }
   }
 
   let deliveryFee = 0;
-  if (orderType === 'standard' && totalPrice < 10000) {
-    deliveryFee = 1000;
+  if (orderType === 'standard' && totalPrice < BUSINESS_RULES.FREE_DELIVERY_THRESHOLD_CENTS) {
+    deliveryFee = BUSINESS_RULES.STANDARD_DELIVERY_FEE_CENTS;
   }
 
   return { totalPrice, deliveryFee, verifiedItems };

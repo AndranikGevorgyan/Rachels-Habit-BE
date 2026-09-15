@@ -25,9 +25,10 @@ import {
 } from '../shared/errors/app-error';
 import { redisClient } from '../db/redis';
 import { EmailService } from './email.service';
-
+import { sanitizeUser } from '../helpers/user.helper';
 import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
 import { env } from '../config/env';
+import { BUSINESS_RULES } from '../shared/constants';
 
 interface AuthResponse {
   user: Omit<UserWithRole, 'password'>;
@@ -46,15 +47,9 @@ export class AuthService {
       { id: user.id, email: user.email, role: user.role, permissions: user.permissions },
       env.JWT_SECRET,
       {
-        expiresIn: env.JWT_EXPIRES_IN as unknown as number,
+        expiresIn: env.JWT_EXPIRES_IN as any,
       },
     );
-  }
-
-  private sanitizeUser(user: UserWithRole): Omit<UserWithRole, 'password'> {
-    const userWithoutPassword = { ...user } as Omit<UserWithRole, 'password'>;
-    delete (userWithoutPassword as unknown as { password?: string }).password;
-    return userWithoutPassword;
   }
 
   async register(input: RegisterInput): Promise<AuthResponse> {
@@ -97,7 +92,7 @@ export class AuthService {
     await redisClient.del(`auth_verified:signup:${input.email}`);
 
     return {
-      user: this.sanitizeUser(createdUser),
+      user: sanitizeUser(createdUser),
       token,
     };
   }
@@ -133,7 +128,7 @@ export class AuthService {
 
     const token = this.generateToken(user);
     return {
-      user: this.sanitizeUser(user),
+      user: sanitizeUser(user),
       token,
     };
   }
@@ -177,7 +172,7 @@ export class AuthService {
 
       const token = this.generateToken(existingUser);
       return {
-        user: this.sanitizeUser(existingUser),
+        user: sanitizeUser(existingUser),
         token,
       };
     }
@@ -202,7 +197,7 @@ export class AuthService {
 
     const token = this.generateToken(createdUser);
     return {
-      user: this.sanitizeUser(createdUser),
+      user: sanitizeUser(createdUser),
       token,
     };
   }
@@ -219,11 +214,11 @@ export class AuthService {
     }
 
     // Generate a secure 5-digit code (e.g. 10000 to 99999)
-    const resetCode = Math.floor(10000 + crypto.randomInt(90000)).toString();
+    const resetCode = crypto.randomInt(10000, 100000).toString();
 
-    // Store token in Redis with 1 hour expiration
+    // Store token in Redis with TTL from rules
     await redisClient.set(`pwd_reset:${user.email}`, resetCode, {
-      EX: 3600,
+      EX: BUSINESS_RULES.OTP_TTL_SECONDS,
     });
 
     await this.emailService.sendPasswordResetEmail(user.email, resetCode);
@@ -257,11 +252,11 @@ export class AuthService {
     }
 
     // Generate a secure 5-digit code
-    const verificationCode = Math.floor(10000 + crypto.randomInt(90000)).toString();
+    const verificationCode = crypto.randomInt(10000, 100000).toString();
 
-    // Store in Redis (1 hour expiry)
+    // Store in Redis (TTL from rules)
     await redisClient.set(`signup_verification:${input.email}`, verificationCode, {
-      EX: 3600,
+      EX: BUSINESS_RULES.OTP_TTL_SECONDS,
     });
 
     await this.emailService.sendSignupVerificationEmail(input.email, verificationCode);
@@ -275,9 +270,9 @@ export class AuthService {
       throw new BadRequestError('Invalid or expired verification code');
     }
 
-    // Code is valid. Mark the email as verified for 1 hour.
+    // Code is valid. Mark the email as verified for TTL
     await redisClient.set(`auth_verified:${input.type}:${input.email}`, 'true', {
-      EX: 3600,
+      EX: BUSINESS_RULES.OTP_TTL_SECONDS,
     });
 
     // Delete the code so it cannot be reused

@@ -1,4 +1,4 @@
-import { NewScheduledNotification } from '../entities';
+import { NewScheduledNotification, ScheduledNotification } from '../entities';
 import { PushService } from './push.service';
 import { logger } from '../shared/logger';
 import { IScheduledNotificationRepository } from '../interfaces/repositories/scheduled_notification.repository.interface';
@@ -13,15 +13,15 @@ export class ScheduledNotificationService {
 
   async create(
     payload: Omit<NewScheduledNotification, 'id' | 'isSent' | 'createdAt' | 'updatedAt'>,
-  ) {
+  ): Promise<ScheduledNotification> {
     return this.notificationRepository.create(payload);
   }
 
-  async getAll() {
+  async getAll(): Promise<ScheduledNotification[]> {
     return this.notificationRepository.getAll();
   }
 
-  async processPendingNotifications() {
+  async processPendingNotifications(): Promise<void> {
     try {
       const now = new Date();
 

@@ -6,6 +6,8 @@ import { logger } from '../shared/logger';
 import { env } from '../config/env';
 
 import crypto from 'crypto';
+import { redisClient } from '../db/redis';
+import { BadRequestError, InternalServerError } from '../shared/errors/app-error';
 
 export class QuickbooksService {
   private readonly TOKEN_KEY = 'quickbooks_tokens';
@@ -26,16 +28,25 @@ export class QuickbooksService {
     return `Basic ${Buffer.from(authString).toString('base64')}`;
   }
 
-  getAuthUrl(): string {
+  async getAuthUrl(): Promise<string> {
     const clientId = env.QUICKBOOKS_CLIENT_ID;
     const redirectUri = env.QUICKBOOKS_REDIRECT_URI;
     const scope = 'com.intuit.quickbooks.accounting';
     const state = crypto.randomBytes(16).toString('hex'); // Dynamic CSRF token
 
+    // Store state in Redis for 5 minutes
+    await redisClient.setEx(`qb_state:${state}`, 300, 'valid');
+
     return `https://appcenter.intuit.com/connect/oauth2?client_id=${clientId}&response_type=code&scope=${scope}&redirect_uri=${encodeURIComponent(redirectUri!)}&state=${state}`;
   }
 
-  async exchangeCodeForToken(code: string, realmId: string): Promise<void> {
+  async exchangeCodeForToken(code: string, realmId: string, state: string): Promise<void> {
+    const cachedState = await redisClient.get(`qb_state:${state}`);
+    if (!cachedState) {
+      throw new BadRequestError('Invalid or expired QuickBooks state token');
+    }
+    await redisClient.del(`qb_state:${state}`);
+
     const redirectUri = env.QUICKBOOKS_REDIRECT_URI;
     const data = new URLSearchParams({
       grant_type: 'authorization_code',
@@ -74,7 +85,7 @@ export class QuickbooksService {
       } else {
         logger.error(`Error exchanging QB code: ${(err as Error).message}`);
       }
-      throw new Error('Failed to exchange authorization code for QuickBooks tokens');
+      throw new InternalServerError('Failed to exchange authorization code for QuickBooks tokens');
     }
   }
 
@@ -85,7 +96,7 @@ export class QuickbooksService {
   private async getValidToken(): Promise<{ accessToken: string; realmId: string }> {
     const settingValue = await this.settingRepository.getSetting(this.TOKEN_KEY);
     if (!settingValue) {
-      throw new Error('QuickBooks is not connected');
+      throw new BadRequestError('QuickBooks is not connected');
     }
 
     const tokenData = JSON.parse(settingValue);
@@ -136,7 +147,7 @@ export class QuickbooksService {
       } else {
         logger.error(`Error refreshing QB token: ${(err as Error).message}`);
       }
-      throw new Error('Failed to refresh QuickBooks token');
+      throw new InternalServerError('Failed to refresh QuickBooks token');
     }
   }
 
@@ -145,7 +156,7 @@ export class QuickbooksService {
       const { accessToken, realmId } = await this.getValidToken();
 
       const distributor = order.users.find((u) => u.role === 'distributor');
-      if (!distributor) throw new Error('No distributor found for this order');
+      if (!distributor) throw new BadRequestError('No distributor found for this order');
 
       const lineItems = order.items.map((item) => ({
         Amount: (item.price / 100) * item.quantity,
@@ -235,7 +246,7 @@ export class QuickbooksService {
       } else {
         logger.error(`Failed to download QuickBooks Invoice PDF: ${(error as Error).message}`);
       }
-      throw new Error('Could not download invoice PDF from QuickBooks');
+      throw new InternalServerError('Could not download invoice PDF from QuickBooks');
     }
   }
 }

@@ -20,7 +20,7 @@ export class SourceService {
   }
 
   async createSource(input: CreateSourceInput): Promise<Source> {
-    const sourceCode = `SRC-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    const sourceCode = `SRC-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
     return this.sourceRepository.create({ ...input, sourceCode });
   }
 
