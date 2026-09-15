@@ -38,6 +38,7 @@ router.get('/', validate(getUsersQuerySchema), catchAsync(userController.getUser
 router.post('/', validate(createUserSchema), catchAsync(userController.createUser));
 router.get('/:id', catchAsync(userController.getUserById));
 router.patch('/:id', validate(updateUserSchema), catchAsync(userController.updateUser));
+router.delete('/:id', catchAsync(userController.deleteUser));
 
 // Role-based User Routes (Distributors, Sources, etc.)
 router.get(

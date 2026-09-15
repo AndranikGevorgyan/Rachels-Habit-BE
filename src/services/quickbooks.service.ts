@@ -1,14 +1,19 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import axios from 'axios';
 import { OrderWithDetails } from '../entities';
 import { ISettingRepository } from '../interfaces/repositories/setting.repository.interface';
+import { IDistributorRepository } from '../interfaces/repositories/distributor.repository.interface';
 import { logger } from '../shared/logger';
 import { env } from '../config/env';
+
+import crypto from 'crypto';
 
 export class QuickbooksService {
   private readonly TOKEN_KEY = 'quickbooks_tokens';
 
-  constructor(private readonly settingRepository: ISettingRepository) {}
+  constructor(
+    private readonly settingRepository: ISettingRepository,
+    private readonly distributorRepository: IDistributorRepository,
+  ) {}
 
   private get apiBaseUrl() {
     return env.QUICKBOOKS_ENVIRONMENT === 'production'
@@ -25,7 +30,7 @@ export class QuickbooksService {
     const clientId = env.QUICKBOOKS_CLIENT_ID;
     const redirectUri = env.QUICKBOOKS_REDIRECT_URI;
     const scope = 'com.intuit.quickbooks.accounting';
-    const state = 'security_token_xyz';
+    const state = crypto.randomBytes(16).toString('hex'); // Dynamic CSRF token
 
     return `https://appcenter.intuit.com/connect/oauth2?client_id=${clientId}&response_type=code&scope=${scope}&redirect_uri=${encodeURIComponent(redirectUri!)}&state=${state}`;
   }
@@ -62,9 +67,13 @@ export class QuickbooksService {
 
       await this.saveTokens(tokenData);
     } catch (err: unknown) {
-      logger.error(
-        `Error exchanging QB code: ${JSON.stringify((err as any)?.response?.data || (err as Error).message)}`,
-      );
+      if (axios.isAxiosError(err)) {
+        logger.error(
+          `Error exchanging QB code: ${JSON.stringify(err.response?.data || err.message)}`,
+        );
+      } else {
+        logger.error(`Error exchanging QB code: ${(err as Error).message}`);
+      }
       throw new Error('Failed to exchange authorization code for QuickBooks tokens');
     }
   }
@@ -120,9 +129,13 @@ export class QuickbooksService {
       await this.saveTokens(tokenData);
       return { accessToken: tokenData.accessToken, realmId };
     } catch (err: unknown) {
-      logger.error(
-        `Error refreshing QB token: ${JSON.stringify((err as any)?.response?.data || (err as Error).message)}`,
-      );
+      if (axios.isAxiosError(err)) {
+        logger.error(
+          `Error refreshing QB token: ${JSON.stringify(err.response?.data || err.message)}`,
+        );
+      } else {
+        logger.error(`Error refreshing QB token: ${(err as Error).message}`);
+      }
       throw new Error('Failed to refresh QuickBooks token');
     }
   }
@@ -144,9 +157,13 @@ export class QuickbooksService {
         Description: item.name,
       }));
 
-      // Typically you search for a CustomerRef matching the distributor by email.
-      // Assuming a generic CustomerRef "1" for the integration demo.
-      const customerRef = '1';
+      let customerRef = '1';
+      if (order.distributorId) {
+        const dist = await this.distributorRepository.findById(order.distributorId);
+        if (dist && dist.quickbooksCustomerId) {
+          customerRef = dist.quickbooksCustomerId;
+        }
+      }
 
       const invoicePayload = {
         Line: lineItems,
@@ -184,9 +201,13 @@ export class QuickbooksService {
       logger.info(`QuickBooks Invoice created and sent for Order ${order.id}`);
       return invoiceId as string;
     } catch (error: unknown) {
-      logger.error(
-        `Failed to create QuickBooks Invoice: ${JSON.stringify((error as any)?.response?.data || (error as Error).message)}`,
-      );
+      if (axios.isAxiosError(error)) {
+        logger.error(
+          `Failed to create QuickBooks Invoice: ${JSON.stringify(error.response?.data || error.message)}`,
+        );
+      } else {
+        logger.error(`Failed to create QuickBooks Invoice: ${(error as Error).message}`);
+      }
       return null;
     }
   }
@@ -207,9 +228,13 @@ export class QuickbooksService {
 
       return Buffer.from(response.data);
     } catch (error: unknown) {
-      logger.error(
-        `Failed to download QuickBooks Invoice PDF: ${JSON.stringify((error as any)?.response?.data || (error as Error).message)}`,
-      );
+      if (axios.isAxiosError(error)) {
+        logger.error(
+          `Failed to download QuickBooks Invoice PDF: ${JSON.stringify(error.response?.data || error.message)}`,
+        );
+      } else {
+        logger.error(`Failed to download QuickBooks Invoice PDF: ${(error as Error).message}`);
+      }
       throw new Error('Could not download invoice PDF from QuickBooks');
     }
   }

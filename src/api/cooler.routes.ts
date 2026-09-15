@@ -25,6 +25,7 @@ router.post(
 );
 router.patch(
   '/:id/status',
+  requirePermission('manage:coolers'),
   validate(updateCoolerStatusSchema),
   catchAsync(controller.updateStatus),
 );

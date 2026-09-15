@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Router } from 'express';
 import { dashboardService } from '../container';
 import { DashboardController } from '../controllers/dashboard.controller';

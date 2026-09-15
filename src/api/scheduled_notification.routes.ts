@@ -3,6 +3,8 @@ import { ScheduledNotificationController } from '../controllers/scheduled_notifi
 import { authenticate, requirePermission } from '../middlewares/auth.middleware';
 import { catchAsync } from '../middlewares/async.middleware';
 import { scheduledNotificationService } from '../container';
+import { validate } from '../middlewares/validation.middleware';
+import { createScheduledNotificationSchema } from '../dtos/scheduled_notification.dto';
 
 const router = Router();
 const controller = new ScheduledNotificationController(scheduledNotificationService);
@@ -11,6 +13,6 @@ router.use(authenticate);
 router.use(requirePermission('manage:notifications'));
 
 router.get('/', catchAsync(controller.getAll));
-router.post('/', catchAsync(controller.create));
+router.post('/', validate(createScheduledNotificationSchema), catchAsync(controller.create));
 
 export default router;

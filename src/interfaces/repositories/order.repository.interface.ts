@@ -4,6 +4,7 @@ export interface IOrderRepository {
   create(
     orderData: {
       type: 'standard' | 'distributor';
+      distributorId?: string;
       communicationChannel?: 'quickbooks';
       deliveryDate: Date;
       stripePaymentIntentId?: string;
@@ -21,6 +22,7 @@ export interface IOrderRepository {
     deliveryDate?: string;
   }): Promise<{ data: OrderWithDetails[]; total: number }>;
   findById(orderId: string): Promise<OrderWithDetails | null>;
+  findByIdOrThrow(orderId: string): Promise<OrderWithDetails>;
   update(
     orderId: string,
     updateData: {
@@ -33,6 +35,11 @@ export interface IOrderRepository {
         | 'return'
         | 'cancelled'
         | 'archived';
+      packerId?: string;
+      coolerId?: string;
+      packingStartedAt?: Date;
+      coolerReadyAt?: Date;
+      loadedAt?: Date;
     },
     updatedById?: string,
     updatedByRoleId?: string,
@@ -60,4 +67,13 @@ export interface IOrderRepository {
   updateStripeIntentId(orderId: string, intentId: string): Promise<void>;
   updateQuickbooksInvoiceId(orderId: string, invoiceId: string): Promise<void>;
   archiveOldOrders(daysOld: number): Promise<number>;
+  findActiveWeeklySubscriptions(): Promise<
+    {
+      userId: string;
+      distributorId: string | null;
+      type: 'standard' | 'distributor';
+      communicationChannel: 'quickbooks' | null;
+      items: { productId: string; quantity: number }[];
+    }[]
+  >;
 }

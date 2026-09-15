@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { db } from '../db/connection';
 import {
   orders,
@@ -20,6 +19,7 @@ export class OrderRepository implements IOrderRepository {
   async create(
     orderData: {
       type: 'standard' | 'distributor';
+      distributorId?: string;
       communicationChannel?: 'quickbooks';
       deliveryDate: Date;
       stripePaymentIntentId?: string;
@@ -39,6 +39,7 @@ export class OrderRepository implements IOrderRepository {
         .insert(orders)
         .values({
           type: orderData.type,
+          distributorId: orderData.distributorId,
           communicationChannel: orderData.communicationChannel,
           deliveryDate: orderData.deliveryDate,
           stripePaymentIntentId: orderData.stripePaymentIntentId,
@@ -216,6 +217,12 @@ export class OrderRepository implements IOrderRepository {
       order as unknown as Parameters<typeof mapRelationalOrderToDetails>[0],
     );
   }
+  async findByIdOrThrow(orderId: string): Promise<OrderWithDetails> {
+    const record = await this.findById(orderId);
+    if (!record) throw new NotFoundError(`Record with ID ${orderId} not found`);
+    return record;
+  }
+
 
   async update(
     orderId: string,
@@ -229,6 +236,11 @@ export class OrderRepository implements IOrderRepository {
         | 'return'
         | 'cancelled'
         | 'archived';
+      packerId?: string;
+      coolerId?: string;
+      packingStartedAt?: Date;
+      coolerReadyAt?: Date;
+      loadedAt?: Date;
     },
     updatedById?: string,
     updatedByRoleId?: string,
@@ -328,7 +340,14 @@ export class OrderRepository implements IOrderRepository {
         fieldsToUpdate.status = updateData.status;
       }
 
-      let verifiedItems: any[] = [];
+      let verifiedItems: {
+        productId: string;
+        name: string;
+        quantity: number;
+        price: number;
+        cost: number;
+        frequency: 'one_time' | 'weekly';
+      }[] = [];
       if (updateData.items !== undefined) {
         const deductStock = order.type === 'standard' && order.status !== 'cancelled';
         const result = await verifyAndProcessOrderItems(
@@ -358,6 +377,7 @@ export class OrderRepository implements IOrderRepository {
         fieldsToUpdate.deliveryFee = deliveryFee;
       }
 
+      fieldsToUpdate.updatedAt = new Date();
       await tx.update(orders).set(fieldsToUpdate).where(eq(orders.id, orderId));
 
       if (updateData.status === 'delivered' && (order.status as string) !== 'delivered') {
@@ -411,5 +431,86 @@ export class OrderRepository implements IOrderRepository {
       .returning({ id: orders.id });
 
     return result.length;
+  }
+
+  async findActiveWeeklySubscriptions(): Promise<
+    {
+      userId: string;
+      distributorId: string | null;
+      type: 'standard' | 'distributor';
+      communicationChannel: 'quickbooks' | null;
+      items: { productId: string; quantity: number }[];
+    }[]
+  > {
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() - 14); // Only look at orders from last 14 days
+
+    const recentOrders = await db.query.orders.findMany({
+      where: and(
+        sql`${orders.createdAt} > ${cutoffDate.toISOString()}`,
+        sql`${orders.status} != 'cancelled'`
+      ),
+      with: {
+        items: {
+          where: eq(orderItems.frequency, 'weekly'),
+        },
+        users: {
+          with: { role: true },
+        },
+      },
+      orderBy: [sql`${orders.createdAt} DESC`],
+    });
+
+    const subsMap = new Map<
+      string,
+      {
+        userId: string;
+        distributorId: string | null;
+        type: 'standard' | 'distributor';
+        communicationChannel: 'quickbooks' | null;
+        itemsMap: Map<string, { productId: string; quantity: number }>;
+      }
+    >();
+
+    for (const order of recentOrders) {
+      if (order.items.length === 0) continue;
+
+      // Find primary user (customer or the one who placed it)
+      const primaryUserLink =
+        order.users.find((u) => u.role?.name === 'customer') || order.users[0];
+      
+      if (!primaryUserLink) continue;
+
+      const userId = primaryUserLink.userId;
+      const key = order.type === 'distributor' ? `dist-${order.distributorId}` : `user-${userId}`;
+
+      if (!subsMap.has(key)) {
+        subsMap.set(key, {
+          userId,
+          distributorId: order.distributorId,
+          type: order.type,
+          communicationChannel: order.communicationChannel as 'quickbooks' | null,
+          itemsMap: new Map(),
+        });
+      }
+
+      const sub = subsMap.get(key)!;
+      for (const item of order.items) {
+        if (!sub.itemsMap.has(item.productId)) {
+          sub.itemsMap.set(item.productId, {
+            productId: item.productId,
+            quantity: item.quantity,
+          });
+        }
+      }
+    }
+
+    return Array.from(subsMap.values()).map((sub) => ({
+      userId: sub.userId,
+      distributorId: sub.distributorId,
+      type: sub.type,
+      communicationChannel: sub.communicationChannel,
+      items: Array.from(sub.itemsMap.values()),
+    }));
   }
 }

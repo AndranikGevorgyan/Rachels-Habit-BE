@@ -3,16 +3,7 @@ import { coolers, Cooler } from '../entities';
 import { eq, and } from 'drizzle-orm';
 import { NotFoundError } from '../shared/errors/app-error';
 
-export interface ICoolerRepository {
-  create(customerId: string): Promise<Cooler>;
-  findByCustomerId(customerId: string): Promise<Cooler[]>;
-  findAll(filters: {
-    status?: 'IN_USE' | 'READY_TO_PICK_UP' | 'PICKED_UP';
-    customerId?: string;
-  }): Promise<Cooler[]>;
-  findById(id: string): Promise<Cooler | null>;
-  updateStatus(id: string, status: 'IN_USE' | 'READY_TO_PICK_UP' | 'PICKED_UP'): Promise<Cooler>;
-}
+import { ICoolerRepository } from '../interfaces/repositories/cooler.repository.interface';
 
 export class CoolerRepository implements ICoolerRepository {
   async create(customerId: string): Promise<Cooler> {
@@ -50,6 +41,12 @@ export class CoolerRepository implements ICoolerRepository {
     const [cooler] = await db.select().from(coolers).where(eq(coolers.id, id)).limit(1);
     return cooler || null;
   }
+  async findByIdOrThrow(id: string): Promise<Cooler> {
+    const record = await this.findById(id);
+    if (!record) throw new NotFoundError(`Record with ID ${id} not found`);
+    return record;
+  }
+
 
   async updateStatus(
     id: string,

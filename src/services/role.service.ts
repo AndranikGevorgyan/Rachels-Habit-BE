@@ -1,11 +1,11 @@
-import { RoleRepository } from '../repositories/role.repository';
+import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
 import { Role } from '../entities/role.entity';
 import { CreateRoleInput, UpdateRoleInput } from '../dtos/role.dto';
 import { ConflictError, BadRequestError } from '../shared/errors/app-error';
 import { SYSTEM_ROLES, SystemRole } from '../shared/constants';
 
 export class RoleService {
-  constructor(private readonly roleRepository: RoleRepository) {}
+  constructor(private readonly roleRepository: IRoleRepository) {}
 
   async getRoles(): Promise<Role[]> {
     return this.roleRepository.findAll();

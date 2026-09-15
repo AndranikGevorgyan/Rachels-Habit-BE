@@ -32,6 +32,7 @@ export const socialLoginSchema = z.object({
       errorMap: () => ({ message: 'Provider must be either google or apple' }),
     }),
     providerId: z.string().min(1, 'Provider ID is required'),
+    idToken: z.string().min(1, 'ID Token is required'),
   }),
 });
 

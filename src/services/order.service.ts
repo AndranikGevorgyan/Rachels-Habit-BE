@@ -1,20 +1,56 @@
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
+import { IDistributorRepository } from '../interfaces/repositories/distributor.repository.interface';
 import { ForbiddenError, NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { OrderWithDetails } from '../entities';
 import { redisClient } from '../db/redis';
 import { NotificationService } from './notification.service';
 import { StripeService } from './stripe.service';
-import { RoleRepository } from '../repositories/role.repository';
+import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
+import { logger } from '../shared/logger';
+
+type OrderStatus =
+  | 'requested'
+  | 'packing'
+  | 'on_route'
+  | 'delivered'
+  | 'cooler_pickup'
+  | 'return'
+  | 'cancelled'
+  | 'archived';
+
+// Valid status transitions for standard customer orders
+const STANDARD_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  requested: ['packing', 'cancelled'],
+  packing: ['on_route', 'cancelled'],
+  on_route: ['delivered'],
+  delivered: ['cooler_pickup', 'archived'],
+  cooler_pickup: ['return', 'archived'],
+  return: ['archived'],
+  cancelled: ['archived'],
+  archived: [],
+};
+
+// Valid status transitions for distributor orders
+const DISTRIBUTOR_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  requested: ['on_route', 'cancelled'],
+  packing: [],
+  on_route: ['delivered'],
+  delivered: ['archived'],
+  cooler_pickup: [],
+  return: [],
+  cancelled: ['archived'],
+  archived: [],
+};
 
 export class OrderService {
-  private readonly roleRepository = new RoleRepository();
-
   constructor(
     private readonly orderRepository: IOrderRepository,
     private readonly userRepository: IUserRepository,
+    private readonly distributorRepository: IDistributorRepository,
     private readonly stripeService: StripeService,
     private readonly notificationService: NotificationService,
+    private readonly roleRepository: IRoleRepository,
   ) {}
 
   async createOrder(
@@ -24,6 +60,7 @@ export class OrderService {
       customerId?: string;
       distributorId?: string;
       communicationChannel?: 'quickbooks';
+      deliveryDate?: string;
       items: { productId: string; quantity: number }[];
     },
   ): Promise<OrderWithDetails & { clientSecret?: string }> {
@@ -50,30 +87,26 @@ export class OrderService {
         );
       }
 
-      const distributor = await this.userRepository.findById(orderData.distributorId);
+      const distributor = await this.distributorRepository.findById(orderData.distributorId);
       if (!distributor) {
         throw new NotFoundError(`Distributor with ID ${orderData.distributorId} not found`);
       }
-      if (distributor.role !== 'distributor') {
-        throw new BadRequestError('The assigned user must have the distributor role');
-      }
 
-      if (orderData.distributorId !== user.id) {
-        const distRole = await this.roleRepository.findByName('distributor');
-        if (distRole) {
-          orderUserLinks.push({ userId: orderData.distributorId, roleId: distRole.id });
-        }
+      let deliveryDate: Date;
+      if (orderData.deliveryDate) {
+        deliveryDate = new Date(orderData.deliveryDate);
+      } else {
+        deliveryDate = new Date();
+        const currentDay = deliveryDate.getDay();
+        const daysUntilSaturday = (6 - currentDay + 7) % 7;
+        deliveryDate.setDate(deliveryDate.getDate() + daysUntilSaturday + 4);
+        deliveryDate.setHours(0, 0, 0, 0);
       }
-
-      const deliveryDate = new Date();
-      const currentDay = deliveryDate.getDay();
-      const daysUntilSaturday = (6 - currentDay + 7) % 7;
-      deliveryDate.setDate(deliveryDate.getDate() + daysUntilSaturday + 4);
-      deliveryDate.setHours(0, 0, 0, 0);
 
       const created = await this.orderRepository.create(
         {
           type: 'distributor',
+          distributorId: orderData.distributorId,
           communicationChannel: orderData.communicationChannel,
           deliveryDate,
         },
@@ -112,11 +145,16 @@ export class OrderService {
         }
       }
 
-      const deliveryDate = new Date();
-      const currentDay = deliveryDate.getDay();
-      const daysUntilSaturday = (6 - currentDay + 7) % 7;
-      deliveryDate.setDate(deliveryDate.getDate() + daysUntilSaturday + 4);
-      deliveryDate.setHours(0, 0, 0, 0);
+      let deliveryDate: Date;
+      if (orderData.deliveryDate) {
+        deliveryDate = new Date(orderData.deliveryDate);
+      } else {
+        deliveryDate = new Date();
+        const currentDay = deliveryDate.getDay();
+        const daysUntilSaturday = (6 - currentDay + 7) % 7;
+        deliveryDate.setDate(deliveryDate.getDate() + daysUntilSaturday + 4);
+        deliveryDate.setHours(0, 0, 0, 0);
+      }
 
       const created = await this.orderRepository.create(
         {
@@ -127,13 +165,19 @@ export class OrderService {
         orderUserLinks,
       );
 
-      const { clientSecret, intentId } = await this.stripeService.createBankTransferIntent(created);
-      await this.orderRepository.updateStripeIntentId(created.id, intentId);
+      try {
+        const { clientSecret, intentId } = await this.stripeService.createBankTransferIntent(created);
+        await this.orderRepository.updateStripeIntentId(created.id, intentId);
 
-      return {
-        ...created,
-        clientSecret,
-      };
+        return {
+          ...created,
+          clientSecret,
+        };
+      } catch (stripeError) {
+        // Compensation Transaction: cancel order and restore stock
+        await this.orderRepository.update(created.id, { status: 'cancelled' });
+        throw new Error('Payment initialization failed. Order cancelled.');
+      }
     }
   }
 
@@ -153,6 +197,40 @@ export class OrderService {
     }
 
     return this.orderRepository.findAll(filters);
+  }
+
+  async processWeeklySubscriptions(): Promise<number> {
+    const subscriptions = await this.orderRepository.findActiveWeeklySubscriptions();
+    let createdCount = 0;
+
+    for (const sub of subscriptions) {
+      try {
+        const nextSaturday = new Date();
+        const currentDay = nextSaturday.getDay();
+        const daysUntilSaturday = (6 - currentDay + 7) % 7;
+        nextSaturday.setDate(nextSaturday.getDate() + daysUntilSaturday + (daysUntilSaturday === 0 ? 7 : 0));
+        nextSaturday.setHours(0, 0, 0, 0);
+
+        // System user for internal creation
+        const systemUser = { id: sub.userId, role: 'system', permissions: ['manage:orders'] };
+
+        await this.createOrder(systemUser, {
+          type: sub.type,
+          customerId: sub.type === 'standard' ? sub.userId : undefined,
+          distributorId: sub.distributorId || undefined,
+          communicationChannel: sub.communicationChannel || undefined,
+          deliveryDate: nextSaturday.toISOString(),
+          items: sub.items,
+        });
+
+        createdCount++;
+        logger.info(`Created weekly subscription order for ${sub.type === 'standard' ? 'user' : 'distributor'} ${sub.userId}`);
+      } catch (err) {
+        logger.error(`Failed to process subscription for ${sub.userId}: ${(err as Error).message}`);
+      }
+    }
+
+    return createdCount;
   }
 
   async getOrderById(
@@ -251,6 +329,16 @@ export class OrderService {
       throw new NotFoundError(`Order with ID ${orderId} not found`);
     }
 
+    // Validate status transition
+    const transitions =
+      order.type === 'distributor' ? DISTRIBUTOR_ORDER_TRANSITIONS : STANDARD_ORDER_TRANSITIONS;
+    const allowedNextStatuses = transitions[order.status as OrderStatus] || [];
+    if (!allowedNextStatuses.includes(status)) {
+      throw new BadRequestError(
+        `Invalid status transition: '${order.status}' → '${status}'. Allowed: ${allowedNextStatuses.join(', ') || 'none'}`,
+      );
+    }
+
     const isLinked = order.users.some((u) => u.id === user.id);
 
     if (order.type === 'distributor') {
@@ -342,20 +430,12 @@ export class OrderService {
         }
       }
     }
-
-    let orderUserLinks: { userId: string; roleId: string }[] | undefined = undefined;
+    const orderUserLinks: { userId: string; roleId: string }[] | undefined = undefined;
 
     if (updateData.distributorId) {
-      const distributor = await this.userRepository.findById(updateData.distributorId);
+      const distributor = await this.distributorRepository.findById(updateData.distributorId);
       if (!distributor) {
         throw new NotFoundError(`Distributor with ID ${updateData.distributorId} not found`);
-      }
-      if (distributor.role !== 'distributor') {
-        throw new BadRequestError('The assigned user must have the distributor role');
-      }
-      const distRole = await this.roleRepository.findByName('distributor');
-      if (distRole) {
-        orderUserLinks = [{ userId: updateData.distributorId, roleId: distRole.id }];
       }
     }
 

@@ -47,11 +47,9 @@ Total Price: ${totalStr}
         .createInvoice(order)
         .then((invoiceId) => {
           if (invoiceId) {
-            this.orderRepository
-              .updateQuickbooksInvoiceId(order.id, invoiceId)
-              .catch((err) => {
-                logger.error(`Failed to update order with invoiceId: ${err.message}`);
-              });
+            this.orderRepository.updateQuickbooksInvoiceId(order.id, invoiceId).catch((err) => {
+              logger.error(`Failed to update order with invoiceId: ${err.message}`);
+            });
           }
         })
         .catch((err) => {

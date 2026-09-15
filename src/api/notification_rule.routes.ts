@@ -1,21 +1,23 @@
 import { Router } from 'express';
 import { NotificationRuleController } from '../controllers/notification_rule.controller';
-import { NotificationRuleService } from '../services/notification_rule.service';
-import { NotificationRuleRepository } from '../repositories/notification_rule.repository';
-import { authenticate } from '../middlewares/auth.middleware';
+import { notificationRuleService } from '../container';
+import { authenticate, requirePermission } from '../middlewares/auth.middleware';
+import { validate } from '../middlewares/validation.middleware';
+import {
+  CreateNotificationRuleSchema,
+  UpdateNotificationRuleSchema,
+} from '../dtos/notification_rule.dto';
+import { catchAsync } from '../middlewares/async.middleware';
 
 const router = Router();
-const repository = new NotificationRuleRepository();
-const service = new NotificationRuleService(repository);
-const controller = new NotificationRuleController(service);
+const controller = new NotificationRuleController(notificationRuleService);
 
-// Typically we would also protect these routes to admins only
-router.use(authenticate);
+router.use(authenticate, requirePermission('manage:notifications'));
 
-router.post('/', controller.createRule);
-router.get('/', controller.getAllRules);
-router.get('/:id', controller.getRuleById);
-router.patch('/:id', controller.updateRule);
-router.delete('/:id', controller.deleteRule);
+router.post('/', validate(CreateNotificationRuleSchema), catchAsync(controller.createRule));
+router.get('/', catchAsync(controller.getAllRules));
+router.get('/:id', catchAsync(controller.getRuleById));
+router.patch('/:id', validate(UpdateNotificationRuleSchema), catchAsync(controller.updateRule));
+router.delete('/:id', catchAsync(controller.deleteRule));
 
 export default router;

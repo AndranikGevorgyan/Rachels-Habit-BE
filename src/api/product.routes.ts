@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Router } from 'express';
 import { productService } from '../container';
 import { ProductController } from '../controllers/product.controller';
@@ -17,10 +16,6 @@ const router = Router();
 const productController = new ProductController(productService);
 
 router.get('/', validate(getProductsQuerySchema), catchAsync(productController.getProducts));
-router.get('/:id', catchAsync(productController.getProductById));
-router.post('/', validate(createProductSchema), catchAsync(productController.createProduct));
-router.patch('/:id', validate(updateProductSchema), catchAsync(productController.updateProduct));
-
 router.patch(
   '/reorder',
   authenticate,
@@ -29,25 +24,29 @@ router.patch(
   catchAsync(productController.reorderProducts),
 );
 
-router.get(
-  '/suppliers',
+router.get('/:id', catchAsync(productController.getProductById));
+router.post(
+  '/',
   authenticate,
-  requirePermission('manage:inventory'),
-  catchAsync(productController.getAllSuppliersHistory),
+  requirePermission('manage:products'),
+  validate(createProductSchema),
+  catchAsync(productController.createProduct),
 );
-
-router.get(
-  '/:id/suppliers',
-  authenticate,
-  requirePermission('manage:inventory'),
-  catchAsync(productController.getProductSuppliers),
-);
-
 router.patch(
-  '/:id/inventory',
+  '/:id',
   authenticate,
-  requirePermission('manage:inventory'),
-  catchAsync(productController.updateInventory),
+  requirePermission('manage:products'),
+  validate(updateProductSchema),
+  catchAsync(productController.updateProduct),
 );
+
+router.delete(
+  '/:id',
+  authenticate,
+  requirePermission('manage:products'),
+  catchAsync(productController.deleteProduct),
+);
+
+// Removed legacy routes for supplier and inventory
 
 export default router;

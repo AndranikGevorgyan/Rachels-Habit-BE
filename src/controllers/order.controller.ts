@@ -1,13 +1,14 @@
 import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { OrderService } from '../services/order.service';
-import { ForbiddenError } from '../shared/errors/app-error';
+import { OrderFulfillmentService } from '../services/order_fulfillment.service';
 import { GetOrdersQueryInput } from '../dtos/order.dto';
 import { QuickbooksService } from '../services/quickbooks.service';
 
 export class OrderController {
   constructor(
     private readonly orderService: OrderService,
+    private readonly orderFulfillmentService: OrderFulfillmentService,
     private readonly quickbooksService: QuickbooksService,
   ) {}
 
@@ -81,11 +82,6 @@ export class OrderController {
   };
 
   assignOrder = async (req: Request, res: Response): Promise<void> => {
-    const user = (req as AuthenticatedRequest).user!;
-    if (!user.permissions?.includes('manage:orders')) {
-      throw new ForbiddenError('You do not have permission to assign orders');
-    }
-
     const orderId = req.params.id;
     const { assignedStaffId } = req.body;
     const result = await this.orderService.assignOrder(orderId, assignedStaffId);
@@ -95,6 +91,17 @@ export class OrderController {
       data: {
         order: result,
       },
+    });
+  };
+
+  assignPacker = async (req: Request, res: Response): Promise<void> => {
+    const orderId = req.params.id;
+    const { packerId } = req.body;
+    const result = await this.orderFulfillmentService.assignPacker(orderId, packerId);
+
+    res.status(200).json({
+      status: 'success',
+      data: { order: result },
     });
   };
 
@@ -144,5 +151,46 @@ export class OrderController {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename=Invoice_${order.id}.pdf`);
     res.send(pdfBuffer);
+  };
+
+  assignCooler = async (req: Request, res: Response): Promise<void> => {
+    const orderId = req.params.id;
+    const { coolerId } = req.body;
+    const result = await this.orderFulfillmentService.assignCooler(orderId, coolerId);
+
+    res.status(200).json({
+      status: 'success',
+      data: { order: result },
+    });
+  };
+
+  startPacking = async (req: Request, res: Response): Promise<void> => {
+    const orderId = req.params.id;
+    const result = await this.orderFulfillmentService.startPacking(orderId);
+
+    res.status(200).json({
+      status: 'success',
+      data: { order: result },
+    });
+  };
+
+  setCoolerReady = async (req: Request, res: Response): Promise<void> => {
+    const orderId = req.params.id;
+    const result = await this.orderFulfillmentService.setCoolerReady(orderId);
+
+    res.status(200).json({
+      status: 'success',
+      data: { order: result },
+    });
+  };
+
+  setOrderLoaded = async (req: Request, res: Response): Promise<void> => {
+    const orderId = req.params.id;
+    const result = await this.orderFulfillmentService.setOrderLoaded(orderId);
+
+    res.status(200).json({
+      status: 'success',
+      data: { order: result },
+    });
   };
 }

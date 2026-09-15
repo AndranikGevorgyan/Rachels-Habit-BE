@@ -15,7 +15,8 @@ const startServer = async (): Promise<void> => {
     await connectRedis();
   } catch (error) {
     const msg = error instanceof Error ? (error as Error).message : String(error);
-    logger.error(`Failed startup steps: ${msg}`);
+    logger.error(`Failed to connect to Redis (required for rate limiting): ${msg}`);
+    process.exit(1);
   }
 
   const app = createApp();

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Stripe from 'stripe';
 import { OrderWithDetails } from '../entities';
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
@@ -6,30 +5,38 @@ import { logger } from '../shared/logger';
 import { env } from '../config/env';
 
 export class StripeService {
-  private readonly stripe: Stripe;
+  private readonly stripe?: Stripe;
 
   constructor(private readonly orderRepository: IOrderRepository) {
-    this.stripe = new Stripe(env.STRIPE_SECRET_KEY as string, {
-      apiVersion: '2026-06-24.dahlia' as any,
-    });
+    if (env.STRIPE_SECRET_KEY) {
+      this.stripe = new Stripe(env.STRIPE_SECRET_KEY as string, {
+        apiVersion: '2024-06-20' as Stripe.LatestApiVersion,
+      });
+    } else {
+      logger.warn('STRIPE_SECRET_KEY is missing. Stripe integrations will not work.');
+    }
   }
 
   async createBankTransferIntent(
     order: OrderWithDetails,
   ): Promise<{ clientSecret: string; intentId: string }> {
+    if (!this.stripe) {
+      throw new Error('Stripe is not initialized. Please configure STRIPE_SECRET_KEY.');
+    }
+
     const customer = await this.stripe.customers.create({
       email: order.users.find((u) => u.role === 'customer')?.email || 'unknown@customer.com',
       name: order.users.find((u) => u.role === 'customer')?.name || 'Unknown Customer',
     });
 
     const paymentIntent = await this.stripe.paymentIntents.create({
-      amount: order.totalPrice, // in cents
+      amount: order.totalPrice + order.deliveryFee, // totalPrice + deliveryFee, both in cents
       currency: 'usd',
       customer: customer.id,
       payment_method_types: ['customer_balance'],
       payment_method_data: {
         type: 'customer_balance',
-      } as any,
+      },
       payment_method_options: {
         customer_balance: {
           funding_type: 'bank_transfer',
@@ -76,6 +83,9 @@ export class StripeService {
     signature: string | string[],
     secret: string,
   ): Stripe.Event {
+    if (!this.stripe) {
+      throw new Error('Stripe is not initialized.');
+    }
     return this.stripe.webhooks.constructEvent(payload, signature, secret);
   }
 }

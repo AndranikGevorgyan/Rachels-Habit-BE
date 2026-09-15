@@ -1,0 +1,54 @@
+import {
+  pgTable,
+  uuid,
+  varchar,
+  integer,
+  jsonb,
+  text,
+  timestamp,
+  index,
+} from 'drizzle-orm/pg-core';
+import { distributors } from './distributor.entity';
+import { sources } from './source.entity';
+import { categories } from './category.entity';
+
+export const items = pgTable(
+  'items',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    itemCode: varchar('item_code', { length: 50 }).notNull().unique(), // e.g. IT-000001
+    name: varchar('name', { length: 255 }).notNull(),
+    description: text('description'),
+    categoryId: uuid('category_id')
+      .references(() => categories.id)
+      .notNull(),
+    subCategory: varchar('sub_category', { length: 100 }),
+
+    // Media
+    photos: jsonb('photos'), // Array of up to 3 photo URLs
+
+    // Pricing & Purchase Info
+    buyingUnit: varchar('buying_unit', { length: 100 }), // e.g. Case/Box
+    buyingPrice: integer('buying_price').default(0).notNull(), // in cents
+    contents: integer('contents').default(1).notNull(), // e.g. 16
+    singleItemUnit: varchar('single_item_unit', { length: 100 }), // e.g. 1 steak (12 oz)
+    costPerUnit: integer('cost_per_unit').default(0).notNull(), // calculated
+
+    // Relationships
+    distributorId: uuid('distributor_id')
+      .references(() => distributors.id)
+      .notNull(),
+    sourceId: uuid('source_id').references(() => sources.id), // optional or required based on business logic
+
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (t) => ({
+    distributorIdx: index('idx_items_distributor_id').on(t.distributorId),
+    sourceIdx: index('idx_items_source_id').on(t.sourceId),
+    categoryIdx: index('idx_items_category_id').on(t.categoryId),
+  }),
+);
+
+export type Item = typeof items.$inferSelect;
+export type NewItem = typeof items.$inferInsert;

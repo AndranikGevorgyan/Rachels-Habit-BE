@@ -1,10 +1,11 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { eq } from 'drizzle-orm';
-import { products } from '../entities';
-import { BadRequestError } from '../shared/errors/app-error';
+import { db } from '../db/connection';
+import { products, inventory } from '../entities';
+
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export async function returnItemsStock(
-  tx: any,
+  tx: Transaction,
   itemsList: { productId: string; quantity: number }[],
 ) {
   for (const item of itemsList) {
@@ -14,17 +15,39 @@ export async function returnItemsStock(
       .where(eq(products.id, item.productId))
       .limit(1);
     if (product) {
-      const newStock = product.stock + item.quantity;
-      await tx
-        .update(products)
-        .set({ stock: newStock, inStock: newStock > 0 })
-        .where(eq(products.id, product.id));
+      await tx.insert(inventory).values({
+        itemId: product.itemId,
+        quantity: item.quantity,
+        status: 'in_stock',
+        location: 'Returned',
+      });
+    }
+  }
+}
+
+export async function receiveItemsStock(
+  tx: Transaction,
+  itemsList: { productId: string; quantity: number }[],
+) {
+  for (const item of itemsList) {
+    const [product] = await tx
+      .select()
+      .from(products)
+      .where(eq(products.id, item.productId))
+      .limit(1);
+    if (product) {
+      await tx.insert(inventory).values({
+        itemId: product.itemId,
+        quantity: item.quantity,
+        status: 'in_stock',
+        location: 'Warehouse',
+      });
     }
   }
 }
 
 export async function deductItemsStock(
-  tx: any,
+  tx: Transaction,
   itemsList: { productId: string; quantity: number }[],
 ) {
   for (const item of itemsList) {
@@ -34,22 +57,18 @@ export async function deductItemsStock(
       .where(eq(products.id, item.productId))
       .limit(1);
     if (product) {
-      if (product.stock < item.quantity) {
-        throw new BadRequestError(
-          `Insufficient stock for product: ${product.name}. Available: ${product.stock}, Required: ${item.quantity}`,
-        );
-      }
-      const newStock = product.stock - item.quantity;
-      await tx
-        .update(products)
-        .set({ stock: newStock, inStock: newStock > 0 })
-        .where(eq(products.id, product.id));
+      await tx.insert(inventory).values({
+        itemId: product.itemId,
+        quantity: -item.quantity,
+        status: 'shipped',
+        location: 'Sold',
+      });
     }
   }
 }
 
 export async function adjustStockForStatusChange(
-  tx: any,
+  tx: Transaction,
   orderType: string,
   oldStatus: string,
   newStatus: string,
@@ -63,7 +82,7 @@ export async function adjustStockForStatusChange(
     }
   } else if (orderType === 'distributor') {
     if (newStatus === 'delivered') {
-      await returnItemsStock(tx, itemsList);
+      await receiveItemsStock(tx, itemsList);
     } else if (oldStatus === 'delivered') {
       await deductItemsStock(tx, itemsList);
     }

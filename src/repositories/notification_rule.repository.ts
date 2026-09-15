@@ -1,3 +1,4 @@
+import { NotFoundError } from '../shared/errors/app-error';
 import { eq, and } from 'drizzle-orm';
 import { db } from '../db/connection';
 import {
@@ -25,6 +26,12 @@ export class NotificationRuleRepository implements INotificationRuleRepository {
       .limit(1);
     return result || null;
   }
+  async findByIdOrThrow(id: string): Promise<NotificationRule> {
+    const record = await this.findById(id);
+    if (!record) throw new NotFoundError(`Record with ID ${id} not found`);
+    return record;
+  }
+
 
   async findByActionAndMethod(action: string, method: string): Promise<NotificationRule[]> {
     return db

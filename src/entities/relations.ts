@@ -1,8 +1,15 @@
 import { relations } from 'drizzle-orm';
 import { roles } from './role.entity';
 import { users } from './user.entity';
-import { products, categories, productCategories } from './product.entity';
+import { products } from './product.entity';
+import { categories, productCategories } from './category.entity';
+import { items } from './item.entity';
+import { inventory } from './inventory.entity';
+import { distributors } from './distributor.entity';
+import { sources } from './source.entity';
+import { coolers } from './cooler.entity';
 import { orders, orderItems, orderUsers } from './order.entity';
+import { rejectedItems } from './rejected_item.entity';
 
 export const rolesRelations = relations(roles, ({ many }) => ({
   users: many(users),
@@ -12,15 +19,49 @@ export const rolesRelations = relations(roles, ({ many }) => ({
 export const usersRelations = relations(users, ({ one, many }) => ({
   role: one(roles, { fields: [users.roleId], references: [roles.id] }),
   orderUsers: many(orderUsers),
+  distributor: one(distributors, { fields: [users.distributorId], references: [distributors.id] }),
 }));
 
-export const productsRelations = relations(products, ({ many }) => ({
+export const distributorsRelations = relations(distributors, ({ many }) => ({
+  users: many(users),
+  sources: many(sources),
+  items: many(items),
+}));
+
+export const sourcesRelations = relations(sources, ({ one, many }) => ({
+  distributor: one(distributors, {
+    fields: [sources.distributorId],
+    references: [distributors.id],
+  }),
+  items: many(items),
+}));
+
+export const itemsRelations = relations(items, ({ one, many }) => ({
+  distributor: one(distributors, { fields: [items.distributorId], references: [distributors.id] }),
+  source: one(sources, { fields: [items.sourceId], references: [sources.id] }),
+  category: one(categories, { fields: [items.categoryId], references: [categories.id] }),
+  products: many(products),
+  inventory: many(inventory),
+}));
+
+export const inventoryRelations = relations(inventory, ({ one }) => ({
+  item: one(items, { fields: [inventory.itemId], references: [items.id] }),
+  distributorOrder: one(orders, {
+    fields: [inventory.distributorOrderId],
+    references: [orders.id],
+  }),
+}));
+
+export const productsRelations = relations(products, ({ one, many }) => ({
+  item: one(items, { fields: [products.itemId], references: [items.id] }),
   orderItems: many(orderItems),
   productCategories: many(productCategories),
+  rejectedItems: many(rejectedItems),
 }));
 
 export const categoriesRelations = relations(categories, ({ many }) => ({
   productCategories: many(productCategories),
+  items: many(items),
 }));
 
 export const productCategoriesRelations = relations(productCategories, ({ one }) => ({
@@ -31,9 +72,17 @@ export const productCategoriesRelations = relations(productCategories, ({ one })
   }),
 }));
 
-export const ordersRelations = relations(orders, ({ many }) => ({
+export const coolersRelations = relations(coolers, ({ one, many }) => ({
+  customer: one(users, { fields: [coolers.customerId], references: [users.id] }),
+  orders: many(orders),
+}));
+
+export const ordersRelations = relations(orders, ({ one, many }) => ({
   items: many(orderItems),
   users: many(orderUsers),
+  rejectedItems: many(rejectedItems),
+  packer: one(users, { fields: [orders.packerId], references: [users.id] }),
+  cooler: one(coolers, { fields: [orders.coolerId], references: [coolers.id] }),
 }));
 
 export const orderItemsRelations = relations(orderItems, ({ one }) => ({
@@ -45,4 +94,9 @@ export const orderUsersRelations = relations(orderUsers, ({ one }) => ({
   order: one(orders, { fields: [orderUsers.orderId], references: [orders.id] }),
   user: one(users, { fields: [orderUsers.userId], references: [users.id] }),
   role: one(roles, { fields: [orderUsers.roleId], references: [roles.id] }),
+}));
+
+export const rejectedItemsRelations = relations(rejectedItems, ({ one }) => ({
+  order: one(orders, { fields: [rejectedItems.orderId], references: [orders.id] }),
+  product: one(products, { fields: [rejectedItems.productId], references: [products.id] }),
 }));

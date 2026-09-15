@@ -1,7 +1,12 @@
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { IUserRepository } from '../repositories/auth.repository';
+import { getAuth } from 'firebase-admin/auth';
+import { firebaseApp } from '../config/firebase';
+import {
+  IAuthRepository,
+  UserWithRole,
+} from '../interfaces/repositories/auth.repository.interface';
 import {
   RegisterInput,
   LoginInput,
@@ -16,11 +21,11 @@ import {
   UnauthorizedError,
   BadRequestError,
   NotFoundError,
+  ForbiddenError,
 } from '../shared/errors/app-error';
 import { redisClient } from '../db/redis';
 import { EmailService } from './email.service';
 
-import { UserWithRole } from '../repositories/auth.repository';
 import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
 import { env } from '../config/env';
 
@@ -31,7 +36,7 @@ interface AuthResponse {
 
 export class AuthService {
   constructor(
-    private readonly userRepository: IUserRepository,
+    private readonly authRepository: IAuthRepository,
     private readonly roleRepository: IRoleRepository,
     private readonly emailService: EmailService,
   ) {}
@@ -41,15 +46,14 @@ export class AuthService {
       { id: user.id, email: user.email, role: user.role, permissions: user.permissions },
       env.JWT_SECRET,
       {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        expiresIn: env.JWT_EXPIRES_IN as any,
+        expiresIn: env.JWT_EXPIRES_IN as unknown as number,
       },
     );
   }
 
   private sanitizeUser(user: UserWithRole): Omit<UserWithRole, 'password'> {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { password, ...userWithoutPassword } = user;
+    const userWithoutPassword = { ...user } as Omit<UserWithRole, 'password'>;
+    delete (userWithoutPassword as unknown as { password?: string }).password;
     return userWithoutPassword;
   }
 
@@ -59,7 +63,7 @@ export class AuthService {
       throw new BadRequestError('Email address must be verified before registration');
     }
 
-    const existingUser = await this.userRepository.findByEmail(input.email);
+    const existingUser = await this.authRepository.findByEmail(input.email);
     if (existingUser) {
       throw new ConflictError('A user with this email address already exists');
     }
@@ -70,7 +74,7 @@ export class AuthService {
     const roleRecord = await this.roleRepository.findByName(input.role || 'customer');
     if (!roleRecord) throw new BadRequestError('Invalid role');
 
-    const createdUser = await this.userRepository.create({
+    const createdUser = await this.authRepository.create({
       email: input.email,
       password: hashedPassword,
       name: `${input.firstName} ${input.lastName}`,
@@ -99,9 +103,13 @@ export class AuthService {
   }
 
   async login(input: LoginInput): Promise<AuthResponse> {
-    const user = await this.userRepository.findByEmail(input.email);
+    const user = await this.authRepository.findByEmail(input.email);
     if (!user) {
       throw new UnauthorizedError('Invalid email or password');
+    }
+
+    if (user.isBlocked) {
+      throw new ForbiddenError('Your account has been blocked. Please contact support.');
     }
 
     if (user.role === 'customer') {
@@ -131,9 +139,30 @@ export class AuthService {
   }
 
   async socialLogin(input: SocialLoginInput): Promise<AuthResponse> {
-    const existingUser = await this.userRepository.findByEmail(input.email);
+    if (firebaseApp) {
+      try {
+        const decodedToken = await getAuth(firebaseApp).verifyIdToken(input.idToken);
+        if (decodedToken.email !== input.email) {
+          throw new UnauthorizedError('Token email does not match provided email');
+        }
+      } catch (error) {
+        throw new UnauthorizedError('Invalid or expired ID token');
+      }
+    } else {
+      // In development/testing environments without Firebase configured, we might bypass or warn
+      // For production, we should throw if firebaseApp is not initialized
+      if (process.env.NODE_ENV === 'production') {
+        throw new Error('Firebase Admin is not initialized');
+      }
+    }
+
+    const existingUser = await this.authRepository.findByEmail(input.email);
 
     if (existingUser) {
+      if (existingUser.isBlocked) {
+        throw new ForbiddenError('Your account has been blocked. Please contact support.');
+      }
+
       if (existingUser.role !== 'customer') {
         throw new ConflictError(
           'This email is registered for a staff or admin account. Please log in using your credentials.',
@@ -161,7 +190,7 @@ export class AuthService {
     const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : null;
 
     // Register new Customer via social media login
-    const createdUser = await this.userRepository.create({
+    const createdUser = await this.authRepository.create({
       email: input.email,
       name: input.name,
       firstName,
@@ -179,7 +208,7 @@ export class AuthService {
   }
 
   async forgotPassword(input: ForgotPasswordInput): Promise<void> {
-    const user = await this.userRepository.findByEmail(input.email);
+    const user = await this.authRepository.findByEmail(input.email);
     if (!user) {
       // Don't throw an error to prevent email enumeration attacks
       return;
@@ -193,7 +222,7 @@ export class AuthService {
     const resetCode = Math.floor(10000 + crypto.randomInt(90000)).toString();
 
     // Store token in Redis with 1 hour expiration
-    await redisClient.set(`pwd_reset:${resetCode}`, user.email, {
+    await redisClient.set(`pwd_reset:${user.email}`, resetCode, {
       EX: 3600,
     });
 
@@ -207,7 +236,7 @@ export class AuthService {
       throw new BadRequestError('Email address must be verified before resetting password');
     }
 
-    const user = await this.userRepository.findByEmail(input.email);
+    const user = await this.authRepository.findByEmail(input.email);
     if (!user) {
       throw new NotFoundError('User not found');
     }
@@ -215,14 +244,14 @@ export class AuthService {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(input.newPassword, salt);
 
-    await this.userRepository.updatePassword(user.id, hashedPassword);
+    await this.authRepository.updatePassword(user.id, hashedPassword);
 
     // Delete verification flag after successful use
     await redisClient.del(`auth_verified:reset_password:${input.email}`);
   }
 
   async sendSignupVerification(input: SendSignupVerificationInput): Promise<void> {
-    const existingUser = await this.userRepository.findByEmail(input.email);
+    const existingUser = await this.authRepository.findByEmail(input.email);
     if (existingUser) {
       throw new ConflictError('A user with this email address already exists');
     }
@@ -231,7 +260,7 @@ export class AuthService {
     const verificationCode = Math.floor(10000 + crypto.randomInt(90000)).toString();
 
     // Store in Redis (1 hour expiry)
-    await redisClient.set(`signup_verification:${verificationCode}`, input.email, {
+    await redisClient.set(`signup_verification:${input.email}`, verificationCode, {
       EX: 3600,
     });
 
@@ -240,9 +269,9 @@ export class AuthService {
 
   async verifyAuthCode(input: VerifyAuthCodeInput): Promise<void> {
     const prefix = input.type === 'signup' ? 'signup_verification' : 'pwd_reset';
-    const storedEmail = await redisClient.get(`${prefix}:${input.code}`);
+    const storedCode = await redisClient.get(`${prefix}:${input.email}`);
 
-    if (!storedEmail || storedEmail !== input.email) {
+    if (!storedCode || storedCode !== input.code) {
       throw new BadRequestError('Invalid or expired verification code');
     }
 
@@ -252,7 +281,7 @@ export class AuthService {
     });
 
     // Delete the code so it cannot be reused
-    await redisClient.del(`${prefix}:${input.code}`);
+    await redisClient.del(`${prefix}:${input.email}`);
   }
 
   async logout(token: string): Promise<void> {

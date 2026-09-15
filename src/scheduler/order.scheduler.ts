@@ -15,5 +15,17 @@ export const startOrderScheduler = () => {
     }
   });
 
-  logger.info('Order scheduler started. Cron job running daily at midnight.');
+  // Run every Wednesday at 6 AM to process weekly subscriptions
+  cron.schedule('0 6 * * 3', async () => {
+    try {
+      const createdCount = await orderService.processWeeklySubscriptions();
+      if (createdCount > 0) {
+        logger.info(`Order scheduler: Automatically generated ${createdCount} weekly subscription orders.`);
+      }
+    } catch (error: unknown) {
+      logger.error(`Error in order scheduler (weekly subs): ${(error as Error).message}`);
+    }
+  });
+
+  logger.info('Order scheduler started. Cron jobs configured.');
 };

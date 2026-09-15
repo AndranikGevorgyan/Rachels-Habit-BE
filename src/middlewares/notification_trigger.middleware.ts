@@ -1,8 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { db } from '../db/connection';
-import { notificationRules } from '../entities/notification_rule.entity';
-import { scheduledNotifications } from '../entities/scheduled_notification.entity';
-import { eq, and } from 'drizzle-orm';
+import { notificationRuleRepository, scheduledNotificationRepository } from '../container';
 import { logger } from '../shared/logger';
 import { AuthenticatedRequest } from './auth.middleware';
 
@@ -57,19 +54,14 @@ export const notificationTriggerMiddleware = (req: Request, res: Response, next:
         const endpoint = `${req.baseUrl}${routePath}`.replace(/\/+$/, '');
         const method = req.method.toUpperCase();
 
-        const rules = await db
-          .select()
-          .from(notificationRules)
-          .where(
-            and(eq(notificationRules.action, endpoint), eq(notificationRules.httpMethod, method)),
-          );
+        const rules = await notificationRuleRepository.findByActionAndMethod(endpoint, method);
 
         for (const rule of rules) {
           const processedTitle = replaceTemplates(rule.title, req);
           const processedSubtext = replaceTemplates(rule.subtext, req);
           const scheduledFor = calculateScheduledTime(rule.scheduleDelay, rule.scheduleUnit);
 
-          await db.insert(scheduledNotifications).values({
+          await scheduledNotificationRepository.create({
             title: processedTitle,
             body: processedSubtext,
             scheduledFor,

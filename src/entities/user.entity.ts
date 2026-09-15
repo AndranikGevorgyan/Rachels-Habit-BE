@@ -1,13 +1,4 @@
-import {
-  pgTable,
-  uuid,
-  varchar,
-  timestamp,
-  boolean,
-  jsonb,
-  text,
-  index,
-} from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, timestamp, boolean, index } from 'drizzle-orm/pg-core';
 import { roles } from './role.entity';
 
 export const users = pgTable(
@@ -27,6 +18,7 @@ export const users = pgTable(
     providerId: varchar('provider_id', { length: 255 }), // ID returned by OAuth provider
     isSubscribed: boolean('is_subscribed').default(false).notNull(),
     pushToken: varchar('push_token', { length: 255 }),
+    quickbooksCustomerId: varchar('quickbooks_customer_id', { length: 255 }),
     isBlocked: boolean('is_blocked').default(false).notNull(),
     status: varchar('status', { length: 50 }).default('regular').notNull(),
 
@@ -41,18 +33,8 @@ export const users = pgTable(
     zipCode: varchar('zip_code', { length: 50 }),
     heardFrom: varchar('heard_from', { length: 255 }),
 
-    // Distributor Fields
-    companyName: varchar('company_name', { length: 255 }),
-    paymentTerms: varchar('payment_terms', { length: 50 }),
-    deliverySchedule: jsonb('delivery_schedule'), // array of delivery days/times
-    contacts: jsonb('contacts'), // array of contact objects
-    documents: jsonb('documents'), // array of uploaded documents
-    notes: text('notes'),
-
-    // Source Fields
-    logoUrl: varchar('logo_url', { length: 255 }),
-    description: text('description'),
-    distributorId: uuid('distributor_id'), // Optional link to a distributor user
+    // Link to Distributor if the user is a distributor employee
+    distributorId: uuid('distributor_id'),
 
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),

@@ -1,0 +1,15 @@
+import { Inventory, NewInventory } from '../../entities/inventory.entity';
+
+export interface IInventoryRepository {
+  findAll(filters?: {
+    itemId?: string;
+    location?: string;
+    distributorOrderId?: string;
+  }): Promise<Inventory[]>;
+  findById(id: string): Promise<Inventory | null>;
+  findByIdOrThrow(id: string): Promise<Inventory>;
+  create(data: NewInventory): Promise<Inventory>;
+  update(id: string, data: Partial<Inventory>): Promise<Inventory | null>;
+  delete(id: string): Promise<void>;
+  bulkCreate(data: NewInventory[]): Promise<Inventory[]>;
+}

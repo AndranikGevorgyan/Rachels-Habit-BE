@@ -7,7 +7,8 @@ export function mapRelationalOrderToDetails(
       quantity: number;
       price: number;
       cost: number;
-      product: { name: string };
+      frequency?: 'one_time' | 'weekly';
+      product: { merchandisingName?: string | null };
     }[];
     users: { user: { id: string; name: string; email: string }; role: { name: string } }[];
   },
@@ -16,6 +17,7 @@ export function mapRelationalOrderToDetails(
     id: order.id,
     orderNumber: order.orderNumber,
     type: order.type,
+    distributorId: order.distributorId,
     communicationChannel: order.communicationChannel,
     status: order.status,
     totalPrice: order.totalPrice,
@@ -26,13 +28,20 @@ export function mapRelationalOrderToDetails(
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
     quickbooksInvoiceId: order.quickbooksInvoiceId,
+    packerId: order.packerId,
+    coolerId: order.coolerId,
+    packingStartedAt: order.packingStartedAt,
+    coolerReadyAt: order.coolerReadyAt,
+    loadedAt: order.loadedAt,
+    receivedAt: order.receivedAt,
+    validatedAt: order.validatedAt,
     items: (order.items || []).map((item) => ({
       productId: item.productId,
-      name: item.product?.name || '',
+      name: item.product?.merchandisingName || '',
       quantity: item.quantity,
       price: item.price,
       cost: item.cost,
-      frequency: (item as any).frequency || 'one_time',
+      frequency: item.frequency || 'one_time',
     })),
     users: (order.users || []).map((userLink) => ({
       id: userLink.user?.id || '',

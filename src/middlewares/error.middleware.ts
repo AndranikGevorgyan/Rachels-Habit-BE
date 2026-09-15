@@ -1,10 +1,19 @@
 import { ErrorRequestHandler } from 'express';
 import { AppError, ValidationError } from '../shared/errors/app-error';
+import { ZodError } from 'zod';
 import { logger } from '../shared/logger';
 import { env } from '../config/env';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+  if (err instanceof ZodError) {
+    res.status(400).json({
+      status: 'error',
+      message: 'Validation failed',
+      errors: err.errors,
+    });
+    return;
+  }
   if (err instanceof AppError) {
     const errorResponse: Record<string, unknown> = {
       status: 'error',

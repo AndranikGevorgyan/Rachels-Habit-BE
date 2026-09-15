@@ -1,6 +1,11 @@
 import { Request, Response } from 'express';
 import { UserService } from '../services/user.service';
-import { GetUsersQueryInput, CreateUserInput, UpdateUserInput, AdminAddUserInput } from '../dtos/user.dto';
+import {
+  GetUsersQueryInput,
+  CreateUserInput,
+  UpdateUserInput,
+  AdminAddUserInput,
+} from '../dtos/user.dto';
 
 export class UserController {
   constructor(private readonly userService: UserService) {}
@@ -58,7 +63,6 @@ export class UserController {
     });
   };
 
-
   updateUser = async (
     req: Request<{ id: string }, Record<string, never>, UpdateUserInput>,
     res: Response,
@@ -68,6 +72,14 @@ export class UserController {
     res.status(200).json({
       status: 'success',
       data: { user },
+    });
+  };
+
+  deleteUser = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
+    await this.userService.deleteUser(req.params.id);
+    res.status(204).json({
+      status: 'success',
+      data: null,
     });
   };
 

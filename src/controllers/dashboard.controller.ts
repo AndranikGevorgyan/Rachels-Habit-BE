@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Request, Response } from 'express';
 import { DashboardService } from '../services/dashboard.service';
 import { ChartQueryInput } from '../dtos/dashboard.dto';

@@ -1,6 +1,5 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { db } from '../db/connection';
-import { users, User, UserWithRole } from '../entities/user.entity';
+import { users, User, UserWithRole, NewUser } from '../entities/user.entity';
 import { roles } from '../entities/role.entity';
 import { eq, and, or, ilike, desc, count } from 'drizzle-orm';
 import { NotFoundError } from '../shared/errors/app-error';
@@ -30,13 +29,7 @@ export class UserRepository implements IUserRepository {
     if (filters.distributorId) conditions.push(eq(users.distributorId, filters.distributorId));
     if (filters.search) {
       const searchPattern = `%${filters.search}%`;
-      conditions.push(
-        or(
-          ilike(users.name, searchPattern),
-          ilike(users.companyName, searchPattern),
-          ilike(users.email, searchPattern),
-        ),
-      );
+      conditions.push(or(ilike(users.name, searchPattern), ilike(users.email, searchPattern)));
     }
     if (filters.location) {
       const locationPattern = `%${filters.location}%`;
@@ -98,12 +91,15 @@ export class UserRepository implements IUserRepository {
     if (!record) return null;
     return { ...record.user, role: record.roleName, permissions: record.permissions };
   }
+  async findByIdOrThrow(userId: string): Promise<UserWithRole> {
+    const record = await this.findById(userId);
+    if (!record) throw new NotFoundError(`Record with ID ${userId} not found`);
+    return record;
+  }
 
-  async create(userData: Partial<User>): Promise<UserWithRole> {
-    const [newUser] = await db
-      .insert(users)
-      .values(userData as any)
-      .returning();
+
+  async create(userData: NewUser): Promise<UserWithRole> {
+    const [newUser] = await db.insert(users).values(userData).returning();
     const [role] = await db.select().from(roles).where(eq(roles.id, newUser.roleId)).limit(1);
     return { ...newUser, role: role.name, permissions: role.permissions };
   }
@@ -123,7 +119,11 @@ export class UserRepository implements IUserRepository {
   }
 
   async delete(userId: string): Promise<boolean> {
-    const [deletedUser] = await db.delete(users).where(eq(users.id, userId)).returning();
+    const [deletedUser] = await db
+      .update(users)
+      .set({ status: 'inactive', updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
     return !!deletedUser;
   }
 }

@@ -1,14 +1,13 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
 import { User, UserWithRole } from '../entities/user.entity';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import bcrypt from 'bcryptjs';
-import { RoleRepository } from '../repositories/role.repository';
+import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
 
 export class UserService {
   constructor(
     private readonly userRepository: IUserRepository,
-    private readonly roleRepository: RoleRepository,
+    private readonly roleRepository: IRoleRepository,
   ) {}
 
   async getUsers(
@@ -54,35 +53,38 @@ export class UserService {
       roleId = roleRecord.id;
     }
 
-    const { role, ...dataToInsert } = userData;
+    const dataToInsert = { ...userData };
+    delete dataToInsert.role;
     if (roleId) Object.assign(dataToInsert, { roleId });
 
     const newUser = await this.userRepository.create(dataToInsert);
-    const { password, ...userWithoutPassword } = newUser;
-    return userWithoutPassword as Omit<UserWithRole, 'password'>;
+    const userWithoutPassword = { ...newUser } as Omit<UserWithRole, 'password'>;
+    delete (userWithoutPassword as unknown as { password?: string }).password;
+    return userWithoutPassword;
   }
 
   async updateUser(
     userId: string,
     updateData: Partial<User> & { role?: string },
   ): Promise<Omit<UserWithRole, 'password'>> {
-    if (updateData.role === 'customer') {
-      throw new BadRequestError('Admin cannot update user role to customer.');
-    }
-
-    let roleId = undefined;
+    await this.userRepository.findByIdOrThrow(userId);
+    let roleId: string | undefined;
     if (updateData.role) {
       const roleRecord = await this.roleRepository.findByName(updateData.role);
-      if (!roleRecord) throw new BadRequestError('Invalid role');
+      if (!roleRecord) throw new BadRequestError('Invalid role specified');
       roleId = roleRecord.id;
     }
 
-    const { role, ...dataToUpdate } = updateData;
+    const dataToUpdate = { ...updateData };
+    delete dataToUpdate.role;
+    delete dataToUpdate.password;
+
     if (roleId) Object.assign(dataToUpdate, { roleId });
 
     const updatedUser = await this.userRepository.update(userId, dataToUpdate);
-    const { password, ...userWithoutPassword } = updatedUser;
-    return userWithoutPassword as Omit<UserWithRole, 'password'>;
+    const userWithoutPassword = { ...updatedUser } as Omit<UserWithRole, 'password'>;
+    delete (userWithoutPassword as unknown as { password?: string }).password;
+    return userWithoutPassword;
   }
 
   async deleteUser(userId: string): Promise<boolean> {

@@ -1,0 +1,66 @@
+import { NotFoundError } from '../shared/errors/app-error';
+import { db } from '../db/connection';
+import { inventory, Inventory, NewInventory } from '../entities';
+import { eq, and } from 'drizzle-orm';
+import { IInventoryRepository } from '../interfaces/repositories/inventory.repository.interface';
+
+export class InventoryRepository implements IInventoryRepository {
+  async findAll(filters?: {
+    itemId?: string;
+    location?: string;
+    distributorOrderId?: string;
+  }): Promise<Inventory[]> {
+    const conditions = [];
+
+    if (filters?.itemId) {
+      conditions.push(eq(inventory.itemId, filters.itemId));
+    }
+    if (filters?.location) {
+      conditions.push(eq(inventory.location, filters.location));
+    }
+    if (filters?.distributorOrderId) {
+      conditions.push(eq(inventory.distributorOrderId, filters.distributorOrderId));
+    }
+
+    const query = db.select().from(inventory);
+
+    if (conditions.length > 0) {
+      query.where(and(...conditions));
+    }
+
+    return query;
+  }
+
+  async findById(id: string): Promise<Inventory | null> {
+    const result = await db.select().from(inventory).where(eq(inventory.id, id)).limit(1);
+    return result[0] || null;
+  }
+  async findByIdOrThrow(id: string): Promise<Inventory> {
+    const record = await this.findById(id);
+    if (!record) throw new NotFoundError(`Record with ID ${id} not found`);
+    return record;
+  }
+
+
+  async create(data: NewInventory): Promise<Inventory> {
+    const [created] = await db.insert(inventory).values(data).returning();
+    return created;
+  }
+
+  async update(id: string, data: Partial<Inventory>): Promise<Inventory | null> {
+    const [updated] = await db
+      .update(inventory)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(inventory.id, id))
+      .returning();
+    return updated || null;
+  }
+
+  async delete(id: string): Promise<void> {
+    await db.delete(inventory).where(eq(inventory.id, id));
+  }
+
+  async bulkCreate(data: NewInventory[]): Promise<Inventory[]> {
+    return db.insert(inventory).values(data).returning();
+  }
+}

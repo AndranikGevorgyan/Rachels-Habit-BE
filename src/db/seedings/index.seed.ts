@@ -1,8 +1,18 @@
 import { logger } from '../../shared/logger';
 import { db } from '../connection';
-import { roles, users, categories, products, productCategories } from '../../entities';
+import {
+  roles,
+  users,
+  categories,
+  products,
+  productCategories,
+  distributors,
+  sources,
+  items,
+} from '../../entities';
 import { eq } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 
 const defaultRoles = [
   {
@@ -15,14 +25,17 @@ const defaultRoles = [
       'manage:products',
       'manage:inventory',
       'manage:roles',
+      'manage:receiving',
+      'manage:coolers',
+      'view:all_coolers',
     ],
   },
   {
     name: 'warehouse',
     description: 'Warehouse staff',
-    permissions: ['manage:orders', 'manage:inventory'],
+    permissions: ['manage:orders', 'manage:inventory', 'manage:receiving', 'manage:coolers', 'view:all_coolers'],
   },
-  { name: 'driver', description: 'Delivery driver', permissions: ['update:order_status'] },
+  { name: 'driver', description: 'Delivery driver', permissions: ['update:order_status', 'view:all_coolers'] },
   {
     name: 'distributor',
     description: 'Distributor user',
@@ -131,67 +144,114 @@ export async function seed() {
 
   const allCategories = await db.select().from(categories);
 
-  // 4. Products
-  logger.info('Seeding products...');
-  const dummyProducts = [
+  logger.info('Seeding distributors, sources, items, and products...');
+
+  // Create Distributor (idempotent)
+  let [distributor] = await db
+    .select()
+    .from(distributors)
+    .where(eq(distributors.distributorCode, 'DIS-10001'))
+    .limit(1);
+
+  if (!distributor) {
+    [distributor] = await db
+      .insert(distributors)
+      .values({
+        distributorCode: 'DIS-10001',
+        name: 'Sysco',
+        contacts: [
+          {
+            firstName: 'John',
+            lastName: 'Sysco',
+            email: 'john@sysco.example.com',
+            phone: '555-0100',
+          },
+        ],
+      })
+      .returning();
+  }
+
+  // Create Source (idempotent)
+  let [source] = await db
+    .select()
+    .from(sources)
+    .where(eq(sources.sourceCode, 'SRC-10001'))
+    .limit(1);
+
+  if (!source) {
+    [source] = await db
+      .insert(sources)
+      .values({
+        distributorId: distributor.id,
+        sourceCode: 'SRC-10001',
+        name: 'Local Farms Co',
+        description: 'Farmer Bob',
+      })
+      .returning();
+  }
+
+  // Create Items (Wholesale) - idempotent
+  const dummyItems = [
     {
-      name: 'Premium Steak',
-      type: 'meat',
-      costPerUnit: 2999,
-      sellingPrice: 3499,
-      buyingPrice: 1500,
-      stock: 50,
-      inStock: true,
-      category: 'Protein',
-      imageUrl: 'https://images.unsplash.com/photo-1600891964092-4316c288032e',
+      itemCode: 'IT-001',
+      name: 'Premium Steak (Wholesale)',
+      categoryId: allCategories.find((c) => c.name === 'Protein')!.id,
+      distributorId: distributor.id,
+      sourceId: source.id,
+      buyingPrice: 1500, // 15.00
+      costPerUnit: 1500,
     },
     {
-      name: 'Organic Apples',
-      type: 'produce',
-      costPerUnit: 499,
-      sellingPrice: 599,
-      buyingPrice: 200,
-      stock: 100,
-      inStock: true,
-      category: 'Produce',
-      imageUrl: 'https://images.unsplash.com/photo-1560806887-1e4cd0b6fac6',
+      itemCode: 'IT-002',
+      name: 'Organic Apples (Wholesale)',
+      categoryId: allCategories.find((c) => c.name === 'Produce')!.id,
+      distributorId: distributor.id,
+      sourceId: source.id,
+      buyingPrice: 200, // 2.00
+      costPerUnit: 200,
     },
     {
-      name: 'Whole Milk',
-      type: 'dairy',
-      costPerUnit: 349,
-      sellingPrice: 449,
-      buyingPrice: 150,
-      stock: 20,
-      inStock: true,
-      category: 'Dairy',
-      imageUrl: 'https://images.unsplash.com/photo-1550583724-b2692b85b150',
+      itemCode: 'IT-003',
+      name: 'Whole Milk (Wholesale)',
+      categoryId: allCategories.find((c) => c.name === 'Dairy')!.id,
+      distributorId: distributor.id,
+      sourceId: source.id,
+      buyingPrice: 150, // 1.50
+      costPerUnit: 150,
     },
   ];
 
-  for (const p of dummyProducts) {
-    const [existing] = await db.select().from(products).where(eq(products.name, p.name)).limit(1);
-    let productId = existing?.id;
-    if (!existing) {
-      const [inserted] = await db
-        .insert(products)
-        .values({
-          name: p.name,
-          type: p.type,
-          costPerUnit: p.costPerUnit,
-          sellingPrice: p.sellingPrice,
-          buyingPrice: p.buyingPrice,
-          stock: p.stock,
-          inStock: p.inStock,
-        })
-        .returning();
-      productId = inserted.id;
+  for (const it of dummyItems) {
+    const [existingItem] = await db
+      .select()
+      .from(items)
+      .where(eq(items.itemCode, it.itemCode))
+      .limit(1);
 
-      const cat = allCategories.find((c) => c.name === p.category);
-      if (cat) {
-        await db.insert(productCategories).values({ productId, categoryId: cat.id });
-      }
+    if (existingItem) {
+      continue; // Skip already-seeded items
     }
+
+    const [insertedItem] = await db.insert(items).values(it).returning();
+
+    // Create Retail Product mapping to this item
+    const productId = `PR-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    const [insertedProduct] = await db
+      .insert(products)
+      .values({
+        productId,
+        itemId: insertedItem.id,
+        merchandisingName: it.name.replace(' (Wholesale)', ''),
+        sellingPrice: it.costPerUnit * 2, // 100% markup
+        isLive: true,
+      })
+      .returning();
+
+    // Link product to category
+    await db.insert(productCategories).values({
+      productId: insertedProduct.id,
+      categoryId: it.categoryId,
+    });
   }
 
   logger.info('Seeding complete!');
@@ -199,6 +259,6 @@ export async function seed() {
 
 seed()
   .catch((e) => {
-    console.error('Seed Error:', e);
+    logger.error('Seed Error:', e);
   })
   .finally(() => process.exit(0));

@@ -12,9 +12,11 @@ A production-ready RESTful API backend for the GetReal Food application, built w
 
 ## ✨ Features
 
-- **Authentication & Authorization**: Secure JWT-based authentication with role-based access control (Admin, Customer, Warehouse, Driver). Features Redis-backed token blacklisting for secure logouts.
-- **Products & Categories**: Manage products and dynamic category tagging (e.g., Organic, Local, Protein).
-- **Order Management**: Complete order lifecycle tracking (`pending`, `processing`, `dispatched`, `delivered`, `cancelled`) with role-specific permissions.
+- **Authentication & Authorization**: Secure JWT-based authentication with role-based access control (Admin, Customer, Warehouse, Driver, Distributor). Features Redis-backed token blacklisting for secure logouts.
+- **Products & Inventory**: Manage retail products, wholesale items, dynamic categories, and real-time inventory tracking with reorder thresholds.
+- **Order Management & Fulfillment**: Complete lifecycle tracking for both standard and distributor wholesale orders. Features a dedicated packing workflow (assigning packers/coolers, tracking loaded states) and recurring weekly subscriptions.
+- **Payments & Invoicing**: Deep integration with Stripe (SWIFT bank transfers) and QuickBooks Online (automated invoice generation and syncing).
+- **Notifications**: Scheduled cron-based notifications (SMS, Email, Push) triggered by highly configurable rules (e.g., reminding users about order cutoffs).
 - **Caching**: High-performance caching of order details and user sessions using Redis.
 - **Robust Error Handling**: Centralized error management middleware ensuring safe, predictable JSON API responses.
 
@@ -53,9 +55,11 @@ If you prefer to run the Node.js application locally for faster hot-reloading:
    ```bash
    npm install
    ```
-3. Push the database schema to PostgreSQL:
+3. Run database migrations and seed the database:
    ```bash
-   npx drizzle-kit push
+   npm run db:generate
+   npm run db:migrate
+   npm run db:seed
    ```
 4. Start the development server:
    ```bash

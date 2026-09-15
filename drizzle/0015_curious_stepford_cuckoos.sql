@@ -1,1 +1,0 @@
-ALTER TABLE "order_items" ADD COLUMN "frequency" varchar(50) DEFAULT 'one_time' NOT NULL;

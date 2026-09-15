@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { db } from '../db/connection';
 import { categories, products, productCategories } from '../entities';
 import { eq, sql } from 'drizzle-orm';
@@ -21,10 +20,8 @@ export class CategoryRepository implements ICategoryRepository {
           json_agg(
             json_build_object(
               'id', ${products.id},
-              'name', ${products.name},
-              'type', ${products.type},
-              'imageUrl', ${products.imageUrl},
-              'inStock', ${products.inStock}
+              'name', ${products.merchandisingName},
+              'isLive', ${products.isLive}
             )
           ) filter (where ${products.id} is not null),
           '[]'::json
@@ -47,5 +44,29 @@ export class CategoryRepository implements ICategoryRepository {
 
     const [category] = await db.insert(categories).values({ name }).returning();
     return category;
+  }
+
+  async update(id: string, name: string) {
+    const [existing] = await db
+      .select()
+      .from(categories)
+      .where(sql`${categories.name} = ${name} AND ${categories.id} != ${id}`)
+      .limit(1);
+
+    if (existing) {
+      throw new BadRequestError(`Category ${name} already exists`);
+    }
+
+    const [updated] = await db
+      .update(categories)
+      .set({ name, updatedAt: new Date() })
+      .where(eq(categories.id, id))
+      .returning();
+
+    return updated || null;
+  }
+
+  async delete(id: string) {
+    await db.delete(categories).where(eq(categories.id, id));
   }
 }

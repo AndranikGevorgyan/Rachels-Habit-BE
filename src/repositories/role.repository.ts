@@ -2,8 +2,9 @@ import { db } from '../db/connection';
 import { roles, Role, NewRole } from '../entities/role.entity';
 import { eq } from 'drizzle-orm';
 import { NotFoundError } from '../shared/errors/app-error';
+import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
 
-export class RoleRepository {
+export class RoleRepository implements IRoleRepository {
   async findByName(name: string): Promise<Role | null> {
     const [role] = await db.select().from(roles).where(eq(roles.name, name)).limit(1);
     return role || null;
@@ -13,6 +14,12 @@ export class RoleRepository {
     const [role] = await db.select().from(roles).where(eq(roles.id, id)).limit(1);
     return role || null;
   }
+  async findByIdOrThrow(id: string): Promise<Role> {
+    const record = await this.findById(id);
+    if (!record) throw new NotFoundError(`Record with ID ${id} not found`);
+    return record;
+  }
+
 
   async findAll(): Promise<Role[]> {
     return await db.select().from(roles);

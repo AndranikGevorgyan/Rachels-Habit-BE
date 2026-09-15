@@ -12,6 +12,8 @@ import {
 import { users } from './user.entity';
 import { products } from './product.entity';
 import { roles } from './role.entity';
+import { coolers } from './cooler.entity';
+import { distributors } from './distributor.entity';
 
 export const orders = pgTable('orders', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -20,6 +22,7 @@ export const orders = pgTable('orders', {
     .$type<'standard' | 'distributor'>()
     .default('standard')
     .notNull(),
+  distributorId: uuid('distributor_id').references(() => distributors.id),
   communicationChannel: varchar('communication_channel', { length: 50 }).$type<'quickbooks'>(),
   status: varchar('status', { length: 50 })
     .$type<
@@ -43,6 +46,18 @@ export const orders = pgTable('orders', {
     .default('unpaid')
     .notNull(),
   stripePaymentIntentId: varchar('stripe_payment_intent_id', { length: 255 }),
+
+  // Packer tracking fields
+  packerId: uuid('packer_id').references(() => users.id),
+  coolerId: uuid('cooler_id').references(() => coolers.id),
+  packingStartedAt: timestamp('packing_started_at'),
+  coolerReadyAt: timestamp('cooler_ready_at'),
+  loadedAt: timestamp('loaded_at'),
+
+  // Receiver tracking fields
+  receivedAt: timestamp('received_at'),
+  validatedAt: timestamp('validated_at'),
+
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });

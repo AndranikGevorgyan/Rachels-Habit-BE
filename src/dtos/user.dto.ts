@@ -34,17 +34,7 @@ export const createUserSchema = z.object({
     zipCode: z.string().optional(),
     heardFrom: z.string().optional(),
 
-    // Distributor fields
-    companyName: z.string().optional(),
-    paymentTerms: z.string().optional(),
-    deliverySchedule: z.record(z.unknown()).optional(),
-    contacts: z.array(z.record(z.unknown())).optional(),
-    documents: z.array(z.string()).optional(),
-    notes: z.string().optional(),
-
-    // Source fields
-    logoUrl: z.string().optional(),
-    description: z.string().optional(),
+    // Link to Distributor
     distributorId: z.string().uuid().optional(),
   }),
 });
@@ -69,17 +59,7 @@ export const adminAddUserSchema = z.object({
     zipCode: z.string().optional(),
     heardFrom: z.string().optional(),
 
-    // Distributor fields
-    companyName: z.string().optional(),
-    paymentTerms: z.string().optional(),
-    deliverySchedule: z.record(z.unknown()).optional(),
-    contacts: z.array(z.record(z.unknown())).optional(),
-    documents: z.array(z.string()).optional(),
-    notes: z.string().optional(),
-
-    // Source fields
-    logoUrl: z.string().optional(),
-    description: z.string().optional(),
+    // Link to Distributor
     distributorId: z.string().uuid().optional(),
   }),
 });
@@ -101,17 +81,7 @@ export const updateUserSchema = z.object({
     isSubscribed: z.boolean().optional(),
     isBlocked: z.boolean().optional(),
 
-    // Distributor fields
-    companyName: z.string().optional(),
-    paymentTerms: z.string().optional(),
-    deliverySchedule: z.record(z.unknown()).optional(),
-    contacts: z.array(z.record(z.unknown())).optional(),
-    documents: z.array(z.string()).optional(),
-    notes: z.string().optional(),
-
-    // Source fields
-    logoUrl: z.string().optional(),
-    description: z.string().optional(),
+    // Link to Distributor
     distributorId: z.string().uuid().optional(),
   }),
 });

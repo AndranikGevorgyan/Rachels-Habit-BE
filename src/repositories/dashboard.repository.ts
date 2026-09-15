@@ -1,19 +1,23 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { db } from '../db/connection';
+
+interface PgResult {
+  rows?: Record<string, string | number>[];
+  [key: number]: Record<string, string | number>;
+}
 import { orders, users, orderItems } from '../entities';
 import { sql, eq } from 'drizzle-orm';
-import { OrderRepository } from './order.repository';
-
 import {
   IDashboardRepository,
   DashboardStats,
 } from '../interfaces/repositories/dashboard.repository.interface';
 
 export class DashboardRepository implements IDashboardRepository {
+  constructor() {}
+
   async getStats(): Promise<DashboardStats> {
     const revResult = (await db.execute(
       sql`SELECT COALESCE(SUM(total_price), 0)::int as total FROM ${orders} WHERE status != 'cancelled' AND type = 'standard'`,
-    )) as any;
+    )) as unknown as PgResult;
     const revenue = revResult.rows ? revResult.rows[0] : revResult[0];
 
     const expResult = (await db.execute(
@@ -29,26 +33,26 @@ export class DashboardRepository implements IDashboardRepository {
         WHERE status != 'cancelled' AND type = 'distributor'
       ) as total
       `,
-    )) as any;
+    )) as unknown as PgResult;
     const expenses = expResult.rows ? expResult.rows[0] : expResult[0];
 
     const countsResult = (await db.execute(
       sql`
       SELECT 
         COUNT(*)::int as total,
-        COUNT(*) FILTER (WHERE status IN ('processing', 'dispatched'))::int as in_progress,
+        COUNT(*) FILTER (WHERE status IN ('packing', 'on_route'))::int as in_progress,
         COUNT(*) FILTER (WHERE status = 'delivered')::int as completed,
         COUNT(*) FILTER (WHERE status = 'cancelled')::int as canceled,
-        COUNT(*) FILTER (WHERE status = 'pending')::int as pending
+        COUNT(*) FILTER (WHERE status = 'requested')::int as pending
       FROM ${orders}
       WHERE type = 'standard'
       `,
-    )) as any;
+    )) as unknown as PgResult;
     const orderCounts = countsResult.rows ? countsResult.rows[0] : countsResult[0];
 
     const custResult = (await db.execute(
-      sql`SELECT COUNT(*)::int as total FROM ${users} WHERE role = 'customer'`,
-    )) as any;
+      sql`SELECT COUNT(*)::int as total FROM ${users} u JOIN roles r ON u.role_id = r.id WHERE r.name = 'customer'`,
+    )) as unknown as PgResult;
     const customerCount = custResult.rows ? custResult.rows[0] : custResult[0];
 
     const [lastOrderRow] = await db
@@ -58,11 +62,7 @@ export class DashboardRepository implements IDashboardRepository {
       .orderBy(sql`${orders.createdAt} DESC`)
       .limit(1);
 
-    let lastOrder = null;
-    if (lastOrderRow) {
-      const orderRepo = new OrderRepository();
-      lastOrder = await orderRepo.findById(lastOrderRow.id);
-    }
+    const lastOrderId = lastOrderRow ? lastOrderRow.id : null;
 
     return {
       totalRevenue: Number(revenue?.total || 0),
@@ -73,11 +73,13 @@ export class DashboardRepository implements IDashboardRepository {
       completedOrders: Number(orderCounts?.completed || 0),
       canceledOrders: Number(orderCounts?.canceled || 0),
       pendingOrders: Number(orderCounts?.pending || 0),
-      lastOrder,
+      lastOrderId,
     };
   }
 
-  async getChartData(interval: 'daily' | 'monthly'): Promise<any[]> {
+  async getChartData(
+    interval: 'daily' | 'monthly',
+  ): Promise<{ date: Date | string; revenue: number; total_orders: number }[]> {
     const truncUnit = interval === 'daily' ? 'day' : 'month';
     const result = (await db.execute(
       sql`
@@ -90,7 +92,11 @@ export class DashboardRepository implements IDashboardRepository {
       GROUP BY date
       ORDER BY date ASC
       `,
-    )) as any;
-    return result.rows ? result.rows : (result as any[]);
+    )) as unknown as PgResult;
+    return (result.rows ? result.rows : result) as unknown as {
+      date: Date | string;
+      revenue: number;
+      total_orders: number;
+    }[];
   }
 }

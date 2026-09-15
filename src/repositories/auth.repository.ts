@@ -1,21 +1,14 @@
+import { NotFoundError } from '../shared/errors/app-error';
 import { db } from '../db/connection';
-import { users, User, NewUser } from '../entities/user.entity';
+import { users, NewUser } from '../entities/user.entity';
 import { roles } from '../entities/role.entity';
 import { eq } from 'drizzle-orm';
+import {
+  IAuthRepository,
+  UserWithRole,
+} from '../interfaces/repositories/auth.repository.interface';
 
-export interface UserWithRole extends User {
-  role: string;
-  permissions: string[];
-}
-
-export interface IUserRepository {
-  findByEmail(email: string): Promise<UserWithRole | null>;
-  findById(userId: string): Promise<UserWithRole | null>;
-  create(user: NewUser): Promise<UserWithRole>;
-  updatePassword(userId: string, hashedPassword: string): Promise<void>;
-}
-
-export class UserRepository implements IUserRepository {
+export class AuthRepository implements IAuthRepository {
   async findByEmail(email: string): Promise<UserWithRole | null> {
     const [record] = await db
       .select({
@@ -53,6 +46,12 @@ export class UserRepository implements IUserRepository {
     if (!record) return null;
     return { ...record.user, role: record.roleName, permissions: record.permissions };
   }
+  async findByIdOrThrow(userId: string): Promise<UserWithRole> {
+    const record = await this.findById(userId);
+    if (!record) throw new NotFoundError(`Record with ID ${userId} not found`);
+    return record;
+  }
+
 
   async updatePassword(userId: string, hashedPassword: string): Promise<void> {
     await db

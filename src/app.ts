@@ -16,6 +16,11 @@ import uploadRoutes from './api/upload.routes';
 import coolerRoutes from './api/cooler.routes';
 import scheduledNotificationRoutes from './api/scheduled_notification.routes';
 import notificationRuleRoutes from './api/notification_rule.routes';
+import itemRoutes from './api/item.routes';
+import distributorRoutes from './api/distributor.routes';
+import sourceRoutes from './api/source.routes';
+import inventoryRoutes from './api/inventory.routes';
+import receivingRoutes from './api/receiving.routes';
 import { notificationTriggerMiddleware } from './middlewares/notification_trigger.middleware';
 import { errorHandler } from './middlewares/error.middleware';
 import { NotFoundError } from './shared/errors/app-error';
@@ -31,47 +36,70 @@ export const createApp = () => {
   app.use(helmet());
   app.use(morgan('dev'));
 
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 1000, // limit each IP to 1000 requests per windowMs
-  store: new RedisStore({
-    sendCommand: (...args: string[]) => redisClient.sendCommand(args),
-  }),
-});
-app.use(limiter);
+  const limiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 1000, // limit each IP to 1000 requests per windowMs
+    store: new RedisStore({
+      sendCommand: (...args: string[]) => redisClient.sendCommand(args),
+    }),
+  });
+  app.use(limiter);
 
-app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
+  app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
 
-// Mount Stripe webhook before express.json so it gets raw body
-app.use('/api/v1/stripe', stripeRoutes);
+  // Mount Stripe webhook before express.json so it gets raw body
+  app.use('/api/v1/stripe', stripeRoutes);
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: true }));
 
-// Intercept requests for dynamic notification scheduling
-app.use(notificationTriggerMiddleware);
+  // Intercept requests for dynamic notification scheduling
+  app.use(notificationTriggerMiddleware);
 
-// Domain Routes
-app.use('/api/v1/auth', authRoutes);
-app.use('/api/v1/products', productRoutes);
-app.use('/api/v1/orders', orderRoutes);
-app.use('/api/v1/categories', categoryRoutes);
-app.use('/api/v1/dashboard', dashboardRoutes);
-app.use('/api/v1/users', userRoutes);
-app.use('/api/v1/roles', roleRoutes);
-app.use('/api/v1/quickbooks', quickbooksRoutes);
-app.use('/api/v1/upload', uploadRoutes);
-app.use('/api/v1/coolers', coolerRoutes);
-app.use('/api/v1/scheduled-notifications', scheduledNotificationRoutes);
-app.use('/api/v1/notification-rules', notificationRuleRoutes);
+  // Health check endpoint (no auth required)
+  app.get('/health', async (_req, res) => {
+    try {
+      // Quick DB check
+      const { pool } = await import('./db/connection');
+      await pool.query('SELECT 1');
+      // Quick Redis check
+      const { redisClient: redis } = await import('./db/redis');
+      await redis.ping();
+      res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+    } catch (error) {
+      res.status(503).json({
+        status: 'unhealthy',
+        message: error instanceof Error ? error.message : 'Service unavailable',
+      });
+    }
+  });
 
-// Catch-all route (404 handler)
-app.use((_req, _res, next) => {
-  next(new NotFoundError('The requested API route does not exist'));
-});
+  // Domain Routes
+  app.use('/api/v1/auth', authRoutes);
+  app.use('/api/v1/products', productRoutes);
+  app.use('/api/v1/orders', orderRoutes);
+  app.use('/api/v1/categories', categoryRoutes);
+  app.use('/api/v1/items', itemRoutes);
+  app.use('/api/v1/distributors', distributorRoutes);
+  app.use('/api/v1/sources', sourceRoutes);
+  app.use('/api/v1/inventory', inventoryRoutes);
+  app.use('/api/v1/receiving', receivingRoutes);
+  app.use('/api/v1/dashboard', dashboardRoutes);
+  app.use('/api/v1/users', userRoutes);
+  app.use('/api/v1/roles', roleRoutes);
+  app.use('/api/v1/quickbooks', quickbooksRoutes);
+  app.use('/api/v1/upload', uploadRoutes);
+  app.use('/api/v1/coolers', coolerRoutes);
+  app.use('/api/v1/scheduled-notifications', scheduledNotificationRoutes);
+  app.use('/api/v1/notification-rules', notificationRuleRoutes);
 
-// Centralized Error Handling Middleware
-app.use(errorHandler);
+  // Catch-all route (404 handler)
+  app.use((_req, _res, next) => {
+    next(new NotFoundError('The requested API route does not exist'));
+  });
+
+  // Centralized Error Handling Middleware
+  app.use(errorHandler);
 
   return app;
 };

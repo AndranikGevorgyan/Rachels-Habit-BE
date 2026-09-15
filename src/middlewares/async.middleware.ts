@@ -1,15 +1,13 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Request, Response, NextFunction, RequestHandler } from 'express';
 
-export const catchAsync = (
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const catchAsync = <P, ResBody, ReqBody, ReqQuery>(
   fn: (
-    req: Request<any, any, any, any, any>,
-    res: Response<any, any>,
+    req: Request<P, ResBody, ReqBody, ReqQuery>,
+    res: Response<ResBody>,
     next: NextFunction,
-  ) => Promise<any>,
+  ) => Promise<unknown>,
 ): RequestHandler => {
-  return (req: Request, res: Response, next: NextFunction): void => {
-    fn(req, res, next).catch(next);
+  return (req, res, next) => {
+    fn(req as unknown as Request<P, ResBody, ReqBody, ReqQuery>, res, next).catch(next);
   };
 };

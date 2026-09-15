@@ -8,6 +8,7 @@ export interface UserWithRole extends User {
 export interface IAuthRepository {
   findByEmail(email: string): Promise<UserWithRole | null>;
   findById(userId: string): Promise<UserWithRole | null>;
+  findByIdOrThrow(userId: string): Promise<UserWithRole>;
   create(user: NewUser): Promise<UserWithRole>;
   updatePassword(userId: string, hashedPassword: string): Promise<void>;
 }

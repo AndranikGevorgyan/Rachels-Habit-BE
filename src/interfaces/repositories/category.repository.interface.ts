@@ -5,11 +5,12 @@ export interface CategoryWithProducts {
   name: string;
   createdAt: Date;
   updatedAt: Date;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  products: unknown[];
+  products: { id: string; name: string; isLive: boolean }[];
 }
 
 export interface ICategoryRepository {
   findAll(): Promise<CategoryWithProducts[]>;
   create(name: string): Promise<Category>;
+  update(id: string, name: string): Promise<Category | null>;
+  delete(id: string): Promise<void>;
 }

@@ -1,14 +1,55 @@
 import { z } from 'zod';
 
+const statusTransform = (val: unknown) => {
+  if (typeof val !== 'string') return val;
+  switch (val) {
+    case 'pending':
+      return 'requested';
+    case 'processing':
+      return 'packing';
+    case 'dispatched':
+      return 'on_route';
+    default:
+      return val;
+  }
+};
+
+const OrderStatusSchema = z.preprocess(
+  statusTransform,
+  z.enum([
+    'requested',
+    'packing',
+    'on_route',
+    'delivered',
+    'cooler_pickup',
+    'return',
+    'cancelled',
+    'archived',
+  ]),
+);
+
 export const getOrdersQuerySchema = z.object({
   query: z.object({
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(10),
     category: z.string().optional(),
-    status: z.enum(['pending', 'processing', 'dispatched', 'delivered', 'cancelled']).optional(),
+    status: OrderStatusSchema.optional(),
     type: z.enum(['standard', 'distributor']).optional(),
     deliveryDate: z.string().optional(),
     paymentStatus: z.enum(['unpaid', 'paid', 'failed']).optional(),
+    stripePaymentIntentId: z.string().optional(),
+    quickbooksInvoiceId: z.string().optional(),
+
+    // Packer workflow updates
+    packerId: z.string().uuid().nullable().optional(),
+    coolerId: z.string().uuid().nullable().optional(),
+    packingStartedAt: z.string().datetime().nullable().optional(),
+    coolerReadyAt: z.string().datetime().nullable().optional(),
+    loadedAt: z.string().datetime().nullable().optional(),
+
+    // Receiver workflow updates
+    receivedAt: z.string().datetime().nullable().optional(),
+    validatedAt: z.string().datetime().nullable().optional(),
   }),
 });
 
@@ -18,6 +59,7 @@ export const createOrderSchema = z.object({
     customerId: z.string().uuid('Customer ID must be a valid UUID').optional(),
     distributorId: z.string().uuid('Distributor ID must be a valid UUID').optional(),
     communicationChannel: z.enum(['quickbooks']).optional(),
+    deliveryDate: z.string().datetime('Must be a valid ISO datetime').optional(),
     items: z
       .array(
         z.object({
@@ -32,9 +74,7 @@ export const createOrderSchema = z.object({
 
 export const updateOrderStatusSchema = z.object({
   body: z.object({
-    status: z.enum(['pending', 'processing', 'dispatched', 'delivered', 'cancelled'], {
-      errorMap: () => ({ message: 'Invalid order status' }),
-    }),
+    status: OrderStatusSchema,
   }),
 });
 
@@ -44,11 +84,17 @@ export const assignOrderSchema = z.object({
   }),
 });
 
+export const assignCoolerSchema = z.object({
+  body: z.object({
+    coolerId: z.string().uuid('Cooler ID must be a valid UUID'),
+  }),
+});
+
 export const editOrderSchema = z.object({
   body: z.object({
     distributorId: z.string().uuid('Distributor ID must be a valid UUID').optional(),
     communicationChannel: z.enum(['quickbooks']).optional(),
-    status: z.enum(['pending', 'processing', 'dispatched', 'delivered', 'cancelled']).optional(),
+    status: OrderStatusSchema.optional(),
     items: z
       .array(
         z.object({

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 export interface DashboardStats {
   totalRevenue: number;
   totalExpenses: number;
@@ -8,12 +7,12 @@ export interface DashboardStats {
   completedOrders: number;
   canceledOrders: number;
   pendingOrders: number;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  lastOrder: unknown;
+  lastOrderId: string | null;
 }
 
 export interface IDashboardRepository {
   getStats(): Promise<DashboardStats>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  getChartData(interval: 'daily' | 'monthly'): Promise<Record<string, unknown>[]>;
+  getChartData(
+    interval: 'daily' | 'monthly',
+  ): Promise<{ date: Date | string; revenue: number; total_orders: number }[]>;
 }
