@@ -28,6 +28,15 @@ const defaultRoles = [
       'manage:receiving',
       'manage:coolers',
       'view:all_coolers',
+      'manage:uploads',
+      'manage:notifications',
+      'view:dashboard',
+      'manage:categories',
+      'update:order_status',
+      'view:assigned_orders',
+      'update:assigned_orders',
+      'view:own_orders',
+      'create:orders'
     ],
   },
   {
