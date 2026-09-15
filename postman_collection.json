@@ -2307,28 +2307,6 @@
               ]
             }
           ]
-        },
-        {
-          "name": "QuickBooks",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/webhooks/quickbooks",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "webhooks",
-                "quickbooks"
-              ]
-            }
-          }
         }
       ]
     }
