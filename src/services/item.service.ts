@@ -19,26 +19,31 @@ export class ItemService {
     return item;
   }
 
-  private calculatePrices(itemData: Partial<Item>) {
-    if (itemData.buyingPrice !== undefined && itemData.contents !== undefined) {
-      if (itemData.contents > 0) {
-        itemData.costPerUnit = Math.round(itemData.buyingPrice / itemData.contents);
+  private calculatePrices(buyingPrice?: number, contents?: number): { costPerUnit?: number } {
+    if (buyingPrice !== undefined && contents !== undefined) {
+      if (contents > 0) {
+        return { costPerUnit: Math.round(buyingPrice / contents) };
       } else {
-        itemData.costPerUnit = itemData.buyingPrice;
+        return { costPerUnit: buyingPrice };
       }
     }
+    return {};
   }
 
   async createItem(input: CreateItemInput): Promise<Item> {
-    const itemData: Partial<Item> = { ...input };
-    this.calculatePrices(itemData);
+    const itemData: Partial<Item> = {
+      ...input,
+      ...this.calculatePrices(input.buyingPrice, input.contents),
+    };
     itemData.itemCode = `IT-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
     return this.itemRepository.create(itemData as NewItem);
   }
 
   async updateItem(itemId: string, input: UpdateItemInput): Promise<Item> {
-    const itemData: Partial<Item> = { ...input };
-    this.calculatePrices(itemData);
+    const itemData: Partial<Item> = {
+      ...input,
+      ...this.calculatePrices(input.buyingPrice, input.contents),
+    };
     const updated = await this.itemRepository.update(itemId, itemData);
     if (!updated) {
       throw new NotFoundError(`Item with ID ${itemId} not found`);

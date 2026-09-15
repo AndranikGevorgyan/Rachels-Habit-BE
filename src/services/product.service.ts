@@ -5,15 +5,8 @@ import { NotFoundError } from '../shared/errors/app-error';
 
 import crypto from 'crypto';
 
-// We would inject ItemService here in a real dependency injection setup,
-// but for now we'll assume we can fetch the item through a repo or similar.
-// For simplicity, we assume productRepository.getItemById exists, or we leave it to the ItemService.
-
 export class ProductService {
-  constructor(
-    private readonly productRepository: IProductRepository,
-    // Add ItemRepository later if needed for margin calculations
-  ) {}
+  constructor(private readonly productRepository: IProductRepository) {}
 
   async getProducts(filters: GetProductsQueryInput): Promise<Product[]> {
     return this.productRepository.findAll(filters);

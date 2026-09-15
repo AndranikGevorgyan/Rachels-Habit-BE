@@ -87,8 +87,6 @@ export class ProductRepository implements IProductRepository {
 
   async findByIds(ids: string[]): Promise<Product[]> {
     if (!ids.length) return [];
-    // using inArray from drizzle-orm, need to import it if it's not there. Or we can import it.
-    // Let's use inArray. Wait, I should make sure inArray is imported. I will do it in another tool call.
     return db.select().from(products).where(inArray(products.id, ids));
   }
 

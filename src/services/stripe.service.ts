@@ -3,6 +3,7 @@ import { OrderWithDetails } from '../entities';
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { logger } from '../shared/logger';
 import { env } from '../config/env';
+import { InternalServerError } from '../shared/errors/app-error';
 
 export class StripeService {
   private readonly stripe?: Stripe;
@@ -22,7 +23,7 @@ export class StripeService {
     order: OrderWithDetails,
   ): Promise<{ clientSecret: string; intentId: string }> {
     if (!this.stripe) {
-      throw new Error('Stripe is not initialized. Please configure STRIPE_SECRET_KEY.');
+      throw new InternalServerError('Stripe is not initialized. Please configure STRIPE_SECRET_KEY.');
     }
 
     const customer = await this.stripe.customers.create({
@@ -85,7 +86,7 @@ export class StripeService {
     secret: string,
   ): Stripe.Event {
     if (!this.stripe) {
-      throw new Error('Stripe is not initialized.');
+      throw new InternalServerError('Stripe is not initialized.');
     }
     return this.stripe.webhooks.constructEvent(payload, signature, secret);
   }

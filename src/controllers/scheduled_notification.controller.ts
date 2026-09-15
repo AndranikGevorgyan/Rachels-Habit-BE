@@ -6,7 +6,7 @@ export class ScheduledNotificationController {
 
   public getAll = async (_req: Request, res: Response): Promise<void> => {
     const notifications = await this.scheduledNotificationService.getAll();
-    res.status(200).json({ success: true, data: notifications });
+    res.status(200).json({ status: 'success', data: { notifications } });
   };
 
   public create = async (req: Request, res: Response): Promise<void> => {
@@ -17,6 +17,6 @@ export class ScheduledNotificationController {
       scheduledFor: new Date(scheduledFor),
       data,
     });
-    res.status(201).json({ success: true, data: notification });
+    res.status(201).json({ status: 'success', data: { notification } });
   };
 }

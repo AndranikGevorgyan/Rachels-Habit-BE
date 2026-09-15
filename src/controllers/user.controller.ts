@@ -6,7 +6,7 @@ import {
   UpdateUserInput,
   AdminAddUserInput,
 } from '../dtos/user.dto';
-import { NotFoundError } from '../shared/errors/app-error';
+import { NotFoundError, UnauthorizedError } from '../shared/errors/app-error';
 
 export class UserController {
   constructor(private readonly userService: UserService) {}
@@ -56,8 +56,12 @@ export class UserController {
     req: Request<Record<string, never>, Record<string, never>, AdminAddUserInput>,
     res: Response,
   ): Promise<void> => {
-    // AdminAddUserInput satisfies CreateUserInput internally
-    await this.createUser(req as any, res);
+    const user = await this.userService.createUser(req.body);
+
+    res.status(201).json({
+      status: 'success',
+      data: { user },
+    });
   };
 
   updateUser = async (
@@ -87,7 +91,7 @@ export class UserController {
     res: Response,
   ): Promise<void> => {
     const userId = req.user?.id;
-    if (!userId) throw new Error('User not authenticated');
+    if (!userId) throw new UnauthorizedError('User not authenticated');
 
     await this.userService.updateUser(userId, { pushToken: req.body.pushToken });
 

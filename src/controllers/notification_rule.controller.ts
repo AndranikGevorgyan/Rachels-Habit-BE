@@ -13,17 +13,17 @@ export class NotificationRuleController {
     res: Response,
   ): Promise<void> => {
     const rule = await this.notificationRuleService.createRule(req.body);
-    res.status(201).json(rule);
+    res.status(201).json({ status: 'success', data: { rule } });
   };
 
   getAllRules = async (_req: Request, res: Response): Promise<void> => {
     const rules = await this.notificationRuleService.getAllRules();
-    res.json(rules);
+    res.status(200).json({ status: 'success', data: { rules } });
   };
 
   getRuleById = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
     const rule = await this.notificationRuleService.getRuleById(req.params.id);
-    res.json(rule);
+    res.status(200).json({ status: 'success', data: { rule } });
   };
 
   updateRule = async (
@@ -31,11 +31,11 @@ export class NotificationRuleController {
     res: Response,
   ): Promise<void> => {
     const rule = await this.notificationRuleService.updateRule(req.params.id, req.body);
-    res.json(rule);
+    res.status(200).json({ status: 'success', data: { rule } });
   };
 
   deleteRule = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
     await this.notificationRuleService.deleteRule(req.params.id);
-    res.status(204).send();
+    res.status(204).json({ status: 'success', data: null });
   };
 }

@@ -22,6 +22,7 @@ import {
   BadRequestError,
   NotFoundError,
   ForbiddenError,
+  InternalServerError,
 } from '../shared/errors/app-error';
 import { redisClient } from '../db/redis';
 import { EmailService } from './email.service';
@@ -147,7 +148,7 @@ export class AuthService {
       // In development/testing environments without Firebase configured, we might bypass or warn
       // For production, we should throw if firebaseApp is not initialized
       if (process.env.NODE_ENV === 'production') {
-        throw new Error('Firebase Admin is not initialized');
+        throw new InternalServerError('Firebase Admin is not initialized');
       }
     }
 
