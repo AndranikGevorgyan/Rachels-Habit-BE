@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, Request, Response, NextFunction, RequestHandler } from 'express';
 import rateLimit from 'express-rate-limit';
 import { authService } from '../container';
 import { AuthController } from '../controllers/auth.controller';
@@ -24,16 +24,23 @@ import { redisClient } from '../db/redis';
 import { RedisStore } from 'rate-limit-redis';
 
 // Stricter rate limiter for sensitive auth endpoints (brute-force protection)
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10, // 10 attempts per window
-  message: { status: 'error', message: 'Too many attempts. Please try again later.' },
-  standardHeaders: true,
-  legacyHeaders: false,
-  store: new RedisStore({
-    sendCommand: (...args: string[]) => redisClient.sendCommand(args),
-  }),
-});
+let limiterInstance: RequestHandler | null = null;
+
+const authLimiter = (req: Request, res: Response, next: NextFunction) => {
+  if (!limiterInstance) {
+    limiterInstance = rateLimit({
+      windowMs: 15 * 60 * 1000, // 15 minutes
+      max: 10, // 10 attempts per window
+      message: { status: 'error', message: 'Too many attempts. Please try again later.' },
+      standardHeaders: true,
+      legacyHeaders: false,
+      store: new RedisStore({
+        sendCommand: (...args: string[]) => redisClient.sendCommand(args),
+      }),
+    });
+  }
+  return limiterInstance(req, res, next);
+};
 
 router.post(
   '/send-signup-verification',
