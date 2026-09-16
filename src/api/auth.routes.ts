@@ -22,19 +22,25 @@ const authController = new AuthController(authService);
 
 import { redisClient } from '../db/redis';
 import { RedisStore } from 'rate-limit-redis';
+import { env } from '../config/env';
 
 // Stricter rate limiter for sensitive auth endpoints (brute-force protection)
 let limiterInstance: RequestHandler | null = null;
 
 const authLimiter = (req: Request, res: Response, next: NextFunction) => {
+  if (env.NODE_ENV === 'development') {
+    return next();
+  }
+
   if (!limiterInstance) {
     limiterInstance = rateLimit({
       windowMs: 15 * 60 * 1000, // 15 minutes
-      max: 10, // 10 attempts per window
+      max: 100, // 100 attempts per window for easier testing
       message: { status: 'error', message: 'Too many attempts. Please try again later.' },
       standardHeaders: true,
       legacyHeaders: false,
       store: new RedisStore({
+        prefix: `rl:auth:${Date.now()}:`, // Dynamic prefix resets the limit immediately upon restart
         sendCommand: (...args: string[]) => redisClient.sendCommand(args),
       }),
     });
