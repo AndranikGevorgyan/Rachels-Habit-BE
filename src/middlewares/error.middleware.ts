@@ -6,6 +6,16 @@ import { env } from '../config/env';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+  // Handle JSON parsing errors from body-parser
+  if (err instanceof SyntaxError && 'status' in err && err.status === 400 && 'body' in err) {
+    res.status(400).json({
+      status: 'error',
+      message: 'Invalid JSON payload passed.',
+      ...(env.NODE_ENV !== 'production' && { detail: err.message }),
+    });
+    return;
+  }
+
   if (err instanceof ZodError) {
     res.status(400).json({
       status: 'error',
