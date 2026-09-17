@@ -70,6 +70,16 @@ export const createApp = () => {
   try {
     const swaggerPath = path.join(__dirname, '../openapi.yaml');
     const swaggerDocument = YAML.load(swaggerPath);
+    
+    // Fix trailing slash issue in swagger-ui-express
+    app.get('/api-docs', (req, res, next) => {
+      if (req.originalUrl === '/api-docs') {
+        res.redirect('/api-docs/');
+      } else {
+        next();
+      }
+    });
+
     app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument, { explorer: true }));
   } catch (err) {
     require('./shared/logger').logger.error('Failed to load Swagger openapi.yaml', err);
