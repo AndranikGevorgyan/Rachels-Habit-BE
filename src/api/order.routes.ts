@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { orderService, quickbooksService, orderFulfillmentService } from '../container';
+import { orderService, orderCreationService, quickbooksService, orderFulfillmentService } from '../container';
 import { OrderController } from '../controllers/order.controller';
 import { validate } from '../middlewares/validation.middleware';
 import { authenticate, requirePermission } from '../middlewares/auth.middleware';
@@ -16,7 +16,7 @@ import { catchAsync } from '../middlewares/async.middleware';
 
 const router = Router();
 
-const orderController = new OrderController(orderService, orderFulfillmentService, quickbooksService);
+const orderController = new OrderController(orderService, orderCreationService, orderFulfillmentService, quickbooksService);
 
 // Protect all order endpoints
 router.use(authenticate);

@@ -55,14 +55,14 @@ process.on('SIGINT', () => handleSystemTermination('SIGINT'));
 
 process.on('uncaughtException', (error) => {
   logger.error(`💥 Uncaught Exception: ${(error as Error).message}`, { stack: error.stack });
-  process.exit(1);
+  setTimeout(() => process.exit(1), 1000);
 });
 
 process.on('unhandledRejection', (reason) => {
   const errorMsg = reason instanceof Error ? reason.message : String(reason);
   const errorStack = reason instanceof Error ? reason.stack : undefined;
   logger.error(`💥 Unhandled Rejection: ${errorMsg}`, { stack: errorStack });
-  process.exit(1);
+  setTimeout(() => process.exit(1), 1000);
 });
 
 startServer();

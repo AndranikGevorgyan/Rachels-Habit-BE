@@ -1,6 +1,7 @@
 import Stripe from 'stripe';
 import { OrderWithDetails } from '../entities';
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
+import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
 import { logger } from '../shared/logger';
 import { env } from '../config/env';
 import { InternalServerError } from '../shared/errors/app-error';
@@ -8,7 +9,10 @@ import { InternalServerError } from '../shared/errors/app-error';
 export class StripeService {
   private readonly stripe?: Stripe;
 
-  constructor(private readonly orderRepository: IOrderRepository) {
+  constructor(
+    private readonly orderRepository: IOrderRepository,
+    private readonly userRepository: IUserRepository,
+  ) {
     if (env.STRIPE_SECRET_KEY) {
       this.stripe = new Stripe(env.STRIPE_SECRET_KEY as string, {
         // Cast is required because the pinned Stripe type version may lag behind the string literal
@@ -26,15 +30,33 @@ export class StripeService {
       throw new InternalServerError('Stripe is not initialized. Please configure STRIPE_SECRET_KEY.');
     }
 
-    const customer = await this.stripe.customers.create({
-      email: order.users.find((u) => u.role === 'customer')?.email || 'unknown@customer.com',
-      name: order.users.find((u) => u.role === 'customer')?.name || 'Unknown Customer',
-    });
+    const customerUser = order.users.find((u) => u.role === 'customer');
+    let customerIdStr = customerUser?.id;
+    let stripeCustomerId = '';
+
+    if (customerIdStr) {
+      const userRecord = await this.userRepository.findById(customerIdStr);
+      if (userRecord && userRecord.stripeCustomerId) {
+        stripeCustomerId = userRecord.stripeCustomerId;
+      }
+    }
+
+    if (!stripeCustomerId) {
+      const customer = await this.stripe.customers.create({
+        email: customerUser?.email || 'unknown@customer.com',
+        name: customerUser?.name || 'Unknown Customer',
+      });
+      stripeCustomerId = customer.id;
+
+      if (customerIdStr) {
+        await this.userRepository.update(customerIdStr, { stripeCustomerId });
+      }
+    }
 
     const paymentIntent = await this.stripe.paymentIntents.create({
       amount: order.totalPrice + order.deliveryFee, // totalPrice + deliveryFee, both in cents
       currency: 'usd',
-      customer: customer.id,
+      customer: stripeCustomerId,
       payment_method_types: ['customer_balance'],
       payment_method_data: {
         type: 'customer_balance',

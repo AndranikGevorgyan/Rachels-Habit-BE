@@ -24,7 +24,7 @@ import {
   ForbiddenError,
   InternalServerError,
 } from '../shared/errors/app-error';
-import { redisClient } from '../db/redis';
+import { ICacheService } from '../interfaces/services/cache.service.interface';
 import { EmailService } from './email.service';
 import { sanitizeUser } from '../helpers/user.helper';
 import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
@@ -41,6 +41,7 @@ export class AuthService {
     private readonly authRepository: IAuthRepository,
     private readonly roleRepository: IRoleRepository,
     private readonly emailService: EmailService,
+    private readonly cacheService: ICacheService,
   ) {}
 
   private generateToken(user: UserWithRole): string {
@@ -54,7 +55,7 @@ export class AuthService {
   }
 
   async register(input: RegisterInput): Promise<AuthResponse> {
-    const isVerified = await redisClient.get(`auth_verified:signup:${input.email}`);
+    const isVerified = await this.cacheService.get(`auth_verified:signup:${input.email}`);
     if (!isVerified) {
       throw new BadRequestError('Email address must be verified before registration');
     }
@@ -67,8 +68,8 @@ export class AuthService {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(input.password, salt);
 
-    const roleRecord = await this.roleRepository.findByName(input.role || 'customer');
-    if (!roleRecord) throw new BadRequestError('Invalid role');
+    const roleRecord = await this.roleRepository.findByName('customer');
+    if (!roleRecord) throw new BadRequestError('Customer role not found');
 
     const createdUser = await this.authRepository.create({
       email: input.email,
@@ -90,7 +91,7 @@ export class AuthService {
     const token = this.generateToken(createdUser);
 
     // Clean up verification flag
-    await redisClient.del(`auth_verified:signup:${input.email}`);
+    await this.cacheService.del(`auth_verified:signup:${input.email}`);
 
     return {
       user: sanitizeUser(createdUser),
@@ -218,7 +219,7 @@ export class AuthService {
     const resetCode = crypto.randomInt(10000, 100000).toString();
 
     // Store token in Redis with TTL from rules
-    await redisClient.set(`pwd_reset:${user.email}`, resetCode, {
+    await this.cacheService.set(`pwd_reset:${user.email}`, resetCode, {
       EX: BUSINESS_RULES.OTP_TTL_SECONDS,
     });
 
@@ -226,7 +227,7 @@ export class AuthService {
   }
 
   async resetPassword(input: ResetPasswordInput): Promise<void> {
-    const isVerified = await redisClient.get(`auth_verified:reset_password:${input.email}`);
+    const isVerified = await this.cacheService.get(`auth_verified:reset_password:${input.email}`);
 
     if (!isVerified) {
       throw new BadRequestError('Email address must be verified before resetting password');
@@ -243,7 +244,7 @@ export class AuthService {
     await this.authRepository.updatePassword(user.id, hashedPassword);
 
     // Delete verification flag after successful use
-    await redisClient.del(`auth_verified:reset_password:${input.email}`);
+    await this.cacheService.del(`auth_verified:reset_password:${input.email}`);
   }
 
   async sendSignupVerification(input: SendSignupVerificationInput): Promise<void> {
@@ -256,7 +257,7 @@ export class AuthService {
     const verificationCode = crypto.randomInt(10000, 100000).toString();
 
     // Store in Redis (TTL from rules)
-    await redisClient.set(`signup_verification:${input.email}`, verificationCode, {
+    await this.cacheService.set(`signup_verification:${input.email}`, verificationCode, {
       EX: BUSINESS_RULES.OTP_TTL_SECONDS,
     });
 
@@ -265,19 +266,19 @@ export class AuthService {
 
   async verifyAuthCode(input: VerifyAuthCodeInput): Promise<void> {
     const prefix = input.type === 'signup' ? 'signup_verification' : 'pwd_reset';
-    const storedCode = await redisClient.get(`${prefix}:${input.email}`);
+    const storedCode = await this.cacheService.get(`${prefix}:${input.email}`);
 
     if (!storedCode || storedCode !== input.code) {
       throw new BadRequestError('Invalid or expired verification code');
     }
 
     // Code is valid. Mark the email as verified for TTL
-    await redisClient.set(`auth_verified:${input.type}:${input.email}`, 'true', {
+    await this.cacheService.set(`auth_verified:${input.type}:${input.email}`, 'true', {
       EX: BUSINESS_RULES.OTP_TTL_SECONDS,
     });
 
     // Delete the code so it cannot be reused
-    await redisClient.del(`${prefix}:${input.email}`);
+    await this.cacheService.del(`${prefix}:${input.email}`);
   }
 
   async logout(token: string): Promise<void> {
@@ -286,24 +287,24 @@ export class AuthService {
       if (decoded && decoded.exp) {
         const timeLeft = decoded.exp - Math.floor(Date.now() / 1000);
         if (timeLeft > 0) {
-          await redisClient.set(`blacklist:${token}`, 'true', {
+          await this.cacheService.set(`blacklist:${token}`, 'true', {
             EX: timeLeft,
           });
         }
       } else {
-        await redisClient.set(`blacklist:${token}`, 'true', {
+        await this.cacheService.set(`blacklist:${token}`, 'true', {
           EX: 24 * 60 * 60,
         });
       }
     } catch (error) {
-      await redisClient.set(`blacklist:${token}`, 'true', {
+      await this.cacheService.set(`blacklist:${token}`, 'true', {
         EX: 24 * 60 * 60,
       });
     }
   }
 
   async isTokenBlacklisted(token: string): Promise<boolean> {
-    const isBlacklisted = await redisClient.get(`blacklist:${token}`);
+    const isBlacklisted = await this.cacheService.get(`blacklist:${token}`);
     return !!isBlacklisted;
   }
 }

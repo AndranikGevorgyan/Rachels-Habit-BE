@@ -13,7 +13,6 @@ export const registerSchema = z.object({
     state: z.string().min(1, 'State is required'),
     zipCode: z.string().min(1, 'ZIP Code is required'),
     heardFrom: z.string().optional(),
-    role: z.string().min(1, 'Role name is required'),
   }),
 });
 

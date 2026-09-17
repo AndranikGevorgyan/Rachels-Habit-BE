@@ -49,6 +49,7 @@ export const items = pgTable(
     distributorIdx: index('idx_items_distributor_id').on(t.distributorId),
     sourceIdx: index('idx_items_source_id').on(t.sourceId),
     categoryIdx: index('idx_items_category_id').on(t.categoryId),
+    subcategoryIdx: index('idx_items_subcategory_id').on(t.subcategoryId),
   }),
 );
 

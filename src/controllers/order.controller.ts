@@ -3,6 +3,7 @@ import { Request, Response } from 'express';
 import { NotFoundError } from '../shared/errors/app-error';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { OrderService } from '../services/order.service';
+import { OrderCreationService } from '../services/order_creation.service';
 import { OrderFulfillmentService } from '../services/order_fulfillment.service';
 import { GetOrdersQueryInput } from '../dtos/order.dto';
 import { QuickbooksService } from '../services/quickbooks.service';
@@ -11,13 +12,14 @@ import { generateCsv } from '../utils/csv.util';
 export class OrderController {
   constructor(
     private readonly orderService: OrderService,
+    private readonly orderCreationService: OrderCreationService,
     private readonly orderFulfillmentService: OrderFulfillmentService,
     private readonly quickbooksService: QuickbooksService,
   ) {}
 
   createOrder = async (req: Request, res: Response): Promise<void> => {
     const user = (req as AuthenticatedRequest).user!;
-    const result = await this.orderService.createOrder(user, req.body);
+    const result = await this.orderCreationService.createOrder(user, req.body);
 
     res.status(201).json({
       status: 'success',
@@ -37,7 +39,12 @@ export class OrderController {
     res: Response,
   ): Promise<void> => {
     const user = (req as unknown as AuthenticatedRequest).user!;
-    const { category, status, page, limit, type, deliveryDate, export: exportFormat } = req.query;
+    let { category, status, page, limit, type, deliveryDate, export: exportFormat } = req.query;
+    
+    if (exportFormat === 'csv') {
+      limit = 10000;
+      page = 1;
+    }
 
     const result = await this.orderService.getOrdersForUser(user, {
       category,

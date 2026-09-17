@@ -1,6 +1,6 @@
 import cron from 'node-cron';
 import { logger } from '../shared/logger';
-import { orderService } from '../container';
+import { orderService, subscriptionService } from '../container';
 
 export const startOrderScheduler = () => {
   // Run daily at midnight
@@ -18,7 +18,7 @@ export const startOrderScheduler = () => {
   // Run every Wednesday at 6 AM to process weekly subscriptions
   cron.schedule('0 6 * * 3', async () => {
     try {
-      const createdCount = await orderService.processWeeklySubscriptions();
+      const createdCount = await subscriptionService.processWeeklySubscriptions();
       if (createdCount > 0) {
         logger.info(`Order scheduler: Automatically generated ${createdCount} weekly subscription orders.`);
       }

@@ -1,10 +1,10 @@
-import { db } from '../db/connection';
+import { Transaction } from '../db/connection';
 import { eq, sum } from 'drizzle-orm';
 import { products, items, inventory } from '../entities';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { BUSINESS_RULES } from '../shared/constants';
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
 
 export async function verifyAndProcessOrderItems(
   tx: Transaction,

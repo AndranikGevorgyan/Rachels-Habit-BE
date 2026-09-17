@@ -21,7 +21,11 @@ export class UserController {
     >,
     res: Response,
   ): Promise<void> => {
-    const { page, limit, export: exportFormat, ...filters } = req.query;
+    let { page, limit, export: exportFormat, ...filters } = req.query;
+    if (exportFormat === 'csv') {
+      limit = 10000; // hard cap for export
+      page = 1;
+    }
     const result = await this.userService.getUsers(page, limit, filters);
 
     if (exportFormat === 'csv') {
@@ -110,6 +114,29 @@ export class UserController {
     });
   };
 
+  updateMe = async (
+    req: Request<Record<string, never>, Record<string, never>, UpdateUserInput> & {
+      user?: { id: string };
+    },
+    res: Response,
+  ): Promise<void> => {
+    const userId = req.user?.id;
+    if (!userId) throw new UnauthorizedError('User not authenticated');
+
+    // Make sure users cannot elevate their own privileges or change their status
+    const updateData = { ...req.body };
+    delete updateData.role;
+    delete updateData.status;
+    delete updateData.isBlocked;
+    
+    const user = await this.userService.updateUser(userId, updateData);
+
+    res.status(200).json({
+      status: 'success',
+      data: { user },
+    });
+  };
+
   // Role-based User Management
   getUsersByRole = async (
     req: Request<
@@ -120,7 +147,11 @@ export class UserController {
     >,
     res: Response,
   ): Promise<void> => {
-    const { page, limit, export: exportFormat, ...filters } = req.query;
+    let { page, limit, export: exportFormat, ...filters } = req.query;
+    if (exportFormat === 'csv') {
+      limit = 10000; // hard cap for export
+      page = 1;
+    }
     const result = await this.userService.getUsers(page, limit, {
       ...filters,
       role: req.params.roleName,

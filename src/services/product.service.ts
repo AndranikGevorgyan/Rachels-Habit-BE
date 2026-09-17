@@ -1,8 +1,7 @@
 import { IProductRepository } from '../interfaces/repositories/product.repository.interface';
 import { CreateProductInput, GetProductsQueryInput, UpdateProductInput } from '../dtos/product.dto';
 import { Product } from '../entities';
-import { NotFoundError } from '../shared/errors/app-error';
-
+import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import crypto from 'crypto';
 
 export class ProductService {
@@ -48,6 +47,13 @@ export class ProductService {
     if (!product) {
       throw new NotFoundError(`Product with ID ${id} not found`);
     }
-    await this.productRepository.delete(id);
+    try {
+      await this.productRepository.delete(id);
+    } catch (error: any) {
+      if (error.code === '23503') {
+        throw new BadRequestError('Cannot delete product because it is currently assigned to one or more orders.');
+      }
+      throw error;
+    }
   }
 }

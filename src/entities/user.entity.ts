@@ -21,6 +21,7 @@ export const users = pgTable(
     quickbooksCustomerId: varchar('quickbooks_customer_id', { length: 255 }),
     isBlocked: boolean('is_blocked').default(false).notNull(),
     status: varchar('status', { length: 50 }).default('regular').notNull(),
+    stripeCustomerId: varchar('stripe_customer_id', { length: 255 }),
 
     // New Delivery Information Fields
     firstName: varchar('first_name', { length: 255 }),

@@ -17,7 +17,7 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof AppError) {
     const errorResponse: Record<string, unknown> = {
       status: 'error',
-      message: (err as Error).message,
+      message: err.message,
     };
 
     if (err instanceof ValidationError) {

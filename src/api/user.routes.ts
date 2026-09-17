@@ -23,6 +23,12 @@ router.patch(
   catchAsync(userController.updatePushToken),
 );
 
+router.patch(
+  '/me',
+  validate(updateUserSchema),
+  catchAsync(userController.updateMe),
+);
+
 // Endpoint for admins (or designated roles) to add users without passwords
 router.post(
   '/admin-add',

@@ -1,5 +1,5 @@
 import express from 'express';
-import cors from 'cors';
+// import cors from 'cors';
 import helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
 import YAML from 'yamljs';
@@ -29,6 +29,7 @@ import { notificationTriggerMiddleware } from './middlewares/notification_trigge
 import { errorHandler } from './middlewares/error.middleware';
 import { NotFoundError } from './shared/errors/app-error';
 import { env } from './config/env';
+import { logger } from './shared/logger';
 
 import { redisClient } from './db/redis';
 import { pool } from './db/connection';
@@ -45,7 +46,7 @@ export const createApp = () => {
     // In production, pipe morgan through Winston's http log level
     app.use(
       morgan('combined', {
-        stream: { write: (msg) => (require('./shared/logger').logger.http(msg.trim())) },
+        stream: { write: (msg) => logger.http(msg.trim()) },
       })
     );
   }
@@ -59,7 +60,7 @@ export const createApp = () => {
   });
   app.use(limiter);
 
-  app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
+  // app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
 
   // Mount Stripe webhook before express.json so it gets raw body
   app.use('/api/v1/stripe', stripeRoutes);
@@ -71,7 +72,7 @@ export const createApp = () => {
   try {
     const swaggerPath = path.join(__dirname, '../openapi.yaml');
     const swaggerDocument = YAML.load(swaggerPath);
-    
+
     // Fix trailing slash issue in swagger-ui-express
     app.get('/api-docs', (req, res, next) => {
       if (req.originalUrl === '/api-docs') {
@@ -83,7 +84,7 @@ export const createApp = () => {
 
     app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument, { explorer: true }));
   } catch (err) {
-    require('./shared/logger').logger.error('Failed to load Swagger openapi.yaml', err);
+    logger.error('Failed to load Swagger openapi.yaml', err);
   }
 
   // Intercept requests for dynamic notification scheduling

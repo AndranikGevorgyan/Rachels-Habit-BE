@@ -3,6 +3,7 @@ import { roles } from './role.entity';
 import { users } from './user.entity';
 import { products } from './product.entity';
 import { categories, productCategories } from './category.entity';
+import { subcategories } from './subcategory.entity';
 import { items } from './item.entity';
 import { inventory } from './inventory.entity';
 import { distributors } from './distributor.entity';
@@ -40,6 +41,7 @@ export const itemsRelations = relations(items, ({ one, many }) => ({
   distributor: one(distributors, { fields: [items.distributorId], references: [distributors.id] }),
   source: one(sources, { fields: [items.sourceId], references: [sources.id] }),
   category: one(categories, { fields: [items.categoryId], references: [categories.id] }),
+  subcategory: one(subcategories, { fields: [items.subcategoryId], references: [subcategories.id] }),
   products: many(products),
   inventory: many(inventory),
 }));

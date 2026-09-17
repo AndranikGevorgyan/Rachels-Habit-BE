@@ -1,8 +1,8 @@
 import { eq } from 'drizzle-orm';
-import { db } from '../db/connection';
+import { Transaction } from '../db/connection';
 import { products, inventory } from '../entities';
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
 
 export async function returnItemsStock(
   tx: Transaction,
