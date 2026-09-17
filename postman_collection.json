@@ -36,7 +36,7 @@
                 "url": "{{baseUrl}}/auth/social-login",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"test@example.com\", // (Required) Valid email address\n  \"name\": \"Test User\", // (Required) String\n  \"provider\": \"google\", // (Required) String\n  \"providerId\": \"google-oauth2-id123\" // (Required) Valid UUID\n}"
+                  "raw": "{\n  \"email\": \"test@example.com\",\n  \"name\": \"Test User\",\n  \"provider\": \"google\",\n  \"providerId\": \"google-oauth2-id123\",\n  \"idToken\": \"eyJhbGciOiJSUzI1...\"\n}"
                 }
               },
               "event": [
@@ -119,7 +119,7 @@
                 "url": "{{baseUrl}}/auth/register",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"newuser@example.com\", // (Required) Valid email address\n  \"password\": \"Password123!\", // (Required) Minimum 8 characters\n  \"firstName\": \"John\", // (Required) String\n  \"lastName\": \"Doe\", // (Required) String\n  \"phoneNumber\": \"+15551234567\", // (Required) String\n  \"address\": \"123 Main St\", // (Required) String\n  \"city\": \"Anytown\", // (Required) String\n  \"state\": \"CA\", // (Required) String\n  \"zipCode\": \"90210\", // (Required) String\n  \"role\": \"customer\", // (Required) Enum (e.g. customer, admin)\n  \"heardFrom\": \"Social Media\" // (Optional) String\n}",
+                  "raw": "{\n  \"email\": \"newuser@example.com\",\n  \"password\": \"Password123!\",\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"phoneNumber\": \"+15551234567\",\n  \"address\": \"123 Main St\",\n  \"city\": \"Anytown\",\n  \"state\": \"CA\",\n  \"zipCode\": \"90210\",\n  \"heardFrom\": \"Social Media\",\n  \"aptUnit\": \"Apt 4B\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -266,7 +266,7 @@
                 "url": "{{baseUrl}}/orders",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"type\": \"standard\", // (Required) Valid type enum\n  \"items\": [{\"productId\":\"replace-with-uuid\",\"quantity\":2}] // (Required) String\n}"
+                  "raw": "{\n  \"type\": \"standard\",\n  \"items\": [\n    {\n      \"productId\": \"replace-with-uuid\",\n      \"quantity\": 2\n    }\n  ],\n  \"customerId\": \"replace-with-uuid\",\n  \"distributorId\": \"replace-with-uuid\",\n  \"communicationChannel\": \"string_value\",\n  \"deliveryDate\": \"string_value\"\n}"
                 }
               },
               "event": [
@@ -755,7 +755,7 @@
                 "url": "{{baseUrl}}/products/reorder",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"products\": [{\"id\":\"replace-with-uuid-1\",\"position\":1},{\"id\":\"replace-with-uuid-2\",\"position\":2}] // (Optional) String\n}"
+                  "raw": "{\n  \"items\": []\n}"
                 }
               },
               "event": [
@@ -795,7 +795,7 @@
                 "url": "{{baseUrl}}/products",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"itemId\": \"00000000-0000-0000-0000-000000000000\", // (Required) Valid UUID\n  \"merchandisingName\": \"Premium Cut Steak\", // (Required) String\n  \"sellingPrice\": 2599, // (Required) Non-negative integer (cents)\n  \"description\": \"Awesome steak\" // (Optional) String\n}"
+                  "raw": "{\n  \"itemId\": \"00000000-0000-0000-0000-000000000000\",\n  \"merchandisingName\": \"Premium Cut Steak\",\n  \"sellingPrice\": 2599,\n  \"description\": \"Awesome steak\",\n  \"marginSugPrice\": 1,\n  \"finalMargin\": 1,\n  \"isLive\": true,\n  \"position\": 1\n}"
                 }
               },
               "event": [
@@ -1126,7 +1126,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Fresh Berries\"\n}",
+                  "raw": "{\n  \"name\": \"Fresh Berries\",\n  \"categoryId\": \"replace-with-uuid\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1209,7 +1209,7 @@
                 "url": "{{baseUrl}}/orders",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"type\": \"distributor\", // (Required) Valid type enum\n  \"distributorId\": \"replace-with-uuid\", // (Required) Valid UUID\n  \"communicationChannel\": \"quickbooks\", // (Optional) String\n  \"items\": [{\"productId\":\"replace-with-uuid\",\"quantity\":2}] // (Required) String\n}"
+                  "raw": "{\n  \"type\": \"distributor\",\n  \"distributorId\": \"replace-with-uuid\",\n  \"communicationChannel\": \"quickbooks\",\n  \"items\": [\n    {\n      \"productId\": \"replace-with-uuid\",\n      \"quantity\": 2\n    }\n  ],\n  \"customerId\": \"replace-with-uuid\",\n  \"deliveryDate\": \"string_value\"\n}"
                 }
               },
               "event": [
@@ -1253,7 +1253,7 @@
                 "url": "{{baseUrl}}/orders",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"type\": \"standard\", // (Required) Valid type enum\n  \"customerId\": \"replace-with-uuid\", // (Required) Valid UUID\n  \"items\": [{\"productId\":\"replace-with-uuid\",\"quantity\":2}] // (Required) String\n}"
+                  "raw": "{\n  \"type\": \"standard\",\n  \"customerId\": \"replace-with-uuid\",\n  \"items\": [\n    {\n      \"productId\": \"replace-with-uuid\",\n      \"quantity\": 2\n    }\n  ],\n  \"distributorId\": \"replace-with-uuid\",\n  \"communicationChannel\": \"string_value\",\n  \"deliveryDate\": \"string_value\"\n}"
                 }
               },
               "event": [
@@ -1882,7 +1882,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\"\n}"
+                  "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"name\": \"string_value\",\n  \"phoneNumber\": \"+15551234567\",\n  \"address\": \"123 Main St\",\n  \"aptUnit\": \"Apt 4B\",\n  \"city\": \"Anytown\",\n  \"state\": \"CA\",\n  \"zipCode\": \"90210\",\n  \"heardFrom\": \"string_value\",\n  \"role\": \"customer\",\n  \"status\": \"active\",\n  \"isSubscribed\": true,\n  \"isBlocked\": true,\n  \"distributorId\": \"replace-with-uuid\"\n}"
                 },
                 "url": "{{baseUrl}}/users/me"
               }
@@ -2048,7 +2048,7 @@
                 "url": "{{baseUrl}}/users",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"newuser@example.com\", // (Required) Valid email address\n  \"password\": \"password123\", // (Required) Minimum 8 characters\n  \"name\": \"New Admin\", // (Required) String\n  \"role\": \"admin\", // (Required) Enum (e.g. customer, admin)\n  \"status\": \"vip\", // (Required) Valid status enum\n  \"heardFrom\": \"Word of Mouth\" // (Optional) String\n}"
+                  "raw": "{\n  \"email\": \"newuser@example.com\",\n  \"password\": \"password123\",\n  \"name\": \"New Admin\",\n  \"role\": \"admin\",\n  \"status\": \"vip\",\n  \"heardFrom\": \"Word of Mouth\",\n  \"isSubscribed\": true,\n  \"firstName\": \"string_value\",\n  \"lastName\": \"string_value\",\n  \"phoneNumber\": \"+15551234567\",\n  \"address\": \"123 Main St\",\n  \"aptUnit\": \"Apt 4B\",\n  \"city\": \"Anytown\",\n  \"state\": \"CA\",\n  \"zipCode\": \"90210\",\n  \"distributorId\": \"replace-with-uuid\"\n}"
                 }
               },
               "event": [
@@ -2107,7 +2107,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"isBlocked\": true, // (Optional) Boolean (true/false)\n  \"status\": \"regular\", // (Optional) Valid status enum\n  \"role\": \"warehouse\", // (Optional) Enum (e.g. customer, admin)\n  \"heardFrom\": \"Advertisement\" // (Optional) String\n}"
+                  "raw": "{\n  \"isBlocked\": true,\n  \"status\": \"regular\",\n  \"role\": \"warehouse\",\n  \"heardFrom\": \"Advertisement\",\n  \"name\": \"string_value\",\n  \"firstName\": \"string_value\",\n  \"lastName\": \"string_value\",\n  \"phoneNumber\": \"+15551234567\",\n  \"address\": \"123 Main St\",\n  \"aptUnit\": \"Apt 4B\",\n  \"city\": \"Anytown\",\n  \"state\": \"CA\",\n  \"zipCode\": \"90210\",\n  \"isSubscribed\": true,\n  \"distributorId\": \"replace-with-uuid\"\n}"
                 }
               },
               "event": [
@@ -2372,7 +2372,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"permissions\": [\"read:content\",\"write:content\",\"delete:content\"] // (Optional) String\n}"
+                  "raw": "{\n  \"permissions\": [\n    \"read:content\",\n    \"write:content\",\n    \"delete:content\"\n  ],\n  \"name\": \"string_value\",\n  \"description\": \"string_value\"\n}"
                 }
               },
               "event": [
@@ -2519,7 +2519,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Premium Steak (Wholesale)\", // (Required) String\n  \"categoryId\": \"00000000-0000-0000-0000-000000000000\", // (Required) Valid UUID\n  \"distributorId\": \"00000000-0000-0000-0000-000000000000\", // (Required) Valid UUID\n  \"buyingPrice\": 1500, // (Required) Non-negative integer (cents)\n  \"contents\": 1 // (Required) Numeric value\n}"
+                  "raw": "{\n  \"name\": \"Premium Steak (Wholesale)\",\n  \"categoryId\": \"00000000-0000-0000-0000-000000000000\",\n  \"distributorId\": \"00000000-0000-0000-0000-000000000000\",\n  \"buyingPrice\": 1500,\n  \"contents\": 1,\n  \"subcategoryId\": \"replace-with-uuid\",\n  \"description\": \"string_value\",\n  \"photos\": \"string_value\",\n  \"buyingUnit\": \"string_value\",\n  \"singleItemUnit\": \"string_value\",\n  \"sourceId\": \"replace-with-uuid\"\n}"
                 }
               }
             },
@@ -2545,7 +2545,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Premium Steak (Wholesale)\", // (Optional) String\n  \"categoryId\": \"00000000-0000-0000-0000-000000000000\", // (Optional) Valid UUID\n  \"distributorId\": \"00000000-0000-0000-0000-000000000000\", // (Optional) Valid UUID\n  \"buyingPrice\": 1500, // (Optional) Non-negative integer (cents)\n  \"contents\": 1 // (Optional) Numeric value\n}"
+                  "raw": "{\n  \"name\": \"Premium Steak (Wholesale)\",\n  \"categoryId\": \"00000000-0000-0000-0000-000000000000\",\n  \"distributorId\": \"00000000-0000-0000-0000-000000000000\",\n  \"buyingPrice\": 1500,\n  \"contents\": 1,\n  \"subcategoryId\": \"replace-with-uuid\",\n  \"description\": \"string_value\",\n  \"photos\": \"string_value\",\n  \"buyingUnit\": \"string_value\",\n  \"singleItemUnit\": \"string_value\",\n  \"sourceId\": \"replace-with-uuid\"\n}"
                 }
               }
             },
@@ -2640,7 +2640,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Sysco\", // (Required) String\n  \"distributorCode\": \"DIS-10001\", // (Required) String\n  \"contacts\": [{\"firstName\":\"John\",\"email\":\"john@sysco.com\"}] // (Required) String\n}"
+                  "raw": "{\n  \"name\": \"Sysco\",\n  \"contacts\": [\n    {\n      \"firstName\": \"John\",\n      \"email\": \"john@sysco.com\"\n    }\n  ],\n  \"address\": \"123 Main St\",\n  \"city\": \"Anytown\",\n  \"state\": \"CA\",\n  \"zipCode\": \"90210\",\n  \"paymentTerms\": \"string_value\",\n  \"deliverySchedule\": \"string_value\",\n  \"documents\": [],\n  \"notes\": \"string_value\"\n}"
                 }
               }
             },
@@ -2666,7 +2666,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Sysco\", // (Optional) String\n  \"distributorCode\": \"DIS-10001\", // (Optional) String\n  \"contacts\": [{\"firstName\":\"John\",\"email\":\"john@sysco.com\"}] // (Optional) String\n}"
+                  "raw": "{\n  \"name\": \"Sysco\",\n  \"contacts\": [\n    {\n      \"firstName\": \"John\",\n      \"email\": \"john@sysco.com\"\n    }\n  ],\n  \"address\": \"123 Main St\",\n  \"city\": \"Anytown\",\n  \"state\": \"CA\",\n  \"zipCode\": \"90210\",\n  \"paymentTerms\": \"string_value\",\n  \"deliverySchedule\": \"string_value\",\n  \"documents\": [],\n  \"notes\": \"string_value\"\n}"
                 }
               }
             },
@@ -2761,7 +2761,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Local Farms Co\", // (Required) String\n  \"sourceCode\": \"SRC-10001\", // (Required) String\n  \"distributorId\": \"00000000-0000-0000-0000-000000000000\" // (Required) Valid UUID\n}"
+                  "raw": "{\n  \"name\": \"Local Farms Co\",\n  \"distributorId\": \"00000000-0000-0000-0000-000000000000\",\n  \"address\": \"123 Main St\",\n  \"city\": \"Anytown\",\n  \"state\": \"CA\",\n  \"zipCode\": \"90210\",\n  \"logoUrl\": \"string_value\",\n  \"description\": \"string_value\"\n}"
                 }
               }
             },
@@ -2787,7 +2787,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Local Farms Co\", // (Optional) String\n  \"sourceCode\": \"SRC-10001\", // (Optional) String\n  \"distributorId\": \"00000000-0000-0000-0000-000000000000\" // (Optional) Valid UUID\n}"
+                  "raw": "{\n  \"name\": \"Local Farms Co\",\n  \"distributorId\": \"00000000-0000-0000-0000-000000000000\",\n  \"address\": \"123 Main St\",\n  \"city\": \"Anytown\",\n  \"state\": \"CA\",\n  \"zipCode\": \"90210\",\n  \"logoUrl\": \"string_value\",\n  \"description\": \"string_value\"\n}"
                 }
               }
             },
@@ -2882,7 +2882,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"itemId\": \"00000000-0000-0000-0000-000000000000\", // (Required) Valid UUID\n  \"quantity\": 50, // (Required) Integer, minimum 1\n  \"location\": \"A1-Bin1\" // (Optional) String\n}"
+                  "raw": "{\n  \"itemId\": \"00000000-0000-0000-0000-000000000000\",\n  \"quantity\": 50,\n  \"location\": \"A1-Bin1\",\n  \"distributorOrderId\": \"replace-with-uuid\",\n  \"expirationDate\": \"string_value\",\n  \"status\": \"active\"\n}"
                 }
               }
             },
@@ -2908,7 +2908,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"itemId\": \"00000000-0000-0000-0000-000000000000\", // (Optional) Valid UUID\n  \"quantity\": 50, // (Optional) Integer, minimum 1\n  \"location\": \"A1-Bin1\" // (Optional) String\n}"
+                  "raw": "{\n  \"itemId\": \"00000000-0000-0000-0000-000000000000\",\n  \"quantity\": 50,\n  \"location\": \"A1-Bin1\",\n  \"distributorOrderId\": \"replace-with-uuid\",\n  \"expirationDate\": \"string_value\",\n  \"status\": \"active\"\n}"
                 }
               }
             },
@@ -3063,7 +3063,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Cooler A\", // (Required) String\n  \"status\": \"available\" // (Required) Valid status enum\n}"
+                  "raw": "{\n  \"customerId\": \"replace-with-uuid\"\n}"
                 }
               }
             },
@@ -3184,7 +3184,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Order Received SMS\", // (Required) String\n  \"channel\": \"sms\", // (Required) String\n  \"actionEndpoint\": \"/api/v1/orders\", // (Required) String\n  \"triggerMethod\": \"POST\", // (Required) String\n  \"title\": \"Order Received\", // (Required) String\n  \"subtext\": \"Your order {{id}} has been received\", // (Required) String\n  \"scheduleDelay\": 0, // (Required) Numeric value\n  \"scheduleUnit\": \"minutes\" // (Required) String\n}"
+                  "raw": "{\n  \"title\": \"Order Received\",\n  \"subtext\": \"Your order {{id}} has been received\",\n  \"scheduleDelay\": 0,\n  \"scheduleUnit\": \"minutes\",\n  \"action\": \"string_value\",\n  \"httpMethod\": \"string_value\"\n}"
                 }
               }
             },
@@ -3210,7 +3210,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Order Received SMS\", // (Optional) String\n  \"channel\": \"sms\", // (Optional) String\n  \"actionEndpoint\": \"/api/v1/orders\", // (Optional) String\n  \"triggerMethod\": \"POST\", // (Optional) String\n  \"title\": \"Order Received\", // (Optional) String\n  \"subtext\": \"Your order {{id}} has been received\", // (Optional) String\n  \"scheduleDelay\": 0, // (Optional) Numeric value\n  \"scheduleUnit\": \"minutes\" // (Optional) String\n}"
+                  "raw": "{\n  \"title\": \"Order Received\",\n  \"subtext\": \"Your order {{id}} has been received\",\n  \"scheduleDelay\": 0,\n  \"scheduleUnit\": \"minutes\",\n  \"action\": \"string_value\",\n  \"httpMethod\": \"string_value\"\n}"
                 }
               }
             },
