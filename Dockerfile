@@ -21,6 +21,7 @@ RUN npm ci --omit=dev
 
 # Copy built artifacts from builder
 COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/openapi.yaml ./openapi.yaml
 
 # Expose port
 EXPOSE 3000
