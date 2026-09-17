@@ -1,0 +1,365 @@
+openapi: 3.0.0
+info:
+  title: GetReal API
+  version: 1.0.0
+  description: API Documentation with strict Zod validation rules mapped to OpenAPI schemas.
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local Development Server
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: error
+        message:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+
+    # --- Auth DTOs ---
+    RegisterInput:
+      type: object
+      required: [email, password, firstName, lastName, phoneNumber, address, city, state, zipCode, role]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        firstName:
+          type: string
+          minLength: 1
+        lastName:
+          type: string
+          minLength: 1
+        phoneNumber:
+          type: string
+          minLength: 1
+        address:
+          type: string
+          minLength: 1
+        aptUnit:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        zipCode:
+          type: string
+        heardFrom:
+          type: string
+        role:
+          type: string
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+
+    SocialLoginInput:
+      type: object
+      required: [email, name, provider, providerId, idToken]
+      properties:
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+          minLength: 1
+        provider:
+          type: string
+          enum: [google, apple]
+        providerId:
+          type: string
+          minLength: 1
+        idToken:
+          type: string
+          minLength: 1
+
+    # --- Order DTOs ---
+    OrderItem:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+        frequency:
+          type: string
+          enum: [one_time, weekly]
+          default: one_time
+
+    CreateOrderInput:
+      type: object
+      required: [type, items]
+      properties:
+        type:
+          type: string
+          enum: [standard, distributor]
+        distributorId:
+          type: string
+          format: uuid
+        communicationChannel:
+          type: string
+        deliveryDate:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+
+    UpdateOrderStatusInput:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [requested, packing, cooler_ready, loaded, on_route, delivered, cancelled]
+
+    # --- Product DTOs ---
+    CreateProductInput:
+      type: object
+      required: [itemId, merchandisingName, sellingPrice]
+      properties:
+        itemId:
+          type: string
+          format: uuid
+        merchandisingName:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        sellingPrice:
+          type: integer
+          minimum: 0
+          description: "Price in cents"
+        marginSugPrice:
+          type: integer
+        finalMargin:
+          type: string
+        isLive:
+          type: boolean
+          default: false
+        position:
+          type: integer
+          default: 0
+
+    UpdateProductInput:
+      type: object
+      properties:
+        merchandisingName:
+          type: string
+        sellingPrice:
+          type: integer
+        isLive:
+          type: boolean
+        position:
+          type: integer
+
+    # --- Receiving QA DTOs ---
+    QAItem:
+      type: object
+      required: [productId, status]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [accepted, rejected]
+        reason:
+          type: string
+        evidenceUrl:
+          type: string
+          format: uri
+
+    ValidateDeliveryInput:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QAItem'
+          minItems: 1
+
+paths:
+  /auth/register:
+    post:
+      summary: Register a new user
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterInput'
+      responses:
+        '201':
+          description: User created
+        '400':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/login:
+    post:
+      summary: Authenticate user
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginInput'
+      responses:
+        '200':
+          description: Login successful
+
+  /orders:
+    post:
+      summary: Create a new order
+      tags: [Orders]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderInput'
+      responses:
+        '201':
+          description: Order created
+        '400':
+          description: Validation Error
+
+  /orders/{id}/status:
+    patch:
+      summary: Update order status
+      tags: [Orders]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOrderStatusInput'
+      responses:
+        '200':
+          description: Status updated
+
+  /products:
+    get:
+      summary: Fetch product catalog
+      tags: [Products]
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: isLive
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Products fetched
+    post:
+      summary: Create a product
+      tags: [Products]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductInput'
+      responses:
+        '201':
+          description: Product created
+
+  /products/{id}:
+    patch:
+      summary: Update a product
+      tags: [Products]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductInput'
+      responses:
+        '200':
+          description: Product updated
+
+  /receiving/{orderId}/validate:
+    post:
+      summary: Submit QA validation for a distributor delivery
+      tags: [Receiving]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ValidateDeliveryInput'
+      responses:
+        '200':
+          description: Delivery validated successfully

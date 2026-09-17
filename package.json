@@ -36,8 +36,10 @@
     "rate-limit-redis": "^6.0.1",
     "redis": "^6.1.0",
     "stripe": "^22.3.2",
+    "swagger-ui-express": "^5.0.1",
     "uuid": "^14.0.1",
     "winston": "^3.13.0",
+    "yamljs": "^0.3.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {
@@ -51,7 +53,9 @@
     "@types/node-cron": "^3.0.11",
     "@types/nodemailer": "^8.0.1",
     "@types/pg": "^8.11.6",
+    "@types/swagger-ui-express": "^4.1.8",
     "@types/uuid": "^10.0.0",
+    "@types/yamljs": "^0.2.34",
     "@typescript-eslint/eslint-plugin": "^7.10.0",
     "@typescript-eslint/parser": "^7.10.0",
     "drizzle-kit": "^0.21.4",

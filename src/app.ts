@@ -1,6 +1,9 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import swaggerUi from 'swagger-ui-express';
+import YAML from 'yamljs';
+import path from 'path';
 import rateLimit from 'express-rate-limit';
 import morgan from 'morgan';
 import authRoutes from './api/auth.routes';
@@ -62,6 +65,14 @@ export const createApp = () => {
 
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
+
+  // Swagger Documentation
+  try {
+    const swaggerDocument = YAML.load(path.join(process.cwd(), 'openapi.yaml'));
+    app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument, { explorer: true }));
+  } catch (err) {
+    require('./shared/logger').logger.error('Failed to load Swagger openapi.yaml', err);
+  }
 
   // Intercept requests for dynamic notification scheduling
   // Filter out health checks, stripe webhooks, etc.
