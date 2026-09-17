@@ -750,6 +750,53 @@ paths:
           description: Successful response
           content:
             application/json: {}
+  /api/v1/users/me:
+    patch:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Users
+      summary: Update Current User Profile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              example:
+                firstName: "John"
+                lastName: "Doe"
+      parameters:
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{authToken}}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json: {}
+  /api/v1/users/me/push-token:
+    patch:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Users
+      summary: Update Push Token
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              example:
+                pushToken: "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]"
+      parameters:
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{authToken}}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json: {}
   /users/:id:
     get:
       tags:

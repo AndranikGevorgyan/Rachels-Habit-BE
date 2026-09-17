@@ -1867,6 +1867,48 @@
           "name": "Users",
           "item": [
             {
+              "name": "Update Current User Profile (/me)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\"\n}"
+                },
+                "url": "{{baseUrl}}/users/me"
+              }
+            },
+            {
+              "name": "Update Push Token (/me/push-token)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"pushToken\": \"ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]\"\n}"
+                },
+                "url": "{{baseUrl}}/users/me/push-token"
+              }
+            },
+            {
               "name": "Get Users",
               "request": {
                 "method": "GET",
