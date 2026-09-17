@@ -68,7 +68,8 @@ export const createApp = () => {
 
   // Swagger Documentation
   try {
-    const swaggerDocument = YAML.load(path.join(process.cwd(), 'openapi.yaml'));
+    const swaggerPath = path.join(__dirname, '../openapi.yaml');
+    const swaggerDocument = YAML.load(swaggerPath);
     app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument, { explorer: true }));
   } catch (err) {
     require('./shared/logger').logger.error('Failed to load Swagger openapi.yaml', err);
