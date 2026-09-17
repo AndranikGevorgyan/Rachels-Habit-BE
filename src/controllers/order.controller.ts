@@ -6,6 +6,7 @@ import { OrderService } from '../services/order.service';
 import { OrderFulfillmentService } from '../services/order_fulfillment.service';
 import { GetOrdersQueryInput } from '../dtos/order.dto';
 import { QuickbooksService } from '../services/quickbooks.service';
+import { generateCsv } from '../utils/csv.util';
 
 export class OrderController {
   constructor(
@@ -36,7 +37,7 @@ export class OrderController {
     res: Response,
   ): Promise<void> => {
     const user = (req as unknown as AuthenticatedRequest).user!;
-    const { category, status, page, limit, type, deliveryDate } = req.query;
+    const { category, status, page, limit, type, deliveryDate, export: exportFormat } = req.query;
 
     const result = await this.orderService.getOrdersForUser(user, {
       category,
@@ -46,6 +47,14 @@ export class OrderController {
       type,
       deliveryDate,
     });
+
+    if (exportFormat === 'csv') {
+      const csv = generateCsv(result.data);
+      res.header('Content-Type', 'text/csv');
+      res.attachment('orders_export.csv');
+      res.send(csv);
+      return;
+    }
 
     res.status(200).json({
       status: 'success',

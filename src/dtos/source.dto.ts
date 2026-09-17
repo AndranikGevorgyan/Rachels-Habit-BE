@@ -27,5 +27,6 @@ export interface GetSourcesQueryInput {
 export const getSourcesQuerySchema = z.object({
   query: z.object({
     distributorId: z.string().optional(),
+    export: z.enum(['csv']).optional(),
   }),
 });

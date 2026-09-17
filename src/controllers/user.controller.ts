@@ -7,6 +7,7 @@ import {
   AdminAddUserInput,
 } from '../dtos/user.dto';
 import { NotFoundError, UnauthorizedError } from '../shared/errors/app-error';
+import { generateCsv } from '../utils/csv.util';
 
 export class UserController {
   constructor(private readonly userService: UserService) {}
@@ -20,8 +21,16 @@ export class UserController {
     >,
     res: Response,
   ): Promise<void> => {
-    const { page, limit, ...filters } = req.query;
+    const { page, limit, export: exportFormat, ...filters } = req.query;
     const result = await this.userService.getUsers(page, limit, filters);
+
+    if (exportFormat === 'csv') {
+      const csv = generateCsv(result.data);
+      res.header('Content-Type', 'text/csv');
+      res.attachment('users_export.csv');
+      res.send(csv);
+      return;
+    }
 
     res.status(200).json({
       status: 'success',
@@ -111,11 +120,19 @@ export class UserController {
     >,
     res: Response,
   ): Promise<void> => {
-    const { page, limit, ...filters } = req.query;
+    const { page, limit, export: exportFormat, ...filters } = req.query;
     const result = await this.userService.getUsers(page, limit, {
       ...filters,
       role: req.params.roleName,
     });
+
+    if (exportFormat === 'csv') {
+      const csv = generateCsv(result.data);
+      res.header('Content-Type', 'text/csv');
+      res.attachment(`${req.params.roleName}s_export.csv`);
+      res.send(csv);
+      return;
+    }
 
     res.status(200).json({
       status: 'success',

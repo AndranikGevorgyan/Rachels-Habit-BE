@@ -1,11 +1,21 @@
 import { Request, Response } from 'express';
 import { ItemService } from '../services/item.service';
+import { generateCsv } from '../utils/csv.util';
 
 export class ItemController {
   constructor(private readonly itemService: ItemService) {}
 
   getItems = async (req: Request, res: Response): Promise<void> => {
-    const result = await this.itemService.getItems(req.query);
+    const { export: exportFormat, ...filters } = req.query;
+    const result = await this.itemService.getItems(filters);
+
+    if (exportFormat === 'csv') {
+      const csv = generateCsv(result);
+      res.header('Content-Type', 'text/csv');
+      res.attachment('items_export.csv');
+      res.send(csv);
+      return;
+    }
 
     res.status(200).json({
       status: 'success',

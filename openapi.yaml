@@ -3,9 +3,8 @@ info:
   title: GetReal API
   version: 1.0.0
 servers:
-  - url: http://localhost:3000
+  - url: undefined://http://localhost:3000
   - url: undefined://{{base_url}}
-  - url: undefined://http://localhost:3000/api/v1
 tags:
   - name: 📱 Mobile App (Customer)
     description: Endpoints used by the mobile application for clients/customers.
@@ -17,6 +16,7 @@ tags:
   - name: 💻 Web App (Admin/Staff/Distributor) > Auth
   - name: 💻 Web App (Admin/Staff/Distributor) > Products
   - name: 💻 Web App (Admin/Staff/Distributor) > Categories
+  - name: 💻 Web App (Admin/Staff/Distributor) > Subcategories
   - name: 💻 Web App (Admin/Staff/Distributor) > Orders
   - name: 💻 Web App (Admin/Staff/Distributor) > Dashboard
   - name: 💻 Web App (Admin/Staff/Distributor) > QuickBooks
@@ -33,7 +33,7 @@ tags:
   - name: 🔌 Webhooks
   - name: 🔌 Webhooks > Stripe
 paths:
-  /api/v1/auth/social-login:
+  /http://localhost:3000/auth/social-login:
     post:
       tags:
         - 📱 Mobile App (Customer) > Auth
@@ -43,11 +43,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                email: test@example.com
-                name: Test User
-                provider: google
-                providerId: google-oauth2-id123
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -59,7 +55,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /api/v1/auth/logout:
+  /http://localhost:3000/auth/logout:
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Auth
@@ -77,7 +73,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /api/v1/auth/register:
+  /http://localhost:3000/auth/register:
     post:
       tags:
         - 📱 Mobile App (Customer) > Auth
@@ -87,18 +83,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                email: newuser@example.com
-                password: Password123!
-                firstName: John
-                lastName: Doe
-                phoneNumber: '+15551234567'
-                address: 123 Main St
-                city: Anytown
-                state: CA
-                zipCode: '90210'
-                role: customer
-                heardFrom: Social Media
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -120,8 +105,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                email: customer@example.com
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -143,10 +127,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                email: customer@example.com
-                code: '12345'
-                type: signup
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -158,7 +139,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /api/v1/products:
+  /http://localhost:3000/products:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Products
@@ -177,11 +158,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                itemId: 00000000-0000-0000-0000-000000000000
-                merchandisingName: Premium Cut Steak
-                sellingPrice: 2599
-                description: Awesome steak
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -193,7 +170,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /api/v1/orders:
+  /http://localhost:3000/orders:
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
@@ -203,12 +180,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                type: standard
-                customerId: replace-with-uuid
-                items:
-                  - productId: replace-with-uuid
-                    quantity: 2
+              example: {}
       parameters:
         - name: Authorization
           in: header
@@ -265,13 +237,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                distributorId: replace-with-uuid
-                communicationChannel: quickbooks
-                status: processing
-                items:
-                  - productId: replace-with-uuid
-                    quantity: 5
+              example: {}
       parameters:
         - name: Authorization
           in: header
@@ -298,8 +264,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                status: processing
+              example: {}
       parameters:
         - name: Authorization
           in: header
@@ -316,7 +281,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /api/v1/auth/login:
+  /http://localhost:3000/auth/login:
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Auth
@@ -326,9 +291,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                email: test@example.com
-                password: password123
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -350,8 +313,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                email: newuser@example.com
+              example: {}
       responses:
         '200':
           description: Successful response
@@ -367,15 +329,13 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                email: customer@example.com
-                newPassword: NewPassword123!
+              example: {}
       responses:
         '200':
           description: Successful response
           content:
             application/json: {}
-  /api/v1/products/reorder:
+  /http://localhost:3000/products/reorder:
     patch:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Products
@@ -385,12 +345,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                products:
-                  - id: replace-with-uuid-1
-                    position: 1
-                  - id: replace-with-uuid-2
-                    position: 2
+              example: {}
       parameters:
         - name: Authorization
           in: header
@@ -407,7 +362,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /api/v1/products/suppliers:
+  /http://localhost:3000/products/suppliers:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Products
@@ -457,7 +412,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /api/v1/categories:
+  /http://localhost:3000/categories:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Categories
@@ -476,14 +431,101 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                name: Snacks
+              example: {}
       parameters:
         - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json: {}
+  /api/v1/subcategories:
+    get:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Subcategories
+      summary: Get Subcategories
+      parameters:
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{adminToken}}
+        - name: categoryId
+          in: query
+          schema:
+            type: string
+          description: Filter by category UUID
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json: {}
+    post:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Subcategories
+      summary: Create Subcategory
+      description: |-
+        // name (Required): String (min 2, max 100)
+        // categoryId (Required): UUID string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              example:
+                name: Berries
+                categoryId: UUID_HERE
+      parameters:
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{adminToken}}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json: {}
+  /api/v1/subcategories/:id:
+    patch:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Subcategories
+      summary: Update Subcategory
+      description: |-
+        // name (Optional): String (min 2, max 100)
+        // categoryId (Optional): UUID string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              example:
+                name: Fresh Berries
+      parameters:
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{adminToken}}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json: {}
+    delete:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Subcategories
+      summary: Delete Subcategory
+      parameters:
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{adminToken}}
       responses:
         '200':
           description: Successful response
@@ -499,8 +541,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                assignedStaffId: replace-with-uuid
+              example: {}
       parameters:
         - name: Authorization
           in: header
@@ -527,8 +568,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                packerId: user-id-here
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -550,8 +590,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                coolerId: cooler-id-here
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -617,7 +656,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /api/v1/dashboard/stats:
+  /http://localhost:3000/dashboard/stats:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Dashboard
@@ -633,7 +672,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /api/v1/dashboard/chart:
+  /http://localhost:3000/dashboard/chart:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Dashboard
@@ -649,7 +688,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /api/v1/quickbooks/auth:
+  /http://localhost:3000/quickbooks/auth:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > QuickBooks
@@ -659,7 +698,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /api/v1/quickbooks/callback:
+  /http://localhost:3000/quickbooks/callback:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > QuickBooks
@@ -669,7 +708,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /api/v1/users:
+  /http://localhost:3000/users:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Users
@@ -694,13 +733,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                email: newuser@example.com
-                password: password123
-                name: New Admin
-                role: admin
-                status: vip
-                heardFrom: Word of Mouth
+              example: {}
       parameters:
         - name: Authorization
           in: header
@@ -742,11 +775,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                isBlocked: true
-                status: regular
-                role: warehouse
-                heardFrom: Advertisement
+              example: {}
       parameters:
         - name: Authorization
           in: header
@@ -773,8 +802,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                reason: Violation
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -804,7 +832,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /api/v1/roles:
+  /http://localhost:3000/roles:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Roles
@@ -829,12 +857,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                name: editor
-                description: Content editor
-                permissions:
-                  - read:content
-                  - write:content
+              example: {}
       parameters:
         - name: Authorization
           in: header
@@ -876,11 +899,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                permissions:
-                  - read:content
-                  - write:content
-                  - delete:content
+              example: {}
       parameters:
         - name: Authorization
           in: header
@@ -937,12 +956,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                name: Premium Steak (Wholesale)
-                categoryId: 00000000-0000-0000-0000-000000000000
-                distributorId: 00000000-0000-0000-0000-000000000000
-                buyingPrice: 1500
-                contents: 1
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -979,12 +993,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                name: Premium Steak (Wholesale)
-                categoryId: 00000000-0000-0000-0000-000000000000
-                distributorId: 00000000-0000-0000-0000-000000000000
-                buyingPrice: 1500
-                contents: 1
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -1036,12 +1045,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                name: Sysco
-                distributorCode: DIS-10001
-                contacts:
-                  - firstName: John
-                    email: john@sysco.com
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -1078,12 +1082,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                name: Sysco
-                distributorCode: DIS-10001
-                contacts:
-                  - firstName: John
-                    email: john@sysco.com
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -1135,10 +1134,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                name: Local Farms Co
-                sourceCode: SRC-10001
-                distributorId: 00000000-0000-0000-0000-000000000000
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -1175,10 +1171,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                name: Local Farms Co
-                sourceCode: SRC-10001
-                distributorId: 00000000-0000-0000-0000-000000000000
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -1230,10 +1223,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                itemId: 00000000-0000-0000-0000-000000000000
-                quantity: 50
-                location: A1-Bin1
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -1270,10 +1260,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                itemId: 00000000-0000-0000-0000-000000000000
-                quantity: 50
-                location: A1-Bin1
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -1363,9 +1350,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                name: Cooler A
-                status: available
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -1402,9 +1387,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                name: Cooler A
-                status: available
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -1456,15 +1439,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                name: Order Received SMS
-                channel: sms
-                actionEndpoint: /api/v1/orders
-                triggerMethod: POST
-                title: Order Received
-                subtext: Your order {{id}} has been received
-                scheduleDelay: 0
-                scheduleUnit: minutes
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -1501,15 +1476,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                name: Order Received SMS
-                channel: sms
-                actionEndpoint: /api/v1/orders
-                triggerMethod: POST
-                title: Order Received
-                subtext: Your order {{id}} has been received
-                scheduleDelay: 0
-                scheduleUnit: minutes
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -1561,11 +1528,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                title: Reminder
-                body: Don't forget!
-                scheduledFor: '2026-10-01T10:00:00Z'
-                data: {}
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -1602,11 +1565,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                title: Reminder
-                body: Don't forget!
-                scheduledFor: '2026-10-01T10:00:00Z'
-                data: {}
+              example: {}
       parameters:
         - name: Content-Type
           in: header
@@ -1633,7 +1592,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /api/v1/stripe/webhook:
+  /http://localhost:3000/stripe/webhook:
     post:
       tags:
         - 🔌 Webhooks > Stripe
@@ -1643,9 +1602,7 @@ paths:
           application/json:
             schema:
               type: object
-              example:
-                id: evt_123
-                type: payment_intent.succeeded
+              example: {}
       parameters:
         - name: Content-Type
           in: header

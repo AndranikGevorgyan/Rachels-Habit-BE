@@ -22,8 +22,13 @@ export class CategoryService {
   }
 
   async deleteCategory(id: string) {
-    // Ideally we should check if products belong to this category before deleting.
-    // Assuming cascading deletes or foreign key constraints handle it for now.
-    await this.categoryRepository.delete(id);
+    try {
+      await this.categoryRepository.delete(id);
+    } catch (error: any) {
+      if (error.code === '23503') {
+        throw new BadRequestError('There are already items or subcategories assigned to this category. Please update them first before deleting.');
+      }
+      throw error;
+    }
   }
 }

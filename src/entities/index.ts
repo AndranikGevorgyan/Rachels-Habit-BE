@@ -13,3 +13,4 @@ export * from './notification_rule.entity';
 export * from './category.entity';
 export * from './rejected_item.entity';
 export * from './relations';
+export * from './subcategory.entity'; 

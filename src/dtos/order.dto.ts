@@ -31,6 +31,7 @@ export const getOrdersQuerySchema = z.object({
     paymentStatus: z.enum(['unpaid', 'paid', 'failed']).optional(),
     stripePaymentIntentId: z.string().optional(),
     quickbooksInvoiceId: z.string().optional(),
+    export: z.enum(['csv']).optional(),
   }),
 });
 

@@ -1,5 +1,6 @@
 import { AuthRepository } from './repositories/auth.repository';
 import { CategoryRepository } from './repositories/category.repository';
+import { SubcategoryRepository } from './repositories/subcategory.repository';
 import { CoolerRepository } from './repositories/cooler.repository';
 import { DashboardRepository } from './repositories/dashboard.repository';
 import { OrderRepository } from './repositories/order.repository';
@@ -17,6 +18,7 @@ import { ReceivingRepository } from './repositories/receiving.repository';
 
 import { AuthService } from './services/auth.service';
 import { CategoryService } from './services/category.service';
+import { SubcategoryService } from './services/subcategory.service';
 import { DashboardService } from './services/dashboard.service';
 import { CoolerService } from './services/cooler.service';
 import { EmailService } from './services/email.service';
@@ -41,6 +43,7 @@ import { ReceivingService } from './services/receiving.service';
 // --- Repositories ---
 export const authRepository = new AuthRepository();
 export const categoryRepository = new CategoryRepository();
+export const subcategoryRepository = new SubcategoryRepository();
 export const coolerRepository = new CoolerRepository();
 export const orderRepository = new OrderRepository();
 export const dashboardRepository = new DashboardRepository();
@@ -62,6 +65,7 @@ export const quickbooksService = new QuickbooksService(settingRepository, distri
 export const notificationService = new NotificationService(quickbooksService, orderRepository);
 export const authService = new AuthService(authRepository, roleRepository, emailService);
 export const categoryService = new CategoryService(categoryRepository);
+export const subcategoryService = new SubcategoryService(subcategoryRepository);
 export const dashboardService = new DashboardService(dashboardRepository, orderRepository);
 export const coolerService = new CoolerService(coolerRepository);
 export const pushService = new PushService();

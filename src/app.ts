@@ -10,6 +10,7 @@ import authRoutes from './api/auth.routes';
 import productRoutes from './api/product.routes';
 import orderRoutes from './api/order.routes';
 import categoryRoutes from './api/category.routes';
+import subcategoryRoutes from './api/subcategory.routes';
 import dashboardRoutes from './api/dashboard.routes';
 import userRoutes from './api/user.routes';
 import roleRoutes from './api/role.routes';
@@ -105,6 +106,7 @@ export const createApp = () => {
   app.use('/api/v1/products', productRoutes);
   app.use('/api/v1/orders', orderRoutes);
   app.use('/api/v1/categories', categoryRoutes);
+  app.use('/api/v1/subcategories', subcategoryRoutes);
   app.use('/api/v1/items', itemRoutes);
   app.use('/api/v1/distributors', distributorRoutes);
   app.use('/api/v1/sources', sourceRoutes);

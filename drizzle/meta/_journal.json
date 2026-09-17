@@ -8,6 +8,27 @@
       "when": 1789481598516,
       "tag": "0000_warm_harpoon",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1789640373623,
+      "tag": "0001_vengeful_shockwave",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1789641035972,
+      "tag": "0002_furry_micromax",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1789641248865,
+      "tag": "0003_calm_meggan",
+      "breakpoints": true
     }
   ]
 }

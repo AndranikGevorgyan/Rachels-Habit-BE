@@ -11,6 +11,7 @@ import {
 import { distributors } from './distributor.entity';
 import { sources } from './source.entity';
 import { categories } from './category.entity';
+import { subcategories } from './subcategory.entity';
 
 export const items = pgTable(
   'items',
@@ -22,7 +23,8 @@ export const items = pgTable(
     categoryId: uuid('category_id')
       .references(() => categories.id)
       .notNull(),
-    subCategory: varchar('sub_category', { length: 100 }),
+    subcategoryId: uuid('subcategory_id')
+      .references(() => subcategories.id),
 
     // Media
     photos: jsonb('photos'), // Array of up to 3 photo URLs

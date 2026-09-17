@@ -8,6 +8,7 @@ export class ItemRepository implements IItemRepository {
   async findAll(filters?: {
     search?: string;
     categoryId?: string;
+    subcategoryId?: string;
     distributorId?: string;
     sourceId?: string;
   }): Promise<Item[]> {
@@ -18,6 +19,9 @@ export class ItemRepository implements IItemRepository {
     }
     if (filters?.categoryId) {
       conditions.push(eq(items.categoryId, filters.categoryId));
+    }
+    if (filters?.subcategoryId) {
+      conditions.push(eq(items.subcategoryId, filters.subcategoryId));
     }
     if (filters?.distributorId) {
       conditions.push(eq(items.distributorId, filters.distributorId));

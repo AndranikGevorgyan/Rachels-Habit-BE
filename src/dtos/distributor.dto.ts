@@ -25,6 +25,7 @@ export type UpdateDistributorInput = z.infer<typeof updateDistributorSchema>['bo
 export const getDistributorsQuerySchema = z.object({
   query: z.object({
     search: z.string().optional(),
+    export: z.enum(['csv']).optional(),
   }),
 });
 

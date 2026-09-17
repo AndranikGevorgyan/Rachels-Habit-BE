@@ -4,6 +4,7 @@ export interface IItemRepository {
   findAll(filters?: {
     search?: string;
     categoryId?: string;
+    subcategoryId?: string;
     distributorId?: string;
     sourceId?: string;
   }): Promise<Item[]>;

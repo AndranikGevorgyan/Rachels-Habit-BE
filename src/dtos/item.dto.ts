@@ -4,7 +4,7 @@ export const createItemSchema = z.object({
   body: z.object({
     name: z.string().min(1, 'Name is required'),
     categoryId: z.string().uuid('Category is required'),
-    subCategory: z.string().optional(),
+    subcategoryId: z.string().uuid('Invalid subcategory ID').optional(),
     description: z.string().optional(),
     photos: z.array(z.string()).optional(),
     buyingUnit: z.string().optional(),
@@ -27,10 +27,13 @@ export const getItemsQuerySchema = z.object({
   query: z.object({
     distributorId: z.string().optional(),
     categoryId: z.string().optional(),
+    subcategoryId: z.string().optional(),
+    export: z.enum(['csv']).optional(),
   }),
 });
 
 export interface GetItemsQueryInput {
   distributorId?: string;
   categoryId?: string;
+  subcategoryId?: string;
 }

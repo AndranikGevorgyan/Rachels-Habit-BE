@@ -1,11 +1,21 @@
 import { Request, Response } from 'express';
 import { SourceService } from '../services/source.service';
+import { generateCsv } from '../utils/csv.util';
 
 export class SourceController {
   constructor(private readonly sourceService: SourceService) {}
 
   getSources = async (req: Request, res: Response): Promise<void> => {
-    const result = await this.sourceService.getSources(req.query);
+    const { export: exportFormat, ...filters } = req.query;
+    const result = await this.sourceService.getSources(filters);
+
+    if (exportFormat === 'csv') {
+      const csv = generateCsv(result);
+      res.header('Content-Type', 'text/csv');
+      res.attachment('sources_export.csv');
+      res.send(csv);
+      return;
+    }
 
     res.status(200).json({
       status: 'success',

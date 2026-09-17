@@ -11,6 +11,7 @@ export const getUsersQuerySchema = z.object({
     search: z.string().optional(), // For searching by name or company name
     location: z.string().optional(), // For filtering by city or state
     distributorId: z.string().uuid().optional(), // For filtering sources by distributor
+    export: z.enum(['csv']).optional(),
   }),
 });
 
@@ -80,8 +81,6 @@ export const updateUserSchema = z.object({
     status: z.string().optional(),
     isSubscribed: z.boolean().optional(),
     isBlocked: z.boolean().optional(),
-
-    // Link to Distributor
     distributorId: z.string().uuid().optional(),
   }),
 });
