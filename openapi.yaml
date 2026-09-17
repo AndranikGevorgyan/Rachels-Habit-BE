@@ -3,8 +3,8 @@ info:
   title: GetReal API
   version: 1.0.0
 servers:
-  - url: undefined://http://localhost:3000
-  - url: undefined://{{base_url}}
+  - url: http://localhost:3000
+  - url: http://localhost:3000
 tags:
   - name: 📱 Mobile App (Customer)
     description: Endpoints used by the mobile application for clients/customers.
@@ -33,7 +33,7 @@ tags:
   - name: 🔌 Webhooks
   - name: 🔌 Webhooks > Stripe
 paths:
-  /http://localhost:3000/auth/social-login:
+  /api/v1/auth/social-login:
     post:
       tags:
         - 📱 Mobile App (Customer) > Auth
@@ -55,7 +55,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /http://localhost:3000/auth/logout:
+  /api/v1/auth/logout:
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Auth
@@ -73,7 +73,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /http://localhost:3000/auth/register:
+  /api/v1/auth/register:
     post:
       tags:
         - 📱 Mobile App (Customer) > Auth
@@ -139,7 +139,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /http://localhost:3000/products:
+  /api/v1/products:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Products
@@ -170,7 +170,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /http://localhost:3000/orders:
+  /api/v1/orders:
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
@@ -212,7 +212,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /orders/:id:
+  /api/v1/orders/:id:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
@@ -254,7 +254,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /orders/:id/status:
+  /api/v1/orders/:id/status:
     patch:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
@@ -281,7 +281,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /http://localhost:3000/auth/login:
+  /api/v1/auth/login:
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Auth
@@ -303,7 +303,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /auth/forgot-password:
+  /api/v1/auth/forgot-password:
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Auth
@@ -319,7 +319,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /auth/reset-password:
+  /api/v1/auth/reset-password:
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Auth
@@ -335,7 +335,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /http://localhost:3000/products/reorder:
+  /api/v1/products/reorder:
     patch:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Products
@@ -362,7 +362,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /http://localhost:3000/products/suppliers:
+  /api/v1/products/suppliers:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Products
@@ -378,7 +378,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /products/:id/suppliers:
+  /api/v1/products/:id/suppliers:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Products
@@ -394,7 +394,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /upload:
+  /api/v1/upload:
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Products
@@ -412,7 +412,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /http://localhost:3000/categories:
+  /api/v1/categories:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Categories
@@ -531,7 +531,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /orders/:id/assign:
+  /api/v1/orders/:id/assign:
     patch:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
@@ -558,7 +558,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /orders/:id/assign-packer:
+  /api/v1/orders/:id/assign-packer:
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
@@ -580,7 +580,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /orders/:id/assign-cooler:
+  /api/v1/orders/:id/assign-cooler:
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
@@ -602,7 +602,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /orders/:id/start-packing:
+  /api/v1/orders/:id/start-packing:
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
@@ -620,7 +620,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /orders/:id/cooler-ready:
+  /api/v1/orders/:id/cooler-ready:
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
@@ -638,7 +638,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /orders/:id/loaded:
+  /api/v1/orders/:id/loaded:
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
@@ -656,7 +656,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /http://localhost:3000/dashboard/stats:
+  /api/v1/dashboard/stats:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Dashboard
@@ -672,7 +672,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /http://localhost:3000/dashboard/chart:
+  /api/v1/dashboard/chart:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Dashboard
@@ -688,7 +688,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /http://localhost:3000/quickbooks/auth:
+  /api/v1/quickbooks/auth:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > QuickBooks
@@ -698,7 +698,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /http://localhost:3000/quickbooks/callback:
+  /api/v1/quickbooks/callback:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > QuickBooks
@@ -708,7 +708,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /http://localhost:3000/users:
+  /api/v1/users:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Users
@@ -797,7 +797,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /users/:id:
+  /api/v1/users/:id:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Users
@@ -839,7 +839,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /users/:id/block:
+  /api/v1/users/:id/block:
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Users
@@ -861,7 +861,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /users/:id/unblock:
+  /api/v1/users/:id/unblock:
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Users
@@ -879,7 +879,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /http://localhost:3000/roles:
+  /api/v1/roles:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Roles
@@ -1639,7 +1639,7 @@ paths:
           description: Successful response
           content:
             application/json: {}
-  /http://localhost:3000/stripe/webhook:
+  /api/v1/stripe/webhook:
     post:
       tags:
         - 🔌 Webhooks > Stripe
