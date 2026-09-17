@@ -4,7 +4,9 @@ info:
   version: 1.0.0
 servers:
   - url: http://localhost:3000
-  - url: http://localhost:3000
+    description: Local server
+  - url: https://getreal.onrender.com
+    description: Production server
 tags:
   - name: 📱 Mobile App (Customer)
     description: Endpoints used by the mobile application for clients/customers.
@@ -43,7 +45,12 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "email": "test@example.com",
+                  "name": "Test User",
+                  "provider": "google",
+                  "providerId": "google-oauth2-id123"
+                }
       parameters:
         - name: Content-Type
           in: header
@@ -83,7 +90,19 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "email": "newuser@example.com",
+                  "password": "Password123!",
+                  "firstName": "John",
+                  "lastName": "Doe",
+                  "phoneNumber": "+15551234567",
+                  "address": "123 Main St",
+                  "city": "Anytown",
+                  "state": "CA",
+                  "zipCode": "90210",
+                  "role": "customer",
+                  "heardFrom": "Social Media"
+                }
       parameters:
         - name: Content-Type
           in: header
@@ -105,7 +124,9 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "email": "customer@example.com"
+                }
       parameters:
         - name: Content-Type
           in: header
@@ -127,7 +148,11 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "email": "customer@example.com",
+                  "code": "12345",
+                  "type": "signup"
+                }
       parameters:
         - name: Content-Type
           in: header
@@ -158,7 +183,12 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "itemId": "00000000-0000-0000-0000-000000000000",
+                  "merchandisingName": "Premium Cut Steak",
+                  "sellingPrice": 2599,
+                  "description": "Awesome steak"
+                }
       parameters:
         - name: Content-Type
           in: header
@@ -180,7 +210,16 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "type": "standard",
+                  "customerId": "replace-with-uuid",
+                  "items": [
+                    {
+                      "productId": "replace-with-uuid",
+                      "quantity": 2
+                    }
+                  ]
+                }
       parameters:
         - name: Authorization
           in: header
@@ -237,7 +276,17 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "distributorId": "replace-with-uuid",
+                  "communicationChannel": "quickbooks",
+                  "status": "processing",
+                  "items": [
+                    {
+                      "productId": "replace-with-uuid",
+                      "quantity": 5
+                    }
+                  ]
+                }
       parameters:
         - name: Authorization
           in: header
@@ -264,7 +313,9 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "status": "processing"
+                }
       parameters:
         - name: Authorization
           in: header
@@ -291,7 +342,10 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "email": "test@example.com",
+                  "password": "password123"
+                }
       parameters:
         - name: Content-Type
           in: header
@@ -313,7 +367,9 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "email": "newuser@example.com"
+                }
       responses:
         '200':
           description: Successful response
@@ -329,7 +385,10 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "email": "customer@example.com",
+                  "newPassword": "NewPassword123!"
+                }
       responses:
         '200':
           description: Successful response
@@ -345,7 +404,18 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "products": [
+                    {
+                      "id": "replace-with-uuid-1",
+                      "position": 1
+                    },
+                    {
+                      "id": "replace-with-uuid-2",
+                      "position": 2
+                    }
+                  ]
+                }
       parameters:
         - name: Authorization
           in: header
@@ -431,7 +501,9 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "name": "Snacks"
+                }
       parameters:
         - name: Content-Type
           in: header
@@ -541,7 +613,9 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "assignedStaffId": "replace-with-uuid"
+                }
       parameters:
         - name: Authorization
           in: header
@@ -568,7 +642,9 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "packerId": "user-id-here"
+                }
       parameters:
         - name: Content-Type
           in: header
@@ -590,7 +666,9 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "coolerId": "cooler-id-here"
+                }
       parameters:
         - name: Content-Type
           in: header
@@ -733,7 +811,14 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "email": "newuser@example.com",
+                  "password": "password123",
+                  "name": "New Admin",
+                  "role": "admin",
+                  "status": "vip",
+                  "heardFrom": "Word of Mouth"
+                }
       parameters:
         - name: Authorization
           in: header
@@ -822,7 +907,12 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "isBlocked": true,
+                  "status": "regular",
+                  "role": "warehouse",
+                  "heardFrom": "Advertisement"
+                }
       parameters:
         - name: Authorization
           in: header
@@ -849,7 +939,9 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "reason": "Violation"
+                }
       parameters:
         - name: Content-Type
           in: header
@@ -904,7 +996,14 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "name": "editor",
+                  "description": "Content editor",
+                  "permissions": [
+                    "read:content",
+                    "write:content"
+                  ]
+                }
       parameters:
         - name: Authorization
           in: header
@@ -1649,7 +1748,10 @@ paths:
           application/json:
             schema:
               type: object
-              example: {}
+              example: {
+                  "id": "evt_123",
+                  "type": "payment_intent.succeeded"
+                }
       parameters:
         - name: Content-Type
           in: header
