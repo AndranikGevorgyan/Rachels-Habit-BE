@@ -59,7 +59,7 @@ export const createApp = () => {
   });
   app.use(limiter);
 
-  app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
+  //app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
 
   // Mount Stripe webhook before express.json so it gets raw body
   app.use('/api/v1/stripe', stripeRoutes);
