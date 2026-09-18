@@ -1,4 +1,4 @@
-import { db } from '../db/connection';
+import { db, Transaction } from '../db/connection';
 import {
   orders,
   orderItems,
@@ -11,8 +11,8 @@ import { eq, and, sql, inArray } from 'drizzle-orm';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
-import { adjustStockForStatusChange, returnItemsStock } from '../helpers/stock.helper';
-import { verifyAndProcessOrderItems } from '../helpers/order.helper';
+
+
 import { mapRelationalOrderToDetails } from '../mappers/order.mapper';
 import { OrderStatus } from '../shared/constants';
 
@@ -24,55 +24,58 @@ export class OrderRepository implements IOrderRepository {
       communicationChannel?: 'quickbooks';
       deliveryDate: Date;
       stripePaymentIntentId?: string;
+      totalPrice?: number;
+      deliveryFee?: number;
     },
-    items: { productId: string; quantity: number }[],
+    items: { productId: string; quantity: number; price?: number; cost?: number; frequency?: 'one_time' | 'weekly' }[],
     orderUserLinks: { userId: string; roleId: string }[],
+    tx?: Transaction,
   ): Promise<OrderWithDetails> {
-    const orderId = await db.transaction(async (tx) => {
-      const { totalPrice, deliveryFee, verifiedItems } = await verifyAndProcessOrderItems(
-        tx,
-        items,
-        orderData.type,
-        true,
-      );
+    const dbClient = tx || db;
+    const [newOrder] = await dbClient
+      .insert(orders)
+      .values({
+        type: orderData.type,
+        distributorId: orderData.distributorId,
+        communicationChannel: orderData.communicationChannel,
+        deliveryDate: orderData.deliveryDate,
+        stripePaymentIntentId: orderData.stripePaymentIntentId,
+        totalPrice: orderData.totalPrice || 0,
+        deliveryFee: orderData.deliveryFee || 0,
+        status: 'requested',
+        paymentStatus: 'unpaid',
+      })
+      .returning();
 
-      const [newOrder] = await tx
-        .insert(orders)
-        .values({
-          type: orderData.type,
-          distributorId: orderData.distributorId,
-          communicationChannel: orderData.communicationChannel,
-          deliveryDate: orderData.deliveryDate,
-          stripePaymentIntentId: orderData.stripePaymentIntentId,
-          totalPrice,
-          deliveryFee,
-          status: 'requested',
-          paymentStatus: 'unpaid',
-        })
-        .returning();
+    for (const item of items) {
+      await dbClient.insert(orderItems).values({
+        orderId: newOrder.id,
+        productId: item.productId,
+        quantity: item.quantity,
+        price: item.price || 0,
+        cost: item.cost || 0,
+        frequency: item.frequency || 'one_time',
+      });
+    }
 
-      for (const item of verifiedItems) {
-        await tx.insert(orderItems).values({
-          orderId: newOrder.id,
-          productId: item.productId,
-          quantity: item.quantity,
-          price: item.price,
-          cost: item.cost,
-          frequency: item.frequency,
-        });
-      }
+    for (const ou of orderUserLinks) {
+      await dbClient.insert(orderUsers).values({
+        orderId: newOrder.id,
+        userId: ou.userId,
+        roleId: ou.roleId,
+      });
+    }
 
-      for (const ou of orderUserLinks) {
-        await tx.insert(orderUsers).values({
-          orderId: newOrder.id,
-          userId: ou.userId,
-          roleId: ou.roleId,
-        });
-      }
-      return newOrder.id;
+    // Use dbClient (tx if available) to fetch the created record so we don't hang/miss data in transaction
+    const order = await dbClient.query.orders.findFirst({
+      where: eq(orders.id, newOrder.id),
+      with: {
+        items: { with: { product: true } },
+        users: { with: { user: true, role: true } },
+      },
     });
 
-    return (await this.findById(orderId)) as OrderWithDetails;
+    return mapRelationalOrderToDetails(order as any);
   }
 
   async updatePaymentStatusByIntentId(intentId: string, status: 'paid' | 'failed'): Promise<void> {
@@ -226,160 +229,36 @@ export class OrderRepository implements IOrderRepository {
       packingStartedAt?: Date;
       coolerReadyAt?: Date;
       loadedAt?: Date;
+      totalPrice?: number;
+      deliveryFee?: number;
     },
     updatedById?: string,
     updatedByRoleId?: string,
+    tx?: Transaction,
   ): Promise<OrderWithDetails | null> {
-    await db.transaction(async (tx) => {
-      const existingOrder = await tx
-        .select()
-        .from(orders)
-        .where(eq(orders.id, orderId))
-        .limit(1)
-        .then((r) => r[0]);
+    const dbClient = tx || db;
 
-      if (!existingOrder) {
-        throw new NotFoundError(`Order with ID ${orderId} not found`);
-      }
+    const existingOrder = await dbClient
+      .select()
+      .from(orders)
+      .where(eq(orders.id, orderId))
+      .limit(1)
+      .then((r) => r[0]);
 
-      const statusChanged =
-        updateData.status !== undefined && existingOrder.status !== updateData.status;
+    if (!existingOrder) {
+      throw new NotFoundError(`Order with ID ${orderId} not found`);
+    }
 
-      if (statusChanged) {
-        const itemsList = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
-
-        await adjustStockForStatusChange(
-          tx,
-          existingOrder.type,
-          existingOrder.status,
-          updateData.status!,
-          itemsList,
-        );
-      }
-
-      await tx
-        .update(orders)
-        .set({
-          ...updateData,
-          updatedAt: new Date(),
-        })
-        .where(eq(orders.id, orderId));
-
-      if (updateData.status && updatedById && updatedByRoleId) {
-        await tx
-          .insert(orderUsers)
-          .values({
-            orderId,
-            userId: updatedById,
-            roleId: updatedByRoleId,
-          })
-          .onConflictDoNothing();
-      }
-    });
-
-    return this.findById(orderId);
-  }
-
-  async edit(
-    orderId: string,
-    updateData: {
-      communicationChannel?: 'quickbooks';
-      status?: OrderStatus;
-      items?: { productId: string; quantity: number }[];
-      orderUserLinks?: { userId: string; roleId: string }[];
-    },
-    updatedById: string,
-    updatedByRoleId: string,
-  ): Promise<OrderWithDetails | null> {
-    await db.transaction(async (tx) => {
-      const order = await tx
-        .select()
-        .from(orders)
-        .where(eq(orders.id, orderId))
-        .limit(1)
-        .then((r) => r[0]);
-      if (!order) {
-        throw new NotFoundError(`Order with ID ${orderId} not found`);
-      }
-
-      if (order.status === 'delivered') {
-        throw new BadRequestError('Delivered distributor orders cannot be edited');
-      }
-
-      const fieldsToUpdate: Partial<typeof orders.$inferInsert> = {
+    await dbClient
+      .update(orders)
+      .set({
+        ...updateData,
         updatedAt: new Date(),
-      };
+      })
+      .where(eq(orders.id, orderId));
 
-      if (updateData.communicationChannel !== undefined) {
-        fieldsToUpdate.communicationChannel = updateData.communicationChannel;
-      }
-      if (updateData.status !== undefined) {
-        fieldsToUpdate.status = updateData.status;
-      }
-
-      let verifiedItems: {
-        productId: string;
-        name: string;
-        quantity: number;
-        price: number;
-        cost: number;
-        frequency: 'one_time' | 'weekly';
-      }[] = [];
-      if (updateData.items !== undefined) {
-        const deductStock = order.type === 'standard' && order.status !== 'cancelled';
-        const result = await verifyAndProcessOrderItems(
-          tx,
-          updateData.items,
-          order.type,
-          deductStock,
-        );
-        verifiedItems = result.verifiedItems;
-        const totalPrice = result.totalPrice;
-        const deliveryFee = result.deliveryFee;
-
-        await tx.delete(orderItems).where(eq(orderItems.orderId, orderId));
-
-        for (const item of verifiedItems) {
-          await tx.insert(orderItems).values({
-            orderId,
-            productId: item.productId,
-            quantity: item.quantity,
-            price: item.price,
-            cost: item.cost,
-            frequency: item.frequency,
-          });
-        }
-
-        fieldsToUpdate.totalPrice = totalPrice;
-        fieldsToUpdate.deliveryFee = deliveryFee;
-      }
-
-      fieldsToUpdate.updatedAt = new Date();
-      await tx.update(orders).set(fieldsToUpdate).where(eq(orders.id, orderId));
-
-      if (updateData.status === 'delivered' && (order.status as string) !== 'delivered') {
-        const finalItems =
-          updateData.items !== undefined
-            ? verifiedItems
-            : await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
-        await returnItemsStock(tx, finalItems);
-      }
-
-      if (updateData.orderUserLinks) {
-        for (const link of updateData.orderUserLinks) {
-          await tx
-            .delete(orderUsers)
-            .where(and(eq(orderUsers.orderId, orderId), eq(orderUsers.roleId, link.roleId)));
-
-          await tx.insert(orderUsers).values({
-            orderId,
-            userId: link.userId,
-            roleId: link.roleId,
-          });
-        }
-      }
-
-      await tx
+    if (updateData.status && updatedById && updatedByRoleId) {
+      await dbClient
         .insert(orderUsers)
         .values({
           orderId,
@@ -387,9 +266,110 @@ export class OrderRepository implements IOrderRepository {
           roleId: updatedByRoleId,
         })
         .onConflictDoNothing();
+    }
+
+    const order = await dbClient.query.orders.findFirst({
+      where: eq(orders.id, orderId),
+      with: {
+        items: { with: { product: true } },
+        users: { with: { user: true, role: true } },
+      },
     });
 
-    return this.findById(orderId);
+    if (!order) return null;
+    return mapRelationalOrderToDetails(order as any);
+  }
+
+  async edit(
+    orderId: string,
+    updateData: {
+      communicationChannel?: 'quickbooks';
+      status?: OrderStatus;
+      items?: { productId: string; quantity: number; price?: number; cost?: number; frequency?: 'one_time' | 'weekly' }[];
+      orderUserLinks?: { userId: string; roleId: string }[];
+      totalPrice?: number;
+      deliveryFee?: number;
+    },
+    updatedById: string,
+    updatedByRoleId: string,
+    tx?: Transaction,
+  ): Promise<OrderWithDetails | null> {
+    const dbClient = tx || db;
+
+    const order = await dbClient
+      .select()
+      .from(orders)
+      .where(eq(orders.id, orderId))
+      .limit(1)
+      .then((r) => r[0]);
+
+    if (!order) {
+      throw new NotFoundError(`Order with ID ${orderId} not found`);
+    }
+
+    if (order.status === 'delivered') {
+      throw new BadRequestError('Delivered distributor orders cannot be edited');
+    }
+
+    const fieldsToUpdate: Partial<typeof orders.$inferInsert> = {
+      updatedAt: new Date(),
+    };
+
+    if (updateData.communicationChannel !== undefined) fieldsToUpdate.communicationChannel = updateData.communicationChannel;
+    if (updateData.status !== undefined) fieldsToUpdate.status = updateData.status;
+    if (updateData.totalPrice !== undefined) fieldsToUpdate.totalPrice = updateData.totalPrice;
+    if (updateData.deliveryFee !== undefined) fieldsToUpdate.deliveryFee = updateData.deliveryFee;
+
+    if (updateData.items !== undefined) {
+      await dbClient.delete(orderItems).where(eq(orderItems.orderId, orderId));
+
+      for (const item of updateData.items) {
+        await dbClient.insert(orderItems).values({
+          orderId,
+          productId: item.productId,
+          quantity: item.quantity,
+          price: item.price || 0,
+          cost: item.cost || 0,
+          frequency: item.frequency || 'one_time',
+        });
+      }
+    }
+
+    await dbClient.update(orders).set(fieldsToUpdate).where(eq(orders.id, orderId));
+
+    if (updateData.orderUserLinks) {
+      for (const link of updateData.orderUserLinks) {
+        await dbClient
+          .delete(orderUsers)
+          .where(and(eq(orderUsers.orderId, orderId), eq(orderUsers.roleId, link.roleId)));
+
+        await dbClient.insert(orderUsers).values({
+          orderId,
+          userId: link.userId,
+          roleId: link.roleId,
+        });
+      }
+    }
+
+    await dbClient
+      .insert(orderUsers)
+      .values({
+        orderId,
+        userId: updatedById,
+        roleId: updatedByRoleId,
+      })
+      .onConflictDoNothing();
+
+    const fetchOrder = await dbClient.query.orders.findFirst({
+      where: eq(orders.id, orderId),
+      with: {
+        items: { with: { product: true } },
+        users: { with: { user: true, role: true } },
+      },
+    });
+
+    if (!fetchOrder) return null;
+    return mapRelationalOrderToDetails(fetchOrder as any);
   }
 
   async archiveOldOrders(daysOld: number): Promise<number> {

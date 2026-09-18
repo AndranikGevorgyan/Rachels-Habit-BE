@@ -1,3 +1,5 @@
+import { db } from '../db/connection';
+import { verifyAndProcessOrderItems } from '../helpers/order.helper';
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
 import { IDistributorRepository } from '../interfaces/repositories/distributor.repository.interface';
@@ -68,16 +70,22 @@ export class OrderCreationService {
 
       const deliveryDate = this.calculateDeliveryDate(orderData.deliveryDate);
 
-      const created = await this.orderRepository.create(
-        {
-          type: 'distributor',
-          distributorId: orderData.distributorId,
-          communicationChannel: orderData.communicationChannel,
-          deliveryDate,
-        },
-        orderData.items,
-        orderUserLinks,
-      );
+      const created = await db.transaction(async (tx) => {
+        const { totalPrice, deliveryFee, verifiedItems } = await verifyAndProcessOrderItems(tx, orderData.items, 'distributor', true);
+        return await this.orderRepository.create(
+          {
+            type: 'distributor',
+            distributorId: orderData.distributorId,
+            communicationChannel: orderData.communicationChannel,
+            deliveryDate,
+            totalPrice,
+            deliveryFee,
+          },
+          verifiedItems,
+          orderUserLinks,
+          tx,
+        );
+      });
 
       this.notificationService.sendOrderToDistributor(created);
 
@@ -106,14 +114,20 @@ export class OrderCreationService {
 
       const deliveryDate = this.calculateDeliveryDate(orderData.deliveryDate);
 
-      const created = await this.orderRepository.create(
-        {
-          type: 'standard',
-          deliveryDate,
-        },
-        orderData.items,
-        orderUserLinks,
-      );
+      const created = await db.transaction(async (tx) => {
+        const { totalPrice, deliveryFee, verifiedItems } = await verifyAndProcessOrderItems(tx, orderData.items, 'standard', true);
+        return await this.orderRepository.create(
+          {
+            type: 'standard',
+            deliveryDate,
+            totalPrice,
+            deliveryFee,
+          },
+          verifiedItems,
+          orderUserLinks,
+          tx,
+        );
+      });
 
       try {
         const { clientSecret, intentId } = await this.stripeService.createBankTransferIntent(created);

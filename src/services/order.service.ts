@@ -1,3 +1,6 @@
+import { db } from '../db/connection';
+import { adjustStockForStatusChange, returnItemsStock } from '../helpers/stock.helper';
+import { verifyAndProcessOrderItems } from '../helpers/order.helper';
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { IDistributorRepository } from '../interfaces/repositories/distributor.repository.interface';
 import { ForbiddenError, NotFoundError, BadRequestError } from '../shared/errors/app-error';
@@ -170,7 +173,13 @@ export class OrderService {
     const roleRecord = await this.roleRepository.findByName(user.role);
     if (!roleRecord) throw new BadRequestError('Invalid role');
 
-    const updated = await this.orderRepository.update(orderId, { status }, user.id, roleRecord.id);
+    const updated = await db.transaction(async (tx) => {
+      if (order.status !== status) {
+        const itemsList = order.items.map(i => ({ productId: i.productId, quantity: i.quantity }));
+        await adjustStockForStatusChange(tx, order.type, order.status, status, itemsList);
+      }
+      return await this.orderRepository.update(orderId, { status }, user.id, roleRecord.id, tx);
+    });
 
     try {
       await this.cacheService.del(`order:${orderId}`);
@@ -228,12 +237,34 @@ export class OrderService {
     const roleRecord = await this.roleRepository.findByName(user.role);
     if (!roleRecord) throw new BadRequestError('Invalid role');
 
-    const updated = await this.orderRepository.edit(
-      orderId,
-      { ...updateData, orderUserLinks },
-      user.id,
-      roleRecord.id,
-    );
+    const updated = await db.transaction(async (tx) => {
+      let totalPrice: number | undefined;
+      let deliveryFee: number | undefined;
+      let finalItems: any[] | undefined;
+
+      if (updateData.items !== undefined) {
+         const deductStock = order.type === 'standard' && order.status !== 'cancelled';
+         const result = await verifyAndProcessOrderItems(tx, updateData.items, order.type, deductStock);
+         totalPrice = result.totalPrice;
+         deliveryFee = result.deliveryFee;
+         finalItems = result.verifiedItems;
+      }
+      
+      const res = await this.orderRepository.edit(
+        orderId,
+        { ...updateData, orderUserLinks, totalPrice, deliveryFee, items: finalItems },
+        user.id,
+        roleRecord.id,
+        tx
+      );
+
+      if (updateData.status === 'delivered' && order.status !== 'delivered') {
+        const itemsToReturn = finalItems || order.items.map(i => ({ productId: i.productId, quantity: i.quantity }));
+        await returnItemsStock(tx, itemsToReturn);
+      }
+
+      return res;
+    });
 
     try {
       await this.cacheService.del(`order:${orderId}`);

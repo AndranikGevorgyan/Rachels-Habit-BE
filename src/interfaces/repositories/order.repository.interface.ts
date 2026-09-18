@@ -1,5 +1,6 @@
 import { OrderWithDetails } from '../../entities';
 import { OrderStatus } from '../../shared/constants';
+import { Transaction } from '../../db/connection';
 
 export interface IOrderRepository {
   create(
@@ -9,9 +10,12 @@ export interface IOrderRepository {
       communicationChannel?: 'quickbooks';
       deliveryDate: Date;
       stripePaymentIntentId?: string;
+      totalPrice?: number;
+      deliveryFee?: number;
     },
-    items: { productId: string; quantity: number }[],
+    items: { productId: string; quantity: number; price?: number; cost?: number; frequency?: 'one_time' | 'weekly' }[],
     orderUserLinks: { userId: string; roleId: string }[],
+    tx?: Transaction,
   ): Promise<OrderWithDetails>;
   findAll(filter: {
     userId?: string;
@@ -33,20 +37,26 @@ export interface IOrderRepository {
       packingStartedAt?: Date;
       coolerReadyAt?: Date;
       loadedAt?: Date;
+      totalPrice?: number;
+      deliveryFee?: number;
     },
     updatedById?: string,
     updatedByRoleId?: string,
+    tx?: Transaction,
   ): Promise<OrderWithDetails | null>;
   edit(
     orderId: string,
     updateData: {
       communicationChannel?: 'quickbooks';
       status?: OrderStatus;
-      items?: { productId: string; quantity: number }[];
+      items?: { productId: string; quantity: number; price?: number; cost?: number; frequency?: 'one_time' | 'weekly' }[];
       orderUserLinks?: { userId: string; roleId: string }[];
+      totalPrice?: number;
+      deliveryFee?: number;
     },
     updatedById: string,
     updatedByRoleId: string,
+    tx?: Transaction,
   ): Promise<OrderWithDetails | null>;
   updatePaymentStatusByIntentId(intentId: string, status: 'paid' | 'failed'): Promise<void>;
   updateStripeIntentId(orderId: string, intentId: string): Promise<void>;
