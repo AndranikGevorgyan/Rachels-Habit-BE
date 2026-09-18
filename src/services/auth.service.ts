@@ -45,7 +45,6 @@ export class AuthService {
     private readonly passwordService: PasswordService,
   ) {}
 
-  
   async register(input: RegisterInput): Promise<AuthResponse> {
     const isVerified = await this.cacheService.get(`auth_verified:signup:${input.email}`);
     if (!isVerified) {
@@ -99,7 +98,6 @@ export class AuthService {
     if (user.isBlocked) {
       throw new ForbiddenError('Your account has been blocked. Please contact support.');
     }
-
 
     if (user.authProvider !== 'email') {
       throw new ConflictError(

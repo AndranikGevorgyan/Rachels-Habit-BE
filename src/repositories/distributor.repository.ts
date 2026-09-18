@@ -31,7 +31,6 @@ export class DistributorRepository implements IDistributorRepository {
     return record;
   }
 
-
   async create(data: NewDistributor): Promise<Distributor> {
     const [created] = await db.insert(distributors).values(data).returning();
     return created;

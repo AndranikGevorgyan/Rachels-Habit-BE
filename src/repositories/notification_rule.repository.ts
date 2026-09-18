@@ -32,7 +32,6 @@ export class NotificationRuleRepository implements INotificationRuleRepository {
     return record;
   }
 
-
   async findByActionAndMethod(action: string, method: string): Promise<NotificationRule[]> {
     return db
       .select()

@@ -13,6 +13,11 @@ export interface IReceivingRepository {
   markOrderReceived(
     orderId: string,
     acceptedProductIds: string[],
-    rejectedItemsData: { productId: string; quantity: number; reason: string; evidenceUrl?: string }[],
+    rejectedItemsData: {
+      productId: string;
+      quantity: number;
+      reason: string;
+      evidenceUrl?: string;
+    }[],
   ): Promise<void>;
 }

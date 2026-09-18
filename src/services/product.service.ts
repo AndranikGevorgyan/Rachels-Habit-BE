@@ -49,9 +49,12 @@ export class ProductService {
     }
     try {
       await this.productRepository.delete(id);
-    } catch (error: any) {
-      if (error.code === '23503') {
-        throw new BadRequestError('Cannot delete product because it is currently assigned to one or more orders.');
+    } catch (error: unknown) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      if ((error as any).code === '23503') {
+        throw new BadRequestError(
+          'Cannot delete product because it is currently assigned to one or more orders.',
+        );
       }
       throw error;
     }

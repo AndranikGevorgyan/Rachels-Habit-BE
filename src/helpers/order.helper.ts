@@ -4,8 +4,6 @@ import { products, items, inventory } from '../entities';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { BUSINESS_RULES } from '../shared/constants';
 
-
-
 export async function verifyAndProcessOrderItems(
   tx: Transaction,
   orderItemsInput: { productId: string; quantity: number; frequency?: 'one_time' | 'weekly' }[],

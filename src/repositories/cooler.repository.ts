@@ -47,7 +47,6 @@ export class CoolerRepository implements ICoolerRepository {
     return record;
   }
 
-
   async updateStatus(
     id: string,
     status: 'IN_USE' | 'READY_TO_PICK_UP' | 'PICKED_UP',

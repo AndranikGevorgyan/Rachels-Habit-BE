@@ -47,7 +47,7 @@ export const createApp = () => {
     app.use(
       morgan('combined', {
         stream: { write: (msg) => logger.http(msg.trim()) },
-      })
+      }),
     );
   }
 
@@ -60,10 +60,17 @@ export const createApp = () => {
   });
   app.use(limiter);
 
-  app.use(cors({ 
-    origin: [env.FRONTEND_URL, 'https://getreal-xi.vercel.app', 'http://localhost:3000', 'http://localhost:5173'], 
-    credentials: true 
-  }));
+  app.use(
+    cors({
+      origin: [
+        env.FRONTEND_URL,
+        'https://getreal-xi.vercel.app',
+        'http://localhost:3000',
+        'http://localhost:5173',
+      ],
+      credentials: true,
+    }),
+  );
 
   // Mount Stripe webhook before express.json so it gets raw body
   app.use('/api/v1/stripe', stripeRoutes);

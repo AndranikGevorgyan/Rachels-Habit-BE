@@ -35,25 +35,29 @@ export interface GetInventoryQueryInput {
 export const storeInventorySchema = z.object({
   body: z.object({
     distributorOrderId: z.string().uuid(),
-    items: z.array(
-      z.object({
-        productId: z.string().uuid(),
-        quantity: z.number().int().positive(),
-        location: z.string(),
-        expirationDate: z.string().datetime().optional(),
-      }),
-    ).min(1),
+    items: z
+      .array(
+        z.object({
+          productId: z.string().uuid(),
+          quantity: z.number().int().positive(),
+          location: z.string(),
+          expirationDate: z.string().datetime().optional(),
+        }),
+      )
+      .min(1),
   }),
 });
 
 export const splitInventorySchema = z.object({
   body: z.object({
-    splits: z.array(
-      z.object({
-        quantity: z.number().int().positive(),
-        location: z.string(),
-      }),
-    ).min(1),
+    splits: z
+      .array(
+        z.object({
+          quantity: z.number().int().positive(),
+          location: z.string(),
+        }),
+      )
+      .min(1),
   }),
 });
 

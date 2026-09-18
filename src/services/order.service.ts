@@ -9,7 +9,11 @@ import { ICacheService } from '../interfaces/services/cache.service.interface';
 import { NotificationService } from './notification.service';
 import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
 import { logger } from '../shared/logger';
-import { OrderStatus, STANDARD_ORDER_TRANSITIONS, DISTRIBUTOR_ORDER_TRANSITIONS } from '../shared/constants';
+import {
+  OrderStatus,
+  STANDARD_ORDER_TRANSITIONS,
+  DISTRIBUTOR_ORDER_TRANSITIONS,
+} from '../shared/constants';
 
 export class OrderService {
   constructor(
@@ -175,7 +179,10 @@ export class OrderService {
 
     const updated = await db.transaction(async (tx) => {
       if (order.status !== status) {
-        const itemsList = order.items.map(i => ({ productId: i.productId, quantity: i.quantity }));
+        const itemsList = order.items.map((i) => ({
+          productId: i.productId,
+          quantity: i.quantity,
+        }));
         await adjustStockForStatusChange(tx, order.type, order.status, status, itemsList);
       }
       return await this.orderRepository.update(orderId, { status }, user.id, roleRecord.id, tx);
@@ -240,26 +247,40 @@ export class OrderService {
     const updated = await db.transaction(async (tx) => {
       let totalPrice: number | undefined;
       let deliveryFee: number | undefined;
-      let finalItems: any[] | undefined;
+      let finalItems:
+        | {
+            productId: string;
+            quantity: number;
+            price?: number;
+            cost?: number;
+            frequency?: 'one_time' | 'weekly';
+          }[]
+        | undefined;
 
       if (updateData.items !== undefined) {
-         const deductStock = order.type === 'standard' && order.status !== 'cancelled';
-         const result = await verifyAndProcessOrderItems(tx, updateData.items, order.type, deductStock);
-         totalPrice = result.totalPrice;
-         deliveryFee = result.deliveryFee;
-         finalItems = result.verifiedItems;
+        const deductStock = order.type === 'standard' && order.status !== 'cancelled';
+        const result = await verifyAndProcessOrderItems(
+          tx,
+          updateData.items,
+          order.type,
+          deductStock,
+        );
+        totalPrice = result.totalPrice;
+        deliveryFee = result.deliveryFee;
+        finalItems = result.verifiedItems;
       }
-      
+
       const res = await this.orderRepository.edit(
         orderId,
         { ...updateData, orderUserLinks, totalPrice, deliveryFee, items: finalItems },
         user.id,
         roleRecord.id,
-        tx
+        tx,
       );
 
       if (updateData.status === 'delivered' && order.status !== 'delivered') {
-        const itemsToReturn = finalItems || order.items.map(i => ({ productId: i.productId, quantity: i.quantity }));
+        const itemsToReturn =
+          finalItems || order.items.map((i) => ({ productId: i.productId, quantity: i.quantity }));
         await returnItemsStock(tx, itemsToReturn);
       }
 

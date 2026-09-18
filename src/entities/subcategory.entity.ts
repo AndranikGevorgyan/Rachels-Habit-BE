@@ -14,7 +14,7 @@ export const subcategories = pgTable(
   },
   (t) => ({
     categoryIdx: index('idx_subcategories_category_id').on(t.categoryId),
-  })
+  }),
 );
 
 export type Subcategory = typeof subcategories.$inferSelect;

@@ -17,7 +17,9 @@ export class SubscriptionService {
         const nextSaturday = new Date();
         const currentDay = nextSaturday.getDay();
         const daysUntilSaturday = (6 - currentDay + 7) % 7;
-        nextSaturday.setDate(nextSaturday.getDate() + daysUntilSaturday + (daysUntilSaturday === 0 ? 7 : 0));
+        nextSaturday.setDate(
+          nextSaturday.getDate() + daysUntilSaturday + (daysUntilSaturday === 0 ? 7 : 0),
+        );
         nextSaturday.setHours(0, 0, 0, 0);
 
         // System user for internal creation
@@ -33,7 +35,9 @@ export class SubscriptionService {
         });
 
         createdCount++;
-        logger.info(`Created weekly subscription order for ${sub.type === 'standard' ? 'user' : 'distributor'} ${sub.userId}`);
+        logger.info(
+          `Created weekly subscription order for ${sub.type === 'standard' ? 'user' : 'distributor'} ${sub.userId}`,
+        );
       } catch (err) {
         logger.error(`Failed to process subscription for ${sub.userId}: ${(err as Error).message}`);
       }

@@ -31,9 +31,12 @@ export class SubcategoryService {
     }
     try {
       await this.subcategoryRepository.delete(id);
-    } catch (error: any) {
-      if (error.code === '23503') {
-        throw new BadRequestError('There are already items assigned to this subcategory. Please update the items\' subcategories first before deleting.');
+    } catch (error: unknown) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      if ((error as any).code === '23503') {
+        throw new BadRequestError(
+          "There are already items assigned to this subcategory. Please update the items' subcategories first before deleting.",
+        );
       }
       throw error;
     }

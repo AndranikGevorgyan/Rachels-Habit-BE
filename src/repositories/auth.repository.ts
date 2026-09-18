@@ -52,7 +52,6 @@ export class AuthRepository implements IAuthRepository {
     return record;
   }
 
-
   async updatePassword(userId: string, hashedPassword: string): Promise<void> {
     await db
       .update(users)

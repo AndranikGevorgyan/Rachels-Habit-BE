@@ -97,7 +97,6 @@ export class UserRepository implements IUserRepository {
     return record;
   }
 
-
   async create(userData: NewUser): Promise<UserWithRole> {
     const [newUser] = await db.insert(users).values(userData).returning();
     const [role] = await db.select().from(roles).where(eq(roles.id, newUser.roleId)).limit(1);

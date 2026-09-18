@@ -36,15 +36,25 @@ const defaultRoles = [
       'view:assigned_orders',
       'update:assigned_orders',
       'view:own_orders',
-      'create:orders'
+      'create:orders',
     ],
   },
   {
     name: 'warehouse',
     description: 'Warehouse staff',
-    permissions: ['manage:orders', 'manage:inventory', 'manage:receiving', 'manage:coolers', 'view:all_coolers'],
+    permissions: [
+      'manage:orders',
+      'manage:inventory',
+      'manage:receiving',
+      'manage:coolers',
+      'view:all_coolers',
+    ],
   },
-  { name: 'driver', description: 'Delivery driver', permissions: ['update:order_status', 'view:all_coolers'] },
+  {
+    name: 'driver',
+    description: 'Delivery driver',
+    permissions: ['update:order_status', 'view:all_coolers'],
+  },
   {
     name: 'distributor',
     description: 'Distributor user',

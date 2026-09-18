@@ -27,11 +27,13 @@ export class StripeService {
     order: OrderWithDetails,
   ): Promise<{ clientSecret: string; intentId: string }> {
     if (!this.stripe) {
-      throw new InternalServerError('Stripe is not initialized. Please configure STRIPE_SECRET_KEY.');
+      throw new InternalServerError(
+        'Stripe is not initialized. Please configure STRIPE_SECRET_KEY.',
+      );
     }
 
     const customerUser = order.users.find((u) => u.role === 'customer');
-    let customerIdStr = customerUser?.id;
+    const customerIdStr = customerUser?.id;
     let stripeCustomerId = '';
 
     if (customerIdStr) {

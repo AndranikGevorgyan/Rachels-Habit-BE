@@ -2,17 +2,17 @@ import { db } from '../db/connection';
 import { orders, distributors, orderItems, rejectedItems } from '../entities';
 import { receiveItemsStock } from '../helpers/stock.helper';
 import { eq, inArray, desc } from 'drizzle-orm';
-import { ExpectedDelivery, IReceivingRepository } from '../interfaces/repositories/receiving.repository.interface';
+import {
+  ExpectedDelivery,
+  IReceivingRepository,
+} from '../interfaces/repositories/receiving.repository.interface';
 
 export class ReceivingRepository implements IReceivingRepository {
   async getExpectedDeliveries(): Promise<ExpectedDelivery[]> {
     // Fetch all pending distributor orders
     const pendingOrders = await db.query.orders.findMany({
       where: (orders, { eq, inArray, and }) =>
-        and(
-          eq(orders.type, 'distributor'),
-          inArray(orders.status, ['requested', 'on_route']),
-        ),
+        and(eq(orders.type, 'distributor'), inArray(orders.status, ['requested', 'on_route'])),
       with: {
         items: {
           with: {
@@ -23,8 +23,10 @@ export class ReceivingRepository implements IReceivingRepository {
       orderBy: [desc(orders.deliveryDate)],
     });
 
-    const distributorIds = pendingOrders.map((o) => o.distributorId).filter((id): id is string => id !== null);
-    
+    const distributorIds = pendingOrders
+      .map((o) => o.distributorId)
+      .filter((id): id is string => id !== null);
+
     let allDistributors: { id: string; name: string }[] = [];
     if (distributorIds.length > 0) {
       allDistributors = await db
@@ -61,13 +63,23 @@ export class ReceivingRepository implements IReceivingRepository {
   async markOrderReceived(
     orderId: string,
     acceptedProductIds: string[],
-    rejectedItemsData: { productId: string; quantity: number; reason: string; evidenceUrl?: string }[],
+    rejectedItemsData: {
+      productId: string;
+      quantity: number;
+      reason: string;
+      evidenceUrl?: string;
+    }[],
   ): Promise<void> {
     await db.transaction(async (tx) => {
       // Update order status
       await tx
         .update(orders)
-        .set({ status: 'delivered', receivedAt: new Date(), validatedAt: new Date(), updatedAt: new Date() })
+        .set({
+          status: 'delivered',
+          receivedAt: new Date(),
+          validatedAt: new Date(),
+          updatedAt: new Date(),
+        })
         .where(eq(orders.id, orderId));
 
       // Add accepted items to inventory

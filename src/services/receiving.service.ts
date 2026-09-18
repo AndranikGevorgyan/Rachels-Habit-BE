@@ -1,6 +1,6 @@
 import { ValidateDeliveryInput } from '../dtos/receiving.dto';
 import { ExpectedDelivery } from '../interfaces/repositories/receiving.repository.interface';
- 
+
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { IReceivingRepository } from '../interfaces/repositories/receiving.repository.interface';
@@ -30,7 +30,12 @@ export class ReceivingService {
     }
 
     const acceptedProductIds: string[] = [];
-    const rejectedItemsData: { productId: string; quantity: number; reason: string; evidenceUrl?: string }[] = [];
+    const rejectedItemsData: {
+      productId: string;
+      quantity: number;
+      reason: string;
+      evidenceUrl?: string;
+    }[] = [];
 
     // Ensure all items in the order are accounted for in the input
     const orderItemIds = order.items.map((i) => i.productId);
@@ -63,6 +68,10 @@ export class ReceivingService {
       }
     }
 
-    await this.receivingRepository.markOrderReceived(orderId, acceptedProductIds, rejectedItemsData);
+    await this.receivingRepository.markOrderReceived(
+      orderId,
+      acceptedProductIds,
+      rejectedItemsData,
+    );
   }
 }

@@ -29,7 +29,7 @@ export class OrderFulfillmentService {
 
     const updated = await this.orderRepository.update(orderId, {
       packingStartedAt: new Date(),
-      status: 'packing'
+      status: 'packing',
     });
     if (!updated) throw new NotFoundError(`Order with ID ${orderId} not found`);
     return updated;
@@ -54,7 +54,7 @@ export class OrderFulfillmentService {
 
     const updated = await this.orderRepository.update(orderId, {
       loadedAt: new Date(),
-      status: 'on_route'
+      status: 'on_route',
     });
     if (!updated) throw new NotFoundError(`Order with ID ${orderId} not found`);
     return updated;

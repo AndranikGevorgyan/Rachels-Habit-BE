@@ -20,7 +20,6 @@ export class RoleRepository implements IRoleRepository {
     return record;
   }
 
-
   async findAll(): Promise<Role[]> {
     return await db.select().from(roles);
   }

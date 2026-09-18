@@ -18,10 +18,7 @@ const userController = new UserController(userService);
 
 // Authenticated user routes (any role)
 router.use(authenticate);
-router.get(
-  '/me',
-  catchAsync(userController.getMe),
-);
+router.get('/me', catchAsync(userController.getMe));
 
 router.patch(
   '/me/push-token',
@@ -29,11 +26,7 @@ router.patch(
   catchAsync(userController.updatePushToken),
 );
 
-router.patch(
-  '/me',
-  validate(updateMeSchema),
-  catchAsync(userController.updateMe),
-);
+router.patch('/me', validate(updateMeSchema), catchAsync(userController.updateMe));
 
 // Endpoint for admins (or designated roles) to add users without passwords
 router.post(

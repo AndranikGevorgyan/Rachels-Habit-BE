@@ -96,7 +96,6 @@ export class ProductRepository implements IProductRepository {
     return record;
   }
 
-
   async create(product: NewProduct): Promise<Product> {
     const [created] = await db.insert(products).values(product).returning();
     return created;

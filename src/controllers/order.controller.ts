@@ -39,8 +39,9 @@ export class OrderController {
     res: Response,
   ): Promise<void> => {
     const user = (req as unknown as AuthenticatedRequest).user!;
-    let { category, status, page, limit, type, deliveryDate, export: exportFormat } = req.query;
-    
+    const { category, status, type, deliveryDate, export: exportFormat } = req.query;
+    let { page, limit } = req.query;
+
     if (exportFormat === 'csv') {
       limit = 10000;
       page = 1;

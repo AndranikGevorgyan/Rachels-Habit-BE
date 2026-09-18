@@ -22,7 +22,8 @@ export class UserController {
     >,
     res: Response,
   ): Promise<void> => {
-    let { page, limit, export: exportFormat, ...filters } = req.query;
+    const { export: exportFormat, ...filters } = req.query;
+    let { page, limit } = req.query;
     if (exportFormat === 'csv') {
       limit = 10000; // hard cap for export
       page = 1;
@@ -115,10 +116,7 @@ export class UserController {
     });
   };
 
-  getMe = async (
-    req: Request & { user?: { id: string } },
-    res: Response,
-  ): Promise<void> => {
+  getMe = async (req: Request & { user?: { id: string } }, res: Response): Promise<void> => {
     const userId = req.user?.id;
     if (!userId) throw new UnauthorizedError('User not authenticated');
 
@@ -157,7 +155,8 @@ export class UserController {
     >,
     res: Response,
   ): Promise<void> => {
-    let { page, limit, export: exportFormat, ...filters } = req.query;
+    const { export: exportFormat, ...filters } = req.query;
+    let { page, limit } = req.query;
     if (exportFormat === 'csv') {
       limit = 10000; // hard cap for export
       page = 1;

@@ -21,7 +21,11 @@ export class QuickbooksController {
       throw new BadRequestError('Missing code, realmId, or state parameter');
     }
 
-    await this.quickbooksService.exchangeCodeForToken(code as string, realmId as string, state as string);
+    await this.quickbooksService.exchangeCodeForToken(
+      code as string,
+      realmId as string,
+      state as string,
+    );
 
     res.send('QuickBooks connected successfully. You can close this window and return to the app.');
   };

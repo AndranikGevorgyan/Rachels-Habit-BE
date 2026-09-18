@@ -58,7 +58,7 @@ export class InventoryService {
 
   async storeInventory(input: StoreInventoryInput): Promise<Inventory[]> {
     const itemsToCreate = [];
-    
+
     const productIds = input.items.map((i) => i.productId);
     const products = await this.productRepository.findByIds(productIds);
     const productMap = new Map(products.map((p) => [p.id, p]));

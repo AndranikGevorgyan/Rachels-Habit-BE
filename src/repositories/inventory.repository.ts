@@ -41,7 +41,6 @@ export class InventoryRepository implements IInventoryRepository {
     return record;
   }
 
-
   async create(data: NewInventory): Promise<Inventory> {
     const [created] = await db.insert(inventory).values(data).returning();
     return created;

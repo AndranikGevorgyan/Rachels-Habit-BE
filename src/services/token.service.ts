@@ -11,7 +11,7 @@ export class TokenService {
       { id: user.id, email: user.email, role: user.role, permissions: user.permissions },
       env.JWT_SECRET,
       {
-        expiresIn: env.JWT_EXPIRES_IN as any,
+        expiresIn: env.JWT_EXPIRES_IN as jwt.SignOptions['expiresIn'],
       },
     );
   }

@@ -41,7 +41,10 @@ export const itemsRelations = relations(items, ({ one, many }) => ({
   distributor: one(distributors, { fields: [items.distributorId], references: [distributors.id] }),
   source: one(sources, { fields: [items.sourceId], references: [sources.id] }),
   category: one(categories, { fields: [items.categoryId], references: [categories.id] }),
-  subcategory: one(subcategories, { fields: [items.subcategoryId], references: [subcategories.id] }),
+  subcategory: one(subcategories, {
+    fields: [items.subcategoryId],
+    references: [subcategories.id],
+  }),
   products: many(products),
   inventory: many(inventory),
 }));

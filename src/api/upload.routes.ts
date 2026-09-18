@@ -20,6 +20,7 @@ const upload = multer({
     if (allowedMimeTypes.includes(file.mimetype)) {
       cb(null, true);
     } else {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       cb(new Error('Invalid file type. Only JPEG, PNG, and WebP are allowed.') as any, false);
     }
   },

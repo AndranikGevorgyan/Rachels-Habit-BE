@@ -31,10 +31,7 @@ export class SubcategoryRepository implements ISubcategoryRepository {
   }
 
   async delete(id: string): Promise<boolean> {
-    const [deleted] = await db
-      .delete(subcategories)
-      .where(eq(subcategories.id, id))
-      .returning();
+    const [deleted] = await db.delete(subcategories).where(eq(subcategories.id, id)).returning();
     return !!deleted;
   }
 }

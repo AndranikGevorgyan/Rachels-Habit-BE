@@ -79,8 +79,10 @@ export const inventoryRepository: IInventoryRepository = new InventoryRepository
 export const roleRepository: IRoleRepository = new RoleRepository();
 export const userRepository: IUserRepository = new UserRepository();
 export const settingRepository: ISettingRepository = new SettingRepository();
-export const scheduledNotificationRepository: IScheduledNotificationRepository = new ScheduledNotificationRepository();
-export const notificationRuleRepository: INotificationRuleRepository = new NotificationRuleRepository();
+export const scheduledNotificationRepository: IScheduledNotificationRepository =
+  new ScheduledNotificationRepository();
+export const notificationRuleRepository: INotificationRuleRepository =
+  new NotificationRuleRepository();
 export const receivingRepository: IReceivingRepository = new ReceivingRepository();
 
 // --- Services ---
@@ -90,7 +92,14 @@ export const notificationService = new NotificationService(quickbooksService, or
 export const cacheService: ICacheService = new CacheService();
 export const tokenService = new TokenService(cacheService);
 export const passwordService = new PasswordService();
-export const authService = new AuthService(authRepository, roleRepository, emailService, cacheService, tokenService, passwordService);
+export const authService = new AuthService(
+  authRepository,
+  roleRepository,
+  emailService,
+  cacheService,
+  tokenService,
+  passwordService,
+);
 export const categoryService = new CategoryService(categoryRepository);
 export const subcategoryService = new SubcategoryService(subcategoryRepository);
 export const dashboardService = new DashboardService(dashboardRepository, orderRepository);
@@ -103,12 +112,9 @@ export const orderCreationService = new OrderCreationService(
   distributorRepository,
   roleRepository,
   stripeService,
-  notificationService
+  notificationService,
 );
-export const subscriptionService = new SubscriptionService(
-  orderRepository,
-  orderCreationService
-);
+export const subscriptionService = new SubscriptionService(orderRepository, orderCreationService);
 export const orderService = new OrderService(
   orderRepository,
   distributorRepository,

@@ -23,8 +23,7 @@ export const items = pgTable(
     categoryId: uuid('category_id')
       .references(() => categories.id)
       .notNull(),
-    subcategoryId: uuid('subcategory_id')
-      .references(() => subcategories.id),
+    subcategoryId: uuid('subcategory_id').references(() => subcategories.id),
 
     // Media
     photos: jsonb('photos'), // Array of up to 3 photo URLs

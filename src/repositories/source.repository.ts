@@ -34,7 +34,6 @@ export class SourceRepository implements ISourceRepository {
     return record;
   }
 
-
   async create(data: NewSource): Promise<Source> {
     const [created] = await db.insert(sources).values(data).returning();
     return created;

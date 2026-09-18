@@ -13,7 +13,13 @@ export interface IOrderRepository {
       totalPrice?: number;
       deliveryFee?: number;
     },
-    items: { productId: string; quantity: number; price?: number; cost?: number; frequency?: 'one_time' | 'weekly' }[],
+    items: {
+      productId: string;
+      quantity: number;
+      price?: number;
+      cost?: number;
+      frequency?: 'one_time' | 'weekly';
+    }[],
     orderUserLinks: { userId: string; roleId: string }[],
     tx?: Transaction,
   ): Promise<OrderWithDetails>;
@@ -49,7 +55,13 @@ export interface IOrderRepository {
     updateData: {
       communicationChannel?: 'quickbooks';
       status?: OrderStatus;
-      items?: { productId: string; quantity: number; price?: number; cost?: number; frequency?: 'one_time' | 'weekly' }[];
+      items?: {
+        productId: string;
+        quantity: number;
+        price?: number;
+        cost?: number;
+        frequency?: 'one_time' | 'weekly';
+      }[];
       orderUserLinks?: { userId: string; roleId: string }[];
       totalPrice?: number;
       deliveryFee?: number;

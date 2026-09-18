@@ -54,13 +54,17 @@ export class OrderCreationService {
 
     if (orderData.type === 'distributor') {
       if (!user.permissions?.includes('manage:orders')) {
-        throw new ForbiddenError('Only users with manage:orders permission can place distributor orders');
+        throw new ForbiddenError(
+          'Only users with manage:orders permission can place distributor orders',
+        );
       }
       if (!orderData.distributorId) {
         throw new BadRequestError('Distributor ID is required for distributor orders');
       }
       if (!orderData.communicationChannel) {
-        throw new BadRequestError('Communication channel (quickbooks) is required for distributor orders');
+        throw new BadRequestError(
+          'Communication channel (quickbooks) is required for distributor orders',
+        );
       }
 
       const distributor = await this.distributorRepository.findById(orderData.distributorId);
@@ -71,7 +75,12 @@ export class OrderCreationService {
       const deliveryDate = this.calculateDeliveryDate(orderData.deliveryDate);
 
       const created = await db.transaction(async (tx) => {
-        const { totalPrice, deliveryFee, verifiedItems } = await verifyAndProcessOrderItems(tx, orderData.items, 'distributor', true);
+        const { totalPrice, deliveryFee, verifiedItems } = await verifyAndProcessOrderItems(
+          tx,
+          orderData.items,
+          'distributor',
+          true,
+        );
         return await this.orderRepository.create(
           {
             type: 'distributor',
@@ -107,15 +116,26 @@ export class OrderCreationService {
         }
       } else {
         const customer = await this.userRepository.findById(customerId);
-        if (customer && customer.role !== 'customer' && !user.permissions?.includes('manage:orders')) {
-          throw new BadRequestError('Only customers or users with manage:orders permission can have standard orders');
+        if (
+          customer &&
+          customer.role !== 'customer' &&
+          !user.permissions?.includes('manage:orders')
+        ) {
+          throw new BadRequestError(
+            'Only customers or users with manage:orders permission can have standard orders',
+          );
         }
       }
 
       const deliveryDate = this.calculateDeliveryDate(orderData.deliveryDate);
 
       const created = await db.transaction(async (tx) => {
-        const { totalPrice, deliveryFee, verifiedItems } = await verifyAndProcessOrderItems(tx, orderData.items, 'standard', true);
+        const { totalPrice, deliveryFee, verifiedItems } = await verifyAndProcessOrderItems(
+          tx,
+          orderData.items,
+          'standard',
+          true,
+        );
         return await this.orderRepository.create(
           {
             type: 'standard',
@@ -130,7 +150,8 @@ export class OrderCreationService {
       });
 
       try {
-        const { clientSecret, intentId } = await this.stripeService.createBankTransferIntent(created);
+        const { clientSecret, intentId } =
+          await this.stripeService.createBankTransferIntent(created);
         await this.orderRepository.updateStripeIntentId(created.id, intentId);
 
         return {

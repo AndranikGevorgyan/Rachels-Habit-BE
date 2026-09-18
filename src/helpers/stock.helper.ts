@@ -2,8 +2,6 @@ import { eq } from 'drizzle-orm';
 import { Transaction } from '../db/connection';
 import { products, inventory } from '../entities';
 
-
-
 export async function returnItemsStock(
   tx: Transaction,
   itemsList: { productId: string; quantity: number }[],

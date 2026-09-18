@@ -20,7 +20,9 @@ export const startOrderScheduler = () => {
     try {
       const createdCount = await subscriptionService.processWeeklySubscriptions();
       if (createdCount > 0) {
-        logger.info(`Order scheduler: Automatically generated ${createdCount} weekly subscription orders.`);
+        logger.info(
+          `Order scheduler: Automatically generated ${createdCount} weekly subscription orders.`,
+        );
       }
     } catch (error: unknown) {
       logger.error(`Error in order scheduler (weekly subs): ${(error as Error).message}`);

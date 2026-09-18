@@ -15,10 +15,7 @@ const statusTransform = (val: unknown) => {
   }
 };
 
-const OrderStatusSchema = z.preprocess(
-  statusTransform,
-  z.enum(ORDER_STATUSES),
-);
+const OrderStatusSchema = z.preprocess(statusTransform, z.enum(ORDER_STATUSES));
 
 export const getOrdersQuerySchema = z.object({
   query: z.object({

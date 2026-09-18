@@ -12,7 +12,6 @@ import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 
-
 import { mapRelationalOrderToDetails } from '../mappers/order.mapper';
 import { OrderStatus } from '../shared/constants';
 
@@ -27,7 +26,13 @@ export class OrderRepository implements IOrderRepository {
       totalPrice?: number;
       deliveryFee?: number;
     },
-    items: { productId: string; quantity: number; price?: number; cost?: number; frequency?: 'one_time' | 'weekly' }[],
+    items: {
+      productId: string;
+      quantity: number;
+      price?: number;
+      cost?: number;
+      frequency?: 'one_time' | 'weekly';
+    }[],
     orderUserLinks: { userId: string; roleId: string }[],
     tx?: Transaction,
   ): Promise<OrderWithDetails> {
@@ -75,6 +80,7 @@ export class OrderRepository implements IOrderRepository {
       },
     });
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return mapRelationalOrderToDetails(order as any);
   }
 
@@ -116,12 +122,7 @@ export class OrderRepository implements IOrderRepository {
     }
 
     if (filter.status) {
-      conditions.push(
-        eq(
-          orders.status,
-          filter.status as OrderStatus,
-        ),
-      );
+      conditions.push(eq(orders.status, filter.status as OrderStatus));
     }
 
     if (filter.deliveryDate) {
@@ -219,7 +220,6 @@ export class OrderRepository implements IOrderRepository {
     return record;
   }
 
-
   async update(
     orderId: string,
     updateData: {
@@ -277,6 +277,7 @@ export class OrderRepository implements IOrderRepository {
     });
 
     if (!order) return null;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return mapRelationalOrderToDetails(order as any);
   }
 
@@ -285,7 +286,13 @@ export class OrderRepository implements IOrderRepository {
     updateData: {
       communicationChannel?: 'quickbooks';
       status?: OrderStatus;
-      items?: { productId: string; quantity: number; price?: number; cost?: number; frequency?: 'one_time' | 'weekly' }[];
+      items?: {
+        productId: string;
+        quantity: number;
+        price?: number;
+        cost?: number;
+        frequency?: 'one_time' | 'weekly';
+      }[];
       orderUserLinks?: { userId: string; roleId: string }[];
       totalPrice?: number;
       deliveryFee?: number;
@@ -315,7 +322,8 @@ export class OrderRepository implements IOrderRepository {
       updatedAt: new Date(),
     };
 
-    if (updateData.communicationChannel !== undefined) fieldsToUpdate.communicationChannel = updateData.communicationChannel;
+    if (updateData.communicationChannel !== undefined)
+      fieldsToUpdate.communicationChannel = updateData.communicationChannel;
     if (updateData.status !== undefined) fieldsToUpdate.status = updateData.status;
     if (updateData.totalPrice !== undefined) fieldsToUpdate.totalPrice = updateData.totalPrice;
     if (updateData.deliveryFee !== undefined) fieldsToUpdate.deliveryFee = updateData.deliveryFee;
@@ -369,6 +377,7 @@ export class OrderRepository implements IOrderRepository {
     });
 
     if (!fetchOrder) return null;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return mapRelationalOrderToDetails(fetchOrder as any);
   }
 
@@ -405,7 +414,7 @@ export class OrderRepository implements IOrderRepository {
     const recentOrders = await db.query.orders.findMany({
       where: and(
         sql`${orders.createdAt} > ${cutoffDate.toISOString()}`,
-        sql`${orders.status} != 'cancelled'`
+        sql`${orders.status} != 'cancelled'`,
       ),
       with: {
         items: {
@@ -435,7 +444,7 @@ export class OrderRepository implements IOrderRepository {
       // Find primary user (customer or the one who placed it)
       const primaryUserLink =
         order.users.find((u) => u.role?.name === 'customer') || order.users[0];
-      
+
       if (!primaryUserLink) continue;
 
       const userId = primaryUserLink.userId;

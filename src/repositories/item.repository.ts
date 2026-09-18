@@ -49,7 +49,6 @@ export class ItemRepository implements IItemRepository {
     return record;
   }
 
-
   async create(data: NewItem): Promise<Item> {
     const [created] = await db.insert(items).values(data).returning();
     return created;

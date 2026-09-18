@@ -1,10 +1,18 @@
-export const generateCsv = (data: any[]): string => {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const generateCsv = <T>(data: T[]): string => {
   if (!data || data.length === 0) return '';
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const flattenObject = (obj: any, prefix = ''): Record<string, any> => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return Object.keys(obj || {}).reduce((acc: Record<string, any>, k: string) => {
       const pre = prefix.length ? prefix + '.' : '';
-      if (typeof obj[k] === 'object' && obj[k] !== null && !Array.isArray(obj[k]) && !(obj[k] instanceof Date)) {
+      if (
+        typeof obj[k] === 'object' &&
+        obj[k] !== null &&
+        !Array.isArray(obj[k]) &&
+        !(obj[k] instanceof Date)
+      ) {
         Object.assign(acc, flattenObject(obj[k], pre + k));
       } else {
         acc[pre + k] = obj[k];
@@ -21,16 +29,16 @@ export const generateCsv = (data: any[]): string => {
 
   for (const row of flattenedData) {
     const values = headers.map((header) => {
-      let val = row[header];
-      if (val === null || val === undefined) {
-        return '';
-      }
-      if (val instanceof Date) {
-        val = val.toISOString();
-      } else if (typeof val === 'object') {
-        val = JSON.stringify(val);
+      const rawVal = row[header];
+      let val: string;
+      if (rawVal === null || rawVal === undefined) {
+        val = '';
+      } else if (rawVal instanceof Date) {
+        val = rawVal.toISOString();
+      } else if (typeof rawVal === 'object') {
+        val = JSON.stringify(rawVal);
       } else {
-        val = String(val);
+        val = String(rawVal);
       }
       val = val.replace(/"/g, '""');
       if (val.search(/("|,|\n)/g) >= 0) {
