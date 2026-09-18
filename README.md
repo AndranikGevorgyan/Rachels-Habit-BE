@@ -1,13 +1,14 @@
 # GetReal Food Backend
 
-A production-ready RESTful API backend for the GetReal Food application, built with Node.js, Express, TypeScript, PostgreSQL, and Redis.
+A production-ready RESTful API backend for the GetReal Food application, built with Node.js, Express, TypeScript, PostgreSQL, and Redis. This codebase has undergone a rigorous pre-production audit and strict-typing implementation, ensuring maximum stability and adherence to SOLID design principles.
 
 ## 🚀 Tech Stack
 
-- **Core**: Node.js, Express, TypeScript
+- **Core**: Node.js, Express, TypeScript (Strict Mode)
 - **Database**: PostgreSQL with Drizzle ORM
+- **Architecture**: Service-Repository Pattern with Dependency Injection (DI)
 - **Caching**: Redis
-- **Validation**: Zod
+- **Validation**: Zod (Input validation) & ESLint (Code quality)
 - **Infrastructure**: Docker & Docker Compose
 
 ## ✨ Features
@@ -15,9 +16,9 @@ A production-ready RESTful API backend for the GetReal Food application, built w
 - **Authentication & Authorization**: Secure JWT-based authentication with role-based access control (Admin, Customer, Warehouse, Driver, Distributor). Features Redis-backed token blacklisting for secure logouts.
 - **Products & Inventory**: Manage retail products, wholesale items, dynamic categories, and real-time inventory tracking with reorder thresholds.
 - **Order Management & Fulfillment**: Complete lifecycle tracking for both standard and distributor wholesale orders. Features a dedicated packing workflow (assigning packers/coolers, tracking loaded states) and recurring weekly subscriptions.
+- **Data Exporting**: Admin endpoints support seamless CSV exporting of data (e.g., users, orders) using a customized `?export=csv` query parameter.
 - **Payments & Invoicing**: Deep integration with Stripe (SWIFT bank transfers) and QuickBooks Online (automated invoice generation and syncing).
 - **Notifications**: Scheduled cron-based notifications (SMS, Email, Push) triggered by highly configurable rules (e.g., reminding users about order cutoffs).
-- **Caching**: High-performance caching of order details and user sessions using Redis.
 - **Robust Error Handling**: Centralized error management middleware ensuring safe, predictable JSON API responses.
 
 ## 🛠️ Getting Started
@@ -65,14 +66,20 @@ If you prefer to run the Node.js application locally for faster hot-reloading:
    ```bash
    npm run dev
    ```
+*(Note: To verify code health, you can run `npm run lint` and `npx tsc --noEmit`)*
 
-## 🧪 Testing the API
+## 🧪 Testing the API & Documentation
 
-A complete Postman collection is included in the root of the project: `postman_collection.json`.
+This project provides two primary ways to test and explore the API:
 
-1. Open Postman and click **Import**.
-2. Select the `postman_collection.json` file.
-3. The collection includes a `{{baseUrl}}` variable (default: `http://localhost:3000/api/v1`) and a `{{authToken}}` variable for authenticated requests.
+1. **Postman Collection:** A complete Postman collection is included in the root of the project: `postman_collection.json`. 
+   - Open Postman and click **Import**.
+   - Select the `postman_collection.json` file.
+   - The collection includes a `{{baseUrl}}` variable and a `{{authToken}}` variable.
+   
+2. **OpenAPI Specification:** The project features a manual, highly-detailed OpenAPI specification.
+   - You can view and edit the schema in `openapi.yaml`.
+   - This can be imported into Swagger UI or any API documentation generator for a visual overview of all routes.
 
 ## 📁 Project Structure
 
@@ -80,13 +87,15 @@ A complete Postman collection is included in the root of the project: `postman_c
 src/
 ├── api/          # Express route definitions
 ├── config/       # Environment and config variables
-├── controllers/  # Request handlers
+├── controllers/  # Request handlers (Thin HTTP layer)
 ├── db/           # Database connections (Postgres & Redis)
 ├── dtos/         # Zod schemas for input validation
 ├── entities/     # Drizzle ORM database schemas
 ├── middlewares/  # Express middlewares (Auth, Error Handling)
 ├── repositories/ # Database queries and data access layer
-├── services/     # Business logic
-├── shared/       # Shared utilities and custom errors
+├── services/     # Core domain and business logic (Strictly Typed)
+├── shared/       # Shared utilities, constants, and custom errors
+├── utils/        # Utility helpers (e.g., CSV generation)
+├── container.ts  # Centralized Dependency Injection (DI) Container
 └── server.ts     # Application entry point
 ```
