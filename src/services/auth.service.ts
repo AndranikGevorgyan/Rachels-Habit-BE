@@ -109,9 +109,6 @@ export class AuthService {
       throw new ForbiddenError('Your account has been blocked. Please contact support.');
     }
 
-    if (user.role === 'customer') {
-      throw new UnauthorizedError('Customers must log in using social login (Google/Apple)');
-    }
 
     if (user.authProvider !== 'email') {
       throw new ConflictError(
