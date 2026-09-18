@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
+import YAML from 'yamljs';
 import path from 'path';
 import rateLimit from 'express-rate-limit';
 import morgan from 'morgan';
@@ -72,8 +73,8 @@ export const createApp = () => {
 
   // Swagger Documentation
   try {
-    const swaggerPath = path.join(__dirname, '../swagger_output.json');
-    const swaggerDocument = require(swaggerPath);
+    const swaggerPath = path.join(__dirname, '../openapi.yaml');
+    const swaggerDocument = YAML.load(swaggerPath);
 
     // Fix trailing slash issue in swagger-ui-express
     app.get('/api-docs', (req, res, next) => {

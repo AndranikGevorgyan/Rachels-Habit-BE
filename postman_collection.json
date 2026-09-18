@@ -564,6 +564,43 @@
               }
             }
           ]
+        },
+        {
+          "name": "Subcategories",
+          "item": [
+            {
+              "name": "Get Subcategories",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/subcategories",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "subcategories"
+                  ],
+                  "query": [
+                    {
+                      "key": "categoryId",
+                      "value": "",
+                      "description": "Filter by category UUID"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
         }
       ],
       "auth": {

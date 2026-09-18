@@ -5,6 +5,7 @@ info:
 servers:
   - url: /
 tags:
+  - name: 📱 Mobile App (Customer) > Subcategories
   - name: 📱 Mobile App (Customer)
     description: Endpoints used by the mobile application for clients/customers.
   - name: 📱 Mobile App (Customer) > Auth
@@ -498,6 +499,7 @@ paths:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Subcategories
+        - 📱 Mobile App (Customer) > Subcategories
       summary: Get Subcategories
       parameters:
         - name: Authorization
