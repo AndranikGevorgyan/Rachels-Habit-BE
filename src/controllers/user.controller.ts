@@ -114,6 +114,21 @@ export class UserController {
     });
   };
 
+  getMe = async (
+    req: Request & { user?: { id: string } },
+    res: Response,
+  ): Promise<void> => {
+    const userId = req.user?.id;
+    if (!userId) throw new UnauthorizedError('User not authenticated');
+
+    const user = await this.userService.getUserById(userId);
+
+    res.status(200).json({
+      status: 'success',
+      data: { user },
+    });
+  };
+
   updateMe = async (
     req: Request<Record<string, never>, Record<string, never>, UpdateUserInput> & {
       user?: { id: string };

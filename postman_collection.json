@@ -500,6 +500,70 @@
               ]
             }
           ]
+        },
+        {
+          "name": "Users",
+          "item": [
+            {
+              "name": "Get Current User Profile (/me)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/users/me"
+              }
+            },
+            {
+              "name": "Update Current User Profile (/me)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"name\": \"string_value\",\n  \"phoneNumber\": \"+15551234567\",\n  \"address\": \"123 Main St\",\n  \"aptUnit\": \"Apt 4B\",\n  \"city\": \"Anytown\",\n  \"state\": \"CA\",\n  \"zipCode\": \"90210\",\n  \"heardFrom\": \"string_value\",\n  \"role\": \"customer\",\n  \"status\": \"active\",\n  \"isSubscribed\": true,\n  \"isBlocked\": true,\n  \"distributorId\": \"replace-with-uuid\"\n}"
+                },
+                "url": "{{baseUrl}}/users/me"
+              }
+            },
+            {
+              "name": "Update Push Token (/me/push-token)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"pushToken\": \"ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]\"\n}"
+                },
+                "url": "{{baseUrl}}/users/me/push-token"
+              }
+            }
+          ]
         }
       ],
       "auth": {
@@ -1866,6 +1930,23 @@
         {
           "name": "Users",
           "item": [
+            {
+              "name": "Get Current User Profile (/me)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/users/me"
+              }
+            },
             {
               "name": "Update Current User Profile (/me)",
               "request": {

@@ -17,6 +17,11 @@ const userController = new UserController(userService);
 
 // Authenticated user routes (any role)
 router.use(authenticate);
+router.get(
+  '/me',
+  catchAsync(userController.getMe),
+);
+
 router.patch(
   '/me/push-token',
   validate(updatePushTokenSchema),

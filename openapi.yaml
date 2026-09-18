@@ -765,6 +765,7 @@ paths:
   /api/v1/users:
     get:
       tags:
+        - 📱 Mobile App (Customer) > Users
         - 💻 Web App (Admin/Staff/Distributor) > Users
       summary: Get Users by Role ID
       parameters:
@@ -780,6 +781,7 @@ paths:
             application/json: {}
     post:
       tags:
+        - 📱 Mobile App (Customer) > Users
         - 💻 Web App (Admin/Staff/Distributor) > Users
       summary: Create User
       requestBody:
@@ -821,8 +823,25 @@ paths:
           content:
             application/json: {}
   /api/v1/users/me:
+    get:
+      tags:
+        - 📱 Mobile App (Customer) > Users
+        - 💻 Web App (Admin/Staff/Distributor) > Users
+      summary: Get Current User Profile
+      parameters:
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{authToken}}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json: {}
     patch:
       tags:
+        - 📱 Mobile App (Customer) > Users
         - 💻 Web App (Admin/Staff/Distributor) > Users
       summary: Update Current User Profile
       requestBody:
@@ -847,6 +866,7 @@ paths:
   /api/v1/users/me/push-token:
     patch:
       tags:
+        - 📱 Mobile App (Customer) > Users
         - 💻 Web App (Admin/Staff/Distributor) > Users
       summary: Update Push Token
       requestBody:
@@ -870,6 +890,7 @@ paths:
   /api/v1/users/:id:
     get:
       tags:
+        - 📱 Mobile App (Customer) > Users
         - 💻 Web App (Admin/Staff/Distributor) > Users
       summary: Get User Details
       parameters:
@@ -885,6 +906,7 @@ paths:
             application/json: {}
     patch:
       tags:
+        - 📱 Mobile App (Customer) > Users
         - 💻 Web App (Admin/Staff/Distributor) > Users
       summary: Update User
       requestBody:
@@ -927,6 +949,7 @@ paths:
   /api/v1/users/:id/block:
     post:
       tags:
+        - 📱 Mobile App (Customer) > Users
         - 💻 Web App (Admin/Staff/Distributor) > Users
       summary: Block User
       requestBody:
@@ -950,6 +973,7 @@ paths:
   /api/v1/users/:id/unblock:
     post:
       tags:
+        - 📱 Mobile App (Customer) > Users
         - 💻 Web App (Admin/Staff/Distributor) > Users
       summary: Unblock User
       requestBody:
