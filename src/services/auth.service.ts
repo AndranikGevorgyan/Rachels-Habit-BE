@@ -1,6 +1,6 @@
 import crypto from 'crypto';
-import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
+import { TokenService } from './token.service';
+import { PasswordService } from './password.service';
 import { getAuth } from 'firebase-admin/auth';
 import { firebaseApp } from '../config/firebase';
 import {
@@ -28,7 +28,6 @@ import { ICacheService } from '../interfaces/services/cache.service.interface';
 import { EmailService } from './email.service';
 import { sanitizeUser } from '../helpers/user.helper';
 import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
-import { env } from '../config/env';
 import { BUSINESS_RULES } from '../shared/constants';
 
 interface AuthResponse {
@@ -42,18 +41,11 @@ export class AuthService {
     private readonly roleRepository: IRoleRepository,
     private readonly emailService: EmailService,
     private readonly cacheService: ICacheService,
+    private readonly tokenService: TokenService,
+    private readonly passwordService: PasswordService,
   ) {}
 
-  private generateToken(user: UserWithRole): string {
-    return jwt.sign(
-      { id: user.id, email: user.email, role: user.role, permissions: user.permissions },
-      env.JWT_SECRET,
-      {
-        expiresIn: env.JWT_EXPIRES_IN as any,
-      },
-    );
-  }
-
+  
   async register(input: RegisterInput): Promise<AuthResponse> {
     const isVerified = await this.cacheService.get(`auth_verified:signup:${input.email}`);
     if (!isVerified) {
@@ -65,8 +57,7 @@ export class AuthService {
       throw new ConflictError('A user with this email address already exists');
     }
 
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(input.password, salt);
+    const hashedPassword = await this.passwordService.hashPassword(input.password);
 
     const roleRecord = await this.roleRepository.findByName('customer');
     if (!roleRecord) throw new BadRequestError('Customer role not found');
@@ -88,7 +79,7 @@ export class AuthService {
       authProvider: 'email',
     });
 
-    const token = this.generateToken(createdUser);
+    const token = this.tokenService.generateToken(createdUser);
 
     // Clean up verification flag
     await this.cacheService.del(`auth_verified:signup:${input.email}`);
@@ -120,12 +111,12 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password');
     }
 
-    const isMatch = await bcrypt.compare(input.password, user.password);
+    const isMatch = await this.passwordService.comparePassword(input.password, user.password);
     if (!isMatch) {
       throw new UnauthorizedError('Invalid email or password');
     }
 
-    const token = this.generateToken(user);
+    const token = this.tokenService.generateToken(user);
     return {
       user: sanitizeUser(user),
       token,
@@ -169,7 +160,7 @@ export class AuthService {
         );
       }
 
-      const token = this.generateToken(existingUser);
+      const token = this.tokenService.generateToken(existingUser);
       return {
         user: sanitizeUser(existingUser),
         token,
@@ -194,7 +185,7 @@ export class AuthService {
       providerId: input.providerId,
     });
 
-    const token = this.generateToken(createdUser);
+    const token = this.tokenService.generateToken(createdUser);
     return {
       user: sanitizeUser(createdUser),
       token,
@@ -235,8 +226,7 @@ export class AuthService {
       throw new NotFoundError('User not found');
     }
 
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(input.newPassword, salt);
+    const hashedPassword = await this.passwordService.hashPassword(input.newPassword);
 
     await this.authRepository.updatePassword(user.id, hashedPassword);
 
@@ -279,29 +269,10 @@ export class AuthService {
   }
 
   async logout(token: string): Promise<void> {
-    try {
-      const decoded = jwt.decode(token) as { exp?: number } | null;
-      if (decoded && decoded.exp) {
-        const timeLeft = decoded.exp - Math.floor(Date.now() / 1000);
-        if (timeLeft > 0) {
-          await this.cacheService.set(`blacklist:${token}`, 'true', {
-            EX: timeLeft,
-          });
-        }
-      } else {
-        await this.cacheService.set(`blacklist:${token}`, 'true', {
-          EX: 24 * 60 * 60,
-        });
-      }
-    } catch (error) {
-      await this.cacheService.set(`blacklist:${token}`, 'true', {
-        EX: 24 * 60 * 60,
-      });
-    }
+    await this.tokenService.blacklistToken(token);
   }
 
   async isTokenBlacklisted(token: string): Promise<boolean> {
-    const isBlacklisted = await this.cacheService.get(`blacklist:${token}`);
-    return !!isBlacklisted;
+    return this.tokenService.isTokenBlacklisted(token);
   }
 }

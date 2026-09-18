@@ -5,8 +5,9 @@ import {
   CreateUserInput,
   UpdateUserInput,
   AdminAddUserInput,
+  UpdateMeInput,
 } from '../dtos/user.dto';
-import { NotFoundError, UnauthorizedError } from '../shared/errors/app-error';
+import { UnauthorizedError } from '../shared/errors/app-error';
 import { generateCsv } from '../utils/csv.util';
 
 export class UserController {
@@ -130,7 +131,7 @@ export class UserController {
   };
 
   updateMe = async (
-    req: Request<Record<string, never>, Record<string, never>, UpdateUserInput> & {
+    req: Request<Record<string, never>, Record<string, never>, UpdateMeInput> & {
       user?: { id: string };
     },
     res: Response,
@@ -138,13 +139,7 @@ export class UserController {
     const userId = req.user?.id;
     if (!userId) throw new UnauthorizedError('User not authenticated');
 
-    // Make sure users cannot elevate their own privileges or change their status
-    const updateData = { ...req.body };
-    delete updateData.role;
-    delete updateData.status;
-    delete updateData.isBlocked;
-    
-    const user = await this.userService.updateUser(userId, updateData);
+    const user = await this.userService.updateUser(userId, req.body);
 
     res.status(200).json({
       status: 'success',
@@ -192,10 +187,7 @@ export class UserController {
     req: Request<{ roleName: string; id: string }>,
     res: Response,
   ): Promise<void> => {
-    const user = await this.userService.getUserById(req.params.id);
-    if (user.role !== req.params.roleName) {
-      throw new NotFoundError(`User with role ${req.params.roleName} not found`);
-    }
+    const user = await this.userService.getUserById(req.params.id, req.params.roleName);
 
     res.status(200).json({
       status: 'success',
@@ -220,14 +212,8 @@ export class UserController {
     req: Request<{ roleName: string; id: string }, Record<string, never>, UpdateUserInput>,
     res: Response,
   ): Promise<void> => {
-    // Optionally verify existing user has the correct role before updating
-    const existingUser = await this.userService.getUserById(req.params.id);
-    if (existingUser.role !== req.params.roleName) {
-      throw new NotFoundError(`User with role ${req.params.roleName} not found`);
-    }
-
     const updateData = { ...req.body, role: req.params.roleName };
-    const user = await this.userService.updateUser(req.params.id, updateData);
+    const user = await this.userService.updateUser(req.params.id, updateData, req.params.roleName);
 
     res.status(200).json({
       status: 'success',
@@ -239,12 +225,7 @@ export class UserController {
     req: Request<{ roleName: string; id: string }>,
     res: Response,
   ): Promise<void> => {
-    const existingUser = await this.userService.getUserById(req.params.id);
-    if (existingUser.role !== req.params.roleName) {
-      throw new NotFoundError(`User with role ${req.params.roleName} not found`);
-    }
-
-    await this.userService.deactivateUser(req.params.id);
+    await this.userService.deactivateUser(req.params.id, req.params.roleName);
 
     res.status(204).json({
       status: 'success',

@@ -27,10 +27,13 @@ export class UserService {
     return this.userRepository.findAll(page, limit, filters);
   }
 
-  async getUserById(userId: string): Promise<UserWithRole> {
+  async getUserById(userId: string, expectedRole?: string): Promise<UserWithRole> {
     const user = await this.userRepository.findById(userId);
     if (!user) {
       throw new NotFoundError(`User with ID ${userId} not found`);
+    }
+    if (expectedRole && user.role !== expectedRole) {
+      throw new NotFoundError(`User with role ${expectedRole} not found`);
     }
     return user;
   }
@@ -65,8 +68,12 @@ export class UserService {
   async updateUser(
     userId: string,
     updateData: Partial<User> & { role?: string },
+    expectedRole?: string,
   ): Promise<Omit<UserWithRole, 'password'>> {
-    await this.userRepository.findByIdOrThrow(userId);
+    const user = await this.userRepository.findByIdOrThrow(userId);
+    if (expectedRole && user.role !== expectedRole) {
+      throw new NotFoundError(`User with role ${expectedRole} not found`);
+    }
     let roleId: string | undefined;
     if (updateData.role) {
       const roleRecord = await this.roleRepository.findByName(updateData.role);
@@ -84,7 +91,13 @@ export class UserService {
     return sanitizeUser(updatedUser);
   }
 
-  async deactivateUser(userId: string): Promise<boolean> {
+  async deactivateUser(userId: string, expectedRole?: string): Promise<boolean> {
+    if (expectedRole) {
+      const user = await this.userRepository.findByIdOrThrow(userId);
+      if (user.role !== expectedRole) {
+        throw new NotFoundError(`User with role ${expectedRole} not found`);
+      }
+    }
     const deactivated = await this.userRepository.deactivate(userId);
     if (!deactivated) {
       throw new NotFoundError(`User with ID ${userId} not found`);

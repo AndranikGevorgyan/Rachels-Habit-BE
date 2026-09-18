@@ -8,6 +8,7 @@ import {
   updateUserSchema,
   updatePushTokenSchema,
   adminAddUserSchema,
+  updateMeSchema,
 } from '../dtos/user.dto';
 import { catchAsync } from '../middlewares/async.middleware';
 import { authenticate, requirePermission } from '../middlewares/auth.middleware';
@@ -30,7 +31,7 @@ router.patch(
 
 router.patch(
   '/me',
-  validate(updateUserSchema),
+  validate(updateMeSchema),
   catchAsync(userController.updateMe),
 );
 

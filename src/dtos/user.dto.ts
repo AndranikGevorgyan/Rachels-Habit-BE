@@ -85,6 +85,22 @@ export const updateUserSchema = z.object({
   }),
 });
 
+export const updateMeSchema = z.object({
+  body: z.object({
+    name: z.string().min(2).optional(),
+    firstName: z.string().optional(),
+    lastName: z.string().optional(),
+    phoneNumber: z.string().optional(),
+    address: z.string().optional(),
+    aptUnit: z.string().optional(),
+    city: z.string().optional(),
+    state: z.string().optional(),
+    zipCode: z.string().optional(),
+    heardFrom: z.string().optional(),
+    isSubscribed: z.boolean().optional(),
+  }),
+});
+
 export const updatePushTokenSchema = z.object({
   body: z.object({
     pushToken: z.string().min(1, 'Push token is required'),
@@ -95,4 +111,5 @@ export type GetUsersQueryInput = z.infer<typeof getUsersQuerySchema>['query'];
 export type CreateUserInput = z.infer<typeof createUserSchema>['body'];
 export type AdminAddUserInput = z.infer<typeof adminAddUserSchema>['body'];
 export type UpdateUserInput = z.infer<typeof updateUserSchema>['body'];
+export type UpdateMeInput = z.infer<typeof updateMeSchema>['body'];
 export type UpdatePushTokenInput = z.infer<typeof updatePushTokenSchema>['body'];
