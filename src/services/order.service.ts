@@ -33,6 +33,7 @@ export class OrderService {
       limit?: number;
       type?: 'standard' | 'distributor';
       deliveryDate?: string;
+      active?: boolean;
     },
   ): Promise<{ data: OrderWithDetails[]; total: number }> {
     if (!user.permissions?.includes('manage:orders')) {

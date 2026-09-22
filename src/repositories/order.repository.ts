@@ -113,6 +113,7 @@ export class OrderRepository implements IOrderRepository {
     page?: number;
     limit?: number;
     deliveryDate?: string;
+    active?: boolean;
   }): Promise<{ data: OrderWithDetails[]; total: number }> {
     const { page = 1, limit = 10 } = filter;
     const conditions = [];
@@ -123,6 +124,10 @@ export class OrderRepository implements IOrderRepository {
 
     if (filter.status) {
       conditions.push(eq(orders.status, filter.status as OrderStatus));
+    }
+
+    if (filter.active) {
+      conditions.push(inArray(orders.status, ['requested', 'packing', 'on_route']));
     }
 
     if (filter.deliveryDate) {

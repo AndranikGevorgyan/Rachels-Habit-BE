@@ -39,7 +39,7 @@ export class OrderController {
     res: Response,
   ): Promise<void> => {
     const user = (req as unknown as AuthenticatedRequest).user!;
-    const { category, status, type, deliveryDate, export: exportFormat } = req.query;
+    const { category, status, type, deliveryDate, export: exportFormat, active } = req.query;
     let { page, limit } = req.query;
 
     if (exportFormat === 'csv') {
@@ -54,6 +54,7 @@ export class OrderController {
       limit,
       type,
       deliveryDate,
+      active,
     });
 
     if (exportFormat === 'csv') {

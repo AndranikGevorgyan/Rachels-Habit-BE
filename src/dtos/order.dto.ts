@@ -29,6 +29,7 @@ export const getOrdersQuerySchema = z.object({
     stripePaymentIntentId: z.string().optional(),
     quickbooksInvoiceId: z.string().optional(),
     export: z.enum(['csv']).optional(),
+    active: z.coerce.boolean().optional(),
   }),
 });
 
