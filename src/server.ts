@@ -20,7 +20,7 @@ const startServer = async (): Promise<void> => {
   }
 
   const app = createApp();
-  server = app.listen(env.PORT, () => {
+  server = app.listen(env.PORT, '0.0.0.0', () => {
     logger.info(`🚀 Server successfully started in ${env.NODE_ENV} mode on port ${env.PORT}`);
     startNotificationScheduler();
     startOrderScheduler();
