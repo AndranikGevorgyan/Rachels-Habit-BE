@@ -8,8 +8,8 @@ export interface IProductRepository {
     type?: string;
     distributorId?: string;
     sourceId?: string;
-  }): Promise<Product[]>;
-  findById(id: string): Promise<Product | null>;
+  }): Promise<any[]>;
+  findById(id: string): Promise<any | null>;
   findByIds(ids: string[]): Promise<Product[]>;
   findByIdOrThrow(id: string): Promise<Product>;
   create(product: NewProduct): Promise<Product>;

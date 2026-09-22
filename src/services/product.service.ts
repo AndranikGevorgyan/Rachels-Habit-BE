@@ -7,7 +7,7 @@ import crypto from 'crypto';
 export class ProductService {
   constructor(private readonly productRepository: IProductRepository) {}
 
-  async getProducts(filters: GetProductsQueryInput): Promise<Product[]> {
+  async getProducts(filters: GetProductsQueryInput): Promise<any[]> {
     return this.productRepository.findAll(filters);
   }
 

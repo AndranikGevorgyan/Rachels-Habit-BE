@@ -12,7 +12,7 @@ export class ProductRepository implements IProductRepository {
     type?: string;
     distributorId?: string;
     sourceId?: string;
-  }): Promise<Product[]> {
+  }): Promise<any[]> {
     const query = db
       .select({
         id: products.id,
@@ -27,23 +27,18 @@ export class ProductRepository implements IProductRepository {
         position: products.position,
         createdAt: products.createdAt,
         updatedAt: products.updatedAt,
+        item: items,
       })
       .from(products)
+      .leftJoin(items, eq(products.itemId, items.id))
       .orderBy(asc(products.position));
 
-    let needsItemsJoin = false;
     let needsCategoryJoin = false;
 
-    if (filters.distributorId || filters.sourceId) {
-      needsItemsJoin = true;
-    }
     if (filters.category) {
       needsCategoryJoin = true;
     }
 
-    if (needsItemsJoin) {
-      query.innerJoin(items, eq(products.itemId, items.id));
-    }
     if (needsCategoryJoin) {
       query
         .innerJoin(productCategories, eq(products.id, productCategories.productId))
@@ -79,10 +74,15 @@ export class ProductRepository implements IProductRepository {
     return await query;
   }
 
-  async findById(id: string): Promise<Product | null> {
-    const result = await db.select().from(products).where(eq(products.id, id)).limit(1);
+  async findById(id: string): Promise<any | null> {
+    const result = await db.query.products.findFirst({
+      where: eq(products.id, id),
+      with: {
+        item: true,
+      },
+    });
 
-    return result[0] || null;
+    return result || null;
   }
 
   async findByIds(ids: string[]): Promise<Product[]> {
