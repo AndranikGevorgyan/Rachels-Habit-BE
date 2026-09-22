@@ -22,20 +22,20 @@ export class EmailService {
 
   async sendPasswordResetEmail(to: string, code: string): Promise<void> {
     const mailOptions = {
-      from: `"GetReal Food" <${env.FROM_EMAIL}>`,
+      from: `"Rachel's Habit" <${env.FROM_EMAIL}>`,
       to,
       subject: 'Your Password Reset Code',
       text: `You requested a password reset. Your 5-digit verification code is: ${code}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; text-align: center;">
           <h2>Password Reset Request</h2>
-          <p>You recently requested to reset your password for your GetReal Food account. Enter the following 5-digit code to proceed:</p>
+          <p>You recently requested to reset your password for your Rachel's Habit account. Enter the following 5-digit code to proceed:</p>
           <div style="font-size: 32px; font-weight: bold; letter-spacing: 5px; padding: 20px; margin: 20px 0; background-color: #f4f4f4; border-radius: 8px;">
             ${code}
           </div>
           <p>If you did not request a password reset, please ignore this email or contact support if you have concerns.</p>
           <p>This verification code is only valid for the next 1 hour.</p>
-          <p>Thanks,<br>The GetReal Food Team</p>
+          <p>Thanks,<br>The Rachel's Habit Team</p>
         </div>
       `,
     };
@@ -53,20 +53,20 @@ export class EmailService {
   }
   async sendSignupVerificationEmail(to: string, code: string): Promise<void> {
     const mailOptions = {
-      from: `"GetReal Food" <${env.FROM_EMAIL}>`,
+      from: `"Rachel's Habit" <${env.FROM_EMAIL}>`,
       to,
       subject: 'Your Signup Verification Code',
-      text: `Welcome to GetReal Food! Your 5-digit verification code is: ${code}`,
+      text: `Welcome to Rachel's Habit! Your 5-digit verification code is: ${code}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; text-align: center;">
           <h2>Verify Your Email</h2>
-          <p>Welcome to GetReal Food! Please enter the following 5-digit code to verify your email address and complete your registration:</p>
+          <p>Welcome to Rachel's Habit! Please enter the following 5-digit code to verify your email address and complete your registration:</p>
           <div style="font-size: 32px; font-weight: bold; letter-spacing: 5px; padding: 20px; margin: 20px 0; background-color: #f4f4f4; border-radius: 8px;">
             ${code}
           </div>
           <p>This verification code is only valid for the next 1 hour.</p>
           <p>If you did not attempt to sign up for an account, you can safely ignore this email.</p>
-          <p>Thanks,<br>The GetReal Food Team</p>
+          <p>Thanks,<br>The Rachel's Habit Team</p>
         </div>
       `,
     };

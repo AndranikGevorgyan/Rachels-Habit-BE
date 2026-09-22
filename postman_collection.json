@@ -1,12 +1,12 @@
 {
   "info": {
-    "name": "GetReal API",
+    "name": "Rachel's Habit API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "https://getreal.onrender.com/api/v1",
+      "value": "https://rachels-habit.onrender.com/api/v1",
       "type": "string"
     },
     {

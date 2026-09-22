@@ -1,6 +1,6 @@
-# GetReal Food Backend
+# Rachel's Habit Backend
 
-A production-ready RESTful API backend for the GetReal Food application, built with Node.js, Express, TypeScript, PostgreSQL, and Redis. This codebase has undergone a rigorous pre-production audit and strict-typing implementation, ensuring maximum stability and adherence to SOLID design principles.
+A production-ready RESTful API backend for the Rachel's Habit application, built with Node.js, Express, TypeScript, PostgreSQL, and Redis. This codebase has undergone a rigorous pre-production audit and strict-typing implementation, ensuring maximum stability and adherence to SOLID design principles.
 
 ## 🚀 Tech Stack
 

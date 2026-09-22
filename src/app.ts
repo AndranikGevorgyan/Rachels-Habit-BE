@@ -64,7 +64,7 @@ export const createApp = () => {
     cors({
       origin: [
         env.FRONTEND_URL,
-        'https://getreal-xi.vercel.app',
+        'https://rachels-habit.vercel.app',
         'http://localhost:3000',
         'http://localhost:5173',
       ],

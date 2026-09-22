@@ -1,6 +1,6 @@
 openapi: 3.0.0
 info:
-  title: GetReal API
+  title: Rachel's Habit API
   version: 1.0.0
 servers:
   - url: /

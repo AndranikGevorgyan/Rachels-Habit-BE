@@ -1,7 +1,7 @@
 {
-  "name": "getreal-food-backend",
+  "name": "rachels-habit-backend",
   "version": "1.0.0",
-  "description": "Production-ready backend for GetReal Food",
+  "description": "Production-ready backend for Rachel's Habit",
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
