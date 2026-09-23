@@ -17,7 +17,7 @@ WORKDIR /app
 
 # Install only production dependencies
 COPY package*.json ./
-RUN npm ci --omit=dev --foreground-scripts
+RUN npm ci --omit=dev --foreground-scripts --fetch-retries=5 --fetch-retry-maxtimeout=120000
 
 # Copy built artifacts from builder
 COPY --from=builder /app/dist ./dist
