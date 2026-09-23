@@ -41,7 +41,11 @@ export const createApp = () => {
   const app = express();
 
   // Standard Middlewares
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: false, // Disable CSP so Swagger UI assets load over HTTP
+    }),
+  );
   if (env.NODE_ENV === 'development') {
     app.use(morgan('dev'));
   } else {
