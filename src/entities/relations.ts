@@ -12,6 +12,7 @@ import { coolers } from './cooler.entity';
 import { orders, orderItems, orderUsers } from './order.entity';
 import { rejectedItems } from './rejected_item.entity';
 import { userNotifications } from './user_notification.entity';
+import { subscriptions, subscriptionItems } from './subscription.entity';
 
 export const rolesRelations = relations(roles, ({ many }) => ({
   users: many(users),
@@ -23,6 +24,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   orderUsers: many(orderUsers),
   distributor: one(distributors, { fields: [users.distributorId], references: [distributors.id] }),
   userNotifications: many(userNotifications),
+  subscriptions: many(subscriptions),
 }));
 
 export const distributorsRelations = relations(distributors, ({ many }) => ({
@@ -110,4 +112,21 @@ export const rejectedItemsRelations = relations(rejectedItems, ({ one }) => ({
 
 export const userNotificationsRelations = relations(userNotifications, ({ one }) => ({
   user: one(users, { fields: [userNotifications.userId], references: [users.id] }),
+}));
+
+export const subscriptionsRelations = relations(subscriptions, ({ one, many }) => ({
+  user: one(users, { fields: [subscriptions.userId], references: [users.id] }),
+  distributor: one(distributors, {
+    fields: [subscriptions.distributorId],
+    references: [distributors.id],
+  }),
+  items: many(subscriptionItems),
+}));
+
+export const subscriptionItemsRelations = relations(subscriptionItems, ({ one }) => ({
+  subscription: one(subscriptions, {
+    fields: [subscriptionItems.subscriptionId],
+    references: [subscriptions.id],
+  }),
+  product: one(products, { fields: [subscriptionItems.productId], references: [products.id] }),
 }));

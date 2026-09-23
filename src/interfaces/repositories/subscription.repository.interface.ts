@@ -1,0 +1,27 @@
+import {
+  Subscription,
+  NewSubscription,
+  SubscriptionItem,
+} from '../../entities/subscription.entity';
+import { Transaction } from '../../db/connection';
+
+export interface SubscriptionWithItems extends Subscription {
+  items: SubscriptionItem[];
+}
+
+export interface ISubscriptionRepository {
+  findActiveByUserId(userId: string): Promise<SubscriptionWithItems | null>;
+  findActiveWeeklySubscriptions(cutoffDate: Date): Promise<SubscriptionWithItems[]>;
+  findById(id: string): Promise<SubscriptionWithItems | null>;
+  create(
+    subscription: NewSubscription,
+    items: { productId: string; quantity: number; price: number; cost: number }[],
+    tx?: Transaction,
+  ): Promise<SubscriptionWithItems>;
+  updateStatus(id: string, status: 'active' | 'skipped' | 'cancelled'): Promise<void>;
+  updateNextDeliveryDate(id: string, date: Date): Promise<void>;
+  updateItems(
+    subscriptionId: string,
+    items: { productId: string; quantity: number; price: number; cost: number }[],
+  ): Promise<SubscriptionWithItems>;
+}

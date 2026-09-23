@@ -16,6 +16,7 @@ import { InventoryRepository } from './repositories/inventory.repository';
 import { NotificationRuleRepository } from './repositories/notification_rule.repository';
 import { ReceivingRepository } from './repositories/receiving.repository';
 import { UserNotificationRepository } from './repositories/user_notification.repository';
+import { SubscriptionRepository } from './repositories/subscription.repository';
 
 import { IAuthRepository } from './interfaces/repositories/auth.repository.interface';
 import { ICategoryRepository } from './interfaces/repositories/category.repository.interface';
@@ -35,6 +36,7 @@ import { IInventoryRepository } from './interfaces/repositories/inventory.reposi
 import { INotificationRuleRepository } from './interfaces/repositories/notification_rule.repository.interface';
 import { IReceivingRepository } from './interfaces/repositories/receiving.repository.interface';
 import { IUserNotificationRepository } from './interfaces/repositories/user_notification.repository.interface';
+import { ISubscriptionRepository } from './interfaces/repositories/subscription.repository.interface';
 import { ICacheService } from './interfaces/services/cache.service.interface';
 
 import { AuthService } from './services/auth.service';
@@ -47,6 +49,7 @@ import { DashboardService } from './services/dashboard.service';
 import { CoolerService } from './services/cooler.service';
 import { EmailService } from './services/email.service';
 import { NotificationService } from './services/notification.service';
+
 import { OrderService } from './services/order.service';
 import { OrderCreationService } from './services/order_creation.service';
 import { SubscriptionService } from './services/subscription.service';
@@ -66,6 +69,7 @@ import { InventoryService } from './services/inventory.service';
 import { NotificationRuleService } from './services/notification_rule.service';
 import { ReceivingService } from './services/receiving.service';
 import { UserNotificationService } from './services/user_notification.service';
+import { SubscriptionController } from './controllers/subscription.controller';
 import { UserNotificationController } from './controllers/user_notification.controller';
 
 // --- Repositories ---
@@ -90,6 +94,7 @@ export const notificationRuleRepository: INotificationRuleRepository =
 export const receivingRepository: IReceivingRepository = new ReceivingRepository();
 export const userNotificationRepository: IUserNotificationRepository =
   new UserNotificationRepository();
+export const subscriptionRepository: ISubscriptionRepository = new SubscriptionRepository();
 
 // --- Services ---
 export const emailService = new EmailService();
@@ -119,8 +124,13 @@ export const orderCreationService = new OrderCreationService(
   roleRepository,
   stripeService,
   notificationService,
+  subscriptionRepository,
 );
-export const subscriptionService = new SubscriptionService(orderRepository, orderCreationService);
+export const subscriptionService = new SubscriptionService(
+  subscriptionRepository,
+  productRepository,
+  orderCreationService,
+);
 export const orderService = new OrderService(
   orderRepository,
   distributorRepository,
@@ -146,3 +156,4 @@ export const userService = new UserService(userRepository, roleRepository);
 export const receivingService = new ReceivingService(receivingRepository, orderRepository);
 export const userNotificationService = new UserNotificationService(userNotificationRepository);
 export const userNotificationController = new UserNotificationController(userNotificationService);
+export const subscriptionController = new SubscriptionController(subscriptionService);
