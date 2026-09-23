@@ -40,6 +40,9 @@ import { RedisStore } from 'rate-limit-redis';
 export const createApp = () => {
   const app = express();
 
+  // Trust the reverse proxy (Coolify/Traefik) so rate-limiter reads the real client IP
+  app.set('trust proxy', 1);
+
   // Standard Middlewares
   app.use(
     helmet({
