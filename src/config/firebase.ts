@@ -6,7 +6,15 @@ let firebaseApp: App | null = null;
 
 if (!getApps().length) {
   if (env.FIREBASE_PROJECT_ID && env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY) {
-    const privateKey = env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n');
+    let privateKey = env.FIREBASE_PRIVATE_KEY;
+    // Strip surrounding quotes if accidentally pasted from .env
+    if (privateKey.startsWith('"') && privateKey.endsWith('"')) {
+      privateKey = privateKey.slice(1, -1);
+    } else if (privateKey.startsWith("'") && privateKey.endsWith("'")) {
+      privateKey = privateKey.slice(1, -1);
+    }
+    // Replace literal '\n' characters with actual newlines, and trim stray whitespace
+    privateKey = privateKey.replace(/\\n/g, '\n').trim();
 
     firebaseApp = initializeApp({
       credential: cert({
