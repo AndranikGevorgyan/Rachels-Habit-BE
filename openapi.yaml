@@ -1785,3 +1785,98 @@ paths:
           description: Successful response
           content:
             application/json: {}
+  /api/v1/user-notifications:
+    get:
+      tags:
+        - 📱 Mobile App (Customer)
+      summary: Get My Notifications
+      responses:
+        '200':
+          description: Successful response
+  /api/v1/user-notifications/{id}/read:
+    patch:
+      tags:
+        - 📱 Mobile App (Customer)
+      summary: Mark Notification Read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+  /api/v1/user-notifications/mark-all-read:
+    post:
+      tags:
+        - 📱 Mobile App (Customer)
+      summary: Mark All Notifications Read
+      responses:
+        '200':
+          description: Successful response
+  /api/v1/subscriptions/my-subscription:
+    get:
+      tags:
+        - 📱 Mobile App (Customer)
+      summary: Get My Subscription
+      responses:
+        '200':
+          description: Successful response
+  /api/v1/subscriptions/{id}/skip:
+    post:
+      tags:
+        - 📱 Mobile App (Customer)
+      summary: Skip Week
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+  /api/v1/subscriptions/{id}/cancel:
+    post:
+      tags:
+        - 📱 Mobile App (Customer)
+      summary: Cancel Subscription
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+  /api/v1/subscriptions/{id}/items:
+    patch:
+      tags:
+        - 📱 Mobile App (Customer)
+      summary: Update Subscription Items
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      productId:
+                        type: string
+                      quantity:
+                        type: number
+      responses:
+        '200':
+          description: Successful response

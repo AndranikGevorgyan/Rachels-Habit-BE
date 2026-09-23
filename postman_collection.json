@@ -163,7 +163,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"customer@example.com\" // (Required) Valid email address\n}"
+                  "raw": "{\n  \"email\": \"customer@example.com\" \n}"
                 },
                 "url": {
                   "raw": "{{base_url}}/api/v1/auth/send-signup-verification",
@@ -192,7 +192,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"customer@example.com\", // (Required) Valid email address\n  \"code\": \"12345\", // (Required) String\n  \"type\": \"signup\" // (Required) Valid type enum\n}"
+                  "raw": "{\n  \"email\": \"customer@example.com\", \n  \"code\": \"12345\", \n  \"type\": \"signup\" \n}"
                 },
                 "url": {
                   "raw": "{{base_url}}/api/v1/auth/verify-auth-code",
@@ -412,7 +412,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"distributorId\": \"replace-with-uuid\", // (Optional) Valid UUID\n  \"communicationChannel\": \"quickbooks\", // (Optional) String\n  \"status\": \"processing\", // (Optional) Valid status enum\n  \"items\": [{\"productId\":\"replace-with-uuid\",\"quantity\":5}] // (Optional) String\n}"
+                  "raw": "{\n  \"distributorId\": \"replace-with-uuid\", \n  \"communicationChannel\": \"quickbooks\", \n  \"status\": \"processing\", \n  \"items\": [{\"productId\":\"replace-with-uuid\",\"quantity\":5}] \n}"
                 }
               },
               "event": [
@@ -472,7 +472,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"status\": \"processing\" // (Optional) Valid status enum\n}"
+                  "raw": "{\n  \"status\": \"processing\" \n}"
                 }
               },
               "event": [
@@ -664,7 +664,7 @@
                 "url": "{{baseUrl}}/auth/login",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"test@example.com\", // (Required) Valid email address\n  \"password\": \"password123\" // (Required) Minimum 8 characters\n}"
+                  "raw": "{\n  \"email\": \"test@example.com\", \n  \"password\": \"password123\" \n}"
                 }
               }
             },
@@ -711,7 +711,7 @@
                 "header": [],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"newuser@example.com\" // (Required) Valid email address\n}",
+                  "raw": "{\n  \"email\": \"newuser@example.com\" \n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -761,7 +761,7 @@
                 "header": [],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"customer@example.com\", // (Required) Valid email address\n  \"newPassword\": \"NewPassword123!\" // (Required) Minimum 8 characters\n}",
+                  "raw": "{\n  \"email\": \"customer@example.com\", \n  \"newPassword\": \"NewPassword123!\" \n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1115,7 +1115,7 @@
                 "url": "{{baseUrl}}/categories",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Snacks\" // (Required) String\n}"
+                  "raw": "{\n  \"name\": \"Snacks\" \n}"
                 }
               },
               "event": [
@@ -1501,7 +1501,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"assignedStaffId\": \"replace-with-uuid\" // (Optional) Valid UUID\n}"
+                  "raw": "{\n  \"assignedStaffId\": \"replace-with-uuid\" \n}"
                 }
               },
               "event": [
@@ -1561,7 +1561,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"status\": \"processing\" // (Optional) Valid status enum\n}"
+                  "raw": "{\n  \"status\": \"processing\" \n}"
                 }
               },
               "event": [
@@ -1620,7 +1620,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"distributorId\": \"replace-with-uuid\", // (Optional) Valid UUID\n  \"communicationChannel\": \"quickbooks\", // (Optional) String\n  \"status\": \"processing\", // (Optional) Valid status enum\n  \"items\": [{\"productId\":\"replace-with-uuid\",\"quantity\":5}] // (Optional) String\n}"
+                  "raw": "{\n  \"distributorId\": \"replace-with-uuid\", \n  \"communicationChannel\": \"quickbooks\", \n  \"status\": \"processing\", \n  \"items\": [{\"productId\":\"replace-with-uuid\",\"quantity\":5}] \n}"
                 }
               },
               "event": [
@@ -1680,7 +1680,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"packerId\": \"user-id-here\" // (Required) Valid UUID\n}"
+                  "raw": "{\n  \"packerId\": \"user-id-here\" \n}"
                 }
               }
             },
@@ -1717,7 +1717,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"coolerId\": \"cooler-id-here\" // (Required) Valid UUID\n}"
+                  "raw": "{\n  \"coolerId\": \"cooler-id-here\" \n}"
                 }
               }
             },
@@ -2285,7 +2285,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"reason\": \"Violation\" // (Required) String\n}"
+                  "raw": "{\n  \"reason\": \"Violation\" \n}"
                 }
               }
             },
@@ -2431,7 +2431,7 @@
                 "url": "{{baseUrl}}/roles",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"editor\", // (Required) String\n  \"description\": \"Content editor\", // (Optional) String\n  \"permissions\": [\"read:content\",\"write:content\"] // (Required) String\n}"
+                  "raw": "{\n  \"name\": \"editor\", \n  \"description\": \"Content editor\", \n  \"permissions\": [\"read:content\",\"write:content\"] \n}"
                 }
               },
               "event": [
@@ -3108,7 +3108,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"items\": [{\"productId\":\"uuid-here\",\"status\":\"accepted\"},{\"productId\":\"uuid-here\",\"status\":\"rejected\",\"reason\":\"Damaged\",\"evidenceUrl\":\"http://example.com/photo.jpg\"}] // Required string\n}"
+                  "raw": "{\n  \"items\": [{\"productId\":\"uuid-here\",\"status\":\"accepted\"},{\"productId\":\"uuid-here\",\"status\":\"rejected\",\"reason\":\"Damaged\",\"evidenceUrl\":\"http:\n}"
                 }
               }
             }
@@ -3207,7 +3207,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Cooler A\", // (Optional) String\n  \"status\": \"available\" // (Optional) Valid status enum\n}"
+                  "raw": "{\n  \"name\": \"Cooler A\", \n  \"status\": \"available\" \n}"
                 }
               }
             },
@@ -3423,7 +3423,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"title\": \"Reminder\", // (Required) String\n  \"body\": \"Don't forget!\", // (Required) String\n  \"scheduledFor\": \"2026-10-01T10:00:00Z\", // (Required) String\n  \"data\": {} // (Required) String\n}"
+                  "raw": "{\n  \"title\": \"Reminder\", \n  \"body\": \"Don't forget!\", \n  \"scheduledFor\": \"2026-10-01T10:00:00Z\", \n  \"data\": {} \n}"
                 }
               }
             },
@@ -3449,7 +3449,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"title\": \"Reminder\", // (Optional) String\n  \"body\": \"Don't forget!\", // (Optional) String\n  \"scheduledFor\": \"2026-10-01T10:00:00Z\", // (Optional) String\n  \"data\": {} // (Optional) String\n}"
+                  "raw": "{\n  \"title\": \"Reminder\", \n  \"body\": \"Don't forget!\", \n  \"scheduledFor\": \"2026-10-01T10:00:00Z\", \n  \"data\": {} \n}"
                 }
               }
             },
@@ -3512,7 +3512,7 @@
                 "url": "{{baseUrl}}/stripe/webhook",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"id\": \"evt_123\", // (Required) Valid UUID\n  \"type\": \"payment_intent.succeeded\" // (Required) Valid type enum\n}"
+                  "raw": "{\n  \"id\": \"evt_123\", \n  \"type\": \"payment_intent.succeeded\" \n}"
                 }
               },
               "event": [
@@ -3540,6 +3540,210 @@
               ]
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "User Notifications",
+      "item": [
+        {
+          "name": "Get My Notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/user-notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "user-notifications"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mark Notification Read",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/user-notifications/:id/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "user-notifications",
+                ":id",
+                "read"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mark All Notifications Read",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/user-notifications/mark-all-read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "user-notifications",
+                "mark-all-read"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Subscriptions",
+      "item": [
+        {
+          "name": "Get My Subscription",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/subscriptions/my-subscription",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "subscriptions",
+                "my-subscription"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Skip Week",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/subscriptions/:id/skip",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "subscriptions",
+                ":id",
+                "skip"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel Subscription",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/subscriptions/:id/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "subscriptions",
+                ":id",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Subscription Items",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/subscriptions/:id/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "subscriptions",
+                ":id",
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"some-uuid\",\n      \"quantity\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
         }
       ]
     }
