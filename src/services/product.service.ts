@@ -7,7 +7,7 @@ import crypto from 'crypto';
 export class ProductService {
   constructor(private readonly productRepository: IProductRepository) {}
 
-  async getProducts(filters: GetProductsQueryInput): Promise<any[]> {
+  async getProducts(filters: GetProductsQueryInput): Promise<Record<string, unknown>[]> {
     return this.productRepository.findAll(filters);
   }
 
@@ -16,7 +16,7 @@ export class ProductService {
     if (!product) {
       throw new NotFoundError(`Product with ID ${id} not found`);
     }
-    return product;
+    return product as unknown as Product;
   }
 
   async createProduct(input: CreateProductInput): Promise<Product> {

@@ -11,6 +11,7 @@ import { sources } from './source.entity';
 import { coolers } from './cooler.entity';
 import { orders, orderItems, orderUsers } from './order.entity';
 import { rejectedItems } from './rejected_item.entity';
+import { userNotifications } from './user_notification.entity';
 
 export const rolesRelations = relations(roles, ({ many }) => ({
   users: many(users),
@@ -21,6 +22,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   role: one(roles, { fields: [users.roleId], references: [roles.id] }),
   orderUsers: many(orderUsers),
   distributor: one(distributors, { fields: [users.distributorId], references: [distributors.id] }),
+  userNotifications: many(userNotifications),
 }));
 
 export const distributorsRelations = relations(distributors, ({ many }) => ({
@@ -104,4 +106,8 @@ export const orderUsersRelations = relations(orderUsers, ({ one }) => ({
 export const rejectedItemsRelations = relations(rejectedItems, ({ one }) => ({
   order: one(orders, { fields: [rejectedItems.orderId], references: [orders.id] }),
   product: one(products, { fields: [rejectedItems.productId], references: [products.id] }),
+}));
+
+export const userNotificationsRelations = relations(userNotifications, ({ one }) => ({
+  user: one(users, { fields: [userNotifications.userId], references: [users.id] }),
 }));

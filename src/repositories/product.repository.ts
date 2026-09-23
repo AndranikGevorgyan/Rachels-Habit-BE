@@ -12,7 +12,7 @@ export class ProductRepository implements IProductRepository {
     type?: string;
     distributorId?: string;
     sourceId?: string;
-  }): Promise<any[]> {
+  }): Promise<Record<string, unknown>[]> {
     const query = db
       .select({
         id: products.id,
@@ -74,7 +74,7 @@ export class ProductRepository implements IProductRepository {
     return await query;
   }
 
-  async findById(id: string): Promise<any | null> {
+  async findById(id: string): Promise<Record<string, unknown> | null> {
     const result = await db.query.products.findFirst({
       where: eq(products.id, id),
       with: {
@@ -93,7 +93,7 @@ export class ProductRepository implements IProductRepository {
   async findByIdOrThrow(id: string): Promise<Product> {
     const record = await this.findById(id);
     if (!record) throw new NotFoundError(`Record with ID ${id} not found`);
-    return record;
+    return record as unknown as Product;
   }
 
   async create(product: NewProduct): Promise<Product> {

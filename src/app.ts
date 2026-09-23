@@ -25,6 +25,7 @@ import distributorRoutes from './api/distributor.routes';
 import sourceRoutes from './api/source.routes';
 import inventoryRoutes from './api/inventory.routes';
 import receivingRoutes from './api/receiving.routes';
+import userNotificationRoutes from './api/user_notification.routes';
 import { notificationTriggerMiddleware } from './middlewares/notification_trigger.middleware';
 import { errorHandler } from './middlewares/error.middleware';
 import { NotFoundError } from './shared/errors/app-error';
@@ -132,6 +133,7 @@ export const createApp = () => {
   app.use('/api/v1/coolers', coolerRoutes);
   app.use('/api/v1/scheduled-notifications', scheduledNotificationRoutes);
   app.use('/api/v1/notification-rules', notificationRuleRoutes);
+  app.use('/api/v1/user-notifications', userNotificationRoutes);
 
   // Catch-all route (404 handler)
   app.use((_req, _res, next) => {

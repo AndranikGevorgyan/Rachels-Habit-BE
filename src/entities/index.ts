@@ -14,3 +14,4 @@ export * from './category.entity';
 export * from './rejected_item.entity';
 export * from './relations';
 export * from './subcategory.entity';
+export * from './user_notification.entity';

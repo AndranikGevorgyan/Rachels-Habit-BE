@@ -9,20 +9,9 @@ import { authenticate, requirePermission } from '../middlewares/auth.middleware'
 const router = Router();
 const sourceController = new SourceController(sourceService);
 
-router.get(
-  '/',
-  authenticate,
-  requirePermission('manage:inventory'),
-  validate(getSourcesQuerySchema),
-  catchAsync(sourceController.getSources),
-);
+router.get('/', validate(getSourcesQuerySchema), catchAsync(sourceController.getSources));
 
-router.get(
-  '/:id',
-  authenticate,
-  requirePermission('manage:inventory'),
-  catchAsync(sourceController.getSourceById),
-);
+router.get('/:id', catchAsync(sourceController.getSourceById));
 
 router.post(
   '/',

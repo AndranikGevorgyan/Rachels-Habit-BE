@@ -15,6 +15,7 @@ import { SourceRepository } from './repositories/source.repository';
 import { InventoryRepository } from './repositories/inventory.repository';
 import { NotificationRuleRepository } from './repositories/notification_rule.repository';
 import { ReceivingRepository } from './repositories/receiving.repository';
+import { UserNotificationRepository } from './repositories/user_notification.repository';
 
 import { IAuthRepository } from './interfaces/repositories/auth.repository.interface';
 import { ICategoryRepository } from './interfaces/repositories/category.repository.interface';
@@ -33,6 +34,7 @@ import { ISourceRepository } from './interfaces/repositories/source.repository.i
 import { IInventoryRepository } from './interfaces/repositories/inventory.repository.interface';
 import { INotificationRuleRepository } from './interfaces/repositories/notification_rule.repository.interface';
 import { IReceivingRepository } from './interfaces/repositories/receiving.repository.interface';
+import { IUserNotificationRepository } from './interfaces/repositories/user_notification.repository.interface';
 import { ICacheService } from './interfaces/services/cache.service.interface';
 
 import { AuthService } from './services/auth.service';
@@ -63,6 +65,8 @@ import { SourceService } from './services/source.service';
 import { InventoryService } from './services/inventory.service';
 import { NotificationRuleService } from './services/notification_rule.service';
 import { ReceivingService } from './services/receiving.service';
+import { UserNotificationService } from './services/user_notification.service';
+import { UserNotificationController } from './controllers/user_notification.controller';
 
 // --- Repositories ---
 export const authRepository: IAuthRepository = new AuthRepository();
@@ -84,6 +88,8 @@ export const scheduledNotificationRepository: IScheduledNotificationRepository =
 export const notificationRuleRepository: INotificationRuleRepository =
   new NotificationRuleRepository();
 export const receivingRepository: IReceivingRepository = new ReceivingRepository();
+export const userNotificationRepository: IUserNotificationRepository =
+  new UserNotificationRepository();
 
 // --- Services ---
 export const emailService = new EmailService();
@@ -138,3 +144,5 @@ export const notificationRuleService = new NotificationRuleService(notificationR
 export const uploadService = new UploadService();
 export const userService = new UserService(userRepository, roleRepository);
 export const receivingService = new ReceivingService(receivingRepository, orderRepository);
+export const userNotificationService = new UserNotificationService(userNotificationRepository);
+export const userNotificationController = new UserNotificationController(userNotificationService);
