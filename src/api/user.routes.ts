@@ -28,6 +28,13 @@ router.patch(
 
 router.patch('/me', validate(updateMeSchema), catchAsync(userController.updateMe));
 
+import { paymentMethodController } from '../container';
+
+router.post('/me/payment-methods/setup-intent', catchAsync(paymentMethodController.setupIntent));
+router.get('/me/payment-methods', catchAsync(paymentMethodController.listMethods));
+router.patch('/me/payment-methods/:id/default', catchAsync(paymentMethodController.setDefault));
+router.delete('/me/payment-methods/:id', catchAsync(paymentMethodController.deleteMethod));
+
 // Endpoint for admins (or designated roles) to add users without passwords
 router.post(
   '/admin-add',

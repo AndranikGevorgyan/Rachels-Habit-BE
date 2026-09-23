@@ -38,21 +38,19 @@ export class StripeService {
 
     if (customerIdStr) {
       const userRecord = await this.userRepository.findById(customerIdStr);
-      if (userRecord && userRecord.stripeCustomerId) {
-        stripeCustomerId = userRecord.stripeCustomerId;
-      }
-    }
-
-    if (!stripeCustomerId) {
+      stripeCustomerId = await this.getOrCreateCustomer({
+        id: customerIdStr,
+        email: userRecord?.email || customerUser?.email || 'unknown@customer.com',
+        name: userRecord?.name || customerUser?.name || 'Unknown Customer',
+        stripeCustomerId: userRecord?.stripeCustomerId,
+      });
+    } else {
+      // Fallback if there is no customer ID (should theoretically not happen if orders are correctly formed)
       const customer = await this.stripe.customers.create({
         email: customerUser?.email || 'unknown@customer.com',
         name: customerUser?.name || 'Unknown Customer',
       });
       stripeCustomerId = customer.id;
-
-      if (customerIdStr) {
-        await this.userRepository.update(customerIdStr, { stripeCustomerId });
-      }
     }
 
     const paymentIntent = await this.stripe.paymentIntents.create({
@@ -77,6 +75,65 @@ export class StripeService {
     });
 
     return { clientSecret: paymentIntent.client_secret as string, intentId: paymentIntent.id };
+  }
+
+  async getOrCreateCustomer(user: {
+    id: string;
+    email: string;
+    name: string;
+    stripeCustomerId?: string | null;
+  }): Promise<string> {
+    if (!this.stripe) throw new InternalServerError('Stripe is not initialized.');
+
+    if (user.stripeCustomerId) return user.stripeCustomerId;
+
+    const customer = await this.stripe.customers.create({
+      email: user.email,
+      name: user.name,
+      metadata: { userId: user.id },
+    });
+
+    await this.userRepository.update(user.id, { stripeCustomerId: customer.id });
+    return customer.id;
+  }
+
+  async createSetupIntent(customerId: string): Promise<Stripe.SetupIntent> {
+    if (!this.stripe) throw new InternalServerError('Stripe is not initialized.');
+    return this.stripe.setupIntents.create({
+      customer: customerId,
+      usage: 'off_session',
+      payment_method_types: ['card'],
+    });
+  }
+
+  async listPaymentMethods(customerId: string): Promise<Stripe.ApiList<Stripe.PaymentMethod>> {
+    if (!this.stripe) throw new InternalServerError('Stripe is not initialized.');
+    return this.stripe.customers.listPaymentMethods(customerId, { type: 'card', limit: 100 });
+  }
+
+  async retrieveCustomer(customerId: string): Promise<Stripe.Customer | Stripe.DeletedCustomer> {
+    if (!this.stripe) throw new InternalServerError('Stripe is not initialized.');
+    return this.stripe.customers.retrieve(customerId);
+  }
+
+  async retrievePaymentMethod(paymentMethodId: string): Promise<Stripe.PaymentMethod> {
+    if (!this.stripe) throw new InternalServerError('Stripe is not initialized.');
+    return this.stripe.paymentMethods.retrieve(paymentMethodId);
+  }
+
+  async updateDefaultPaymentMethod(
+    customerId: string,
+    paymentMethodId: string,
+  ): Promise<Stripe.Customer> {
+    if (!this.stripe) throw new InternalServerError('Stripe is not initialized.');
+    return this.stripe.customers.update(customerId, {
+      invoice_settings: { default_payment_method: paymentMethodId },
+    });
+  }
+
+  async deletePaymentMethod(paymentMethodId: string): Promise<Stripe.PaymentMethod> {
+    if (!this.stripe) throw new InternalServerError('Stripe is not initialized.');
+    return this.stripe.paymentMethods.detach(paymentMethodId);
   }
 
   async handleWebhook(event: Stripe.Event): Promise<void> {

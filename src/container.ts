@@ -157,3 +157,10 @@ export const receivingService = new ReceivingService(receivingRepository, orderR
 export const userNotificationService = new UserNotificationService(userNotificationRepository);
 export const userNotificationController = new UserNotificationController(userNotificationService);
 export const subscriptionController = new SubscriptionController(subscriptionService);
+
+import { PaymentMethodController } from './controllers/payment_method.controller';
+export const paymentMethodController = new PaymentMethodController(
+  stripeService,
+  userService,
+  subscriptionRepository,
+);
