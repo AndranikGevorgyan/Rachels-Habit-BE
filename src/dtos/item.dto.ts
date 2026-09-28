@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const createItemSchema = z.object({
   body: z.object({
     name: z.string().min(1, 'Name is required'),
-    categoryId: z.string().uuid('Category is required'),
+    category: z.string().min(1, 'Category name is required'),
     subcategoryId: z.string().uuid('Invalid subcategory ID').optional(),
     description: z.string().optional(),
     photos: z.array(z.string()).optional(),
@@ -26,7 +26,7 @@ export type UpdateItemInput = z.infer<typeof updateItemSchema>['body'];
 export const getItemsQuerySchema = z.object({
   query: z.object({
     distributorId: z.string().optional(),
-    categoryId: z.string().optional(),
+    category: z.string().optional(),
     subcategoryId: z.string().optional(),
     export: z.enum(['csv']).optional(),
   }),
@@ -34,6 +34,6 @@ export const getItemsQuerySchema = z.object({
 
 export interface GetItemsQueryInput {
   distributorId?: string;
-  categoryId?: string;
+  category?: string;
   subcategoryId?: string;
 }

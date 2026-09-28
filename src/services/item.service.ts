@@ -1,8 +1,10 @@
 import { IItemRepository } from '../interfaces/repositories/item.repository.interface';
 import { CreateItemInput, UpdateItemInput, GetItemsQueryInput } from '../dtos/item.dto';
-import { Item, NewItem } from '../entities';
-import { NotFoundError } from '../shared/errors/app-error';
+import { Item, NewItem, categories } from '../entities';
+import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import crypto from 'crypto';
+import { db } from '../db/connection';
+import { ilike } from 'drizzle-orm';
 
 export class ItemService {
   constructor(private readonly itemRepository: IItemRepository) {}
@@ -30,9 +32,25 @@ export class ItemService {
     return {};
   }
 
+  private async getCategoryIdByName(name: string): Promise<string> {
+    const category = await db.query.categories.findFirst({
+      where: ilike(categories.name, name),
+    });
+    if (!category) {
+      throw new BadRequestError(`Category '${name}' not found`);
+    }
+    return category.id;
+  }
+
   async createItem(input: CreateItemInput): Promise<Item> {
+    const categoryId = await this.getCategoryIdByName(input.category);
+    
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { category, ...restInput } = input;
+
     const itemData: Partial<Item> = {
-      ...input,
+      ...restInput,
+      categoryId,
       ...this.calculatePrices(input.buyingPrice, input.contents),
     };
     itemData.itemCode = `IT-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
@@ -40,8 +58,17 @@ export class ItemService {
   }
 
   async updateItem(itemId: string, input: UpdateItemInput): Promise<Item> {
+    let categoryId: string | undefined;
+    if (input.category) {
+      categoryId = await this.getCategoryIdByName(input.category);
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { category, ...restInput } = input;
+
     const itemData: Partial<Item> = {
-      ...input,
+      ...restInput,
+      ...(categoryId ? { categoryId } : {}),
       ...this.calculatePrices(input.buyingPrice, input.contents),
     };
     const updated = await this.itemRepository.update(itemId, itemData);
@@ -59,3 +86,4 @@ export class ItemService {
     await this.itemRepository.delete(itemId);
   }
 }
+

@@ -11,8 +11,17 @@ export const ORDER_STATUSES = [
   'cancelled',
   'archived',
 ] as const;
-
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export const PRODUCT_CATEGORIES = [
+  'Protein',
+  'Vegetables',
+  'Fruits',
+  'Grain',
+  'Pantry',
+] as const;
+
+export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
 
 export const BUSINESS_RULES = {
   MIN_STANDARD_ORDER_SUBTOTAL_CENTS: 2500, // $25.00

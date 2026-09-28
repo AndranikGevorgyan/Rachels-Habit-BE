@@ -64,7 +64,7 @@ export class ProductRepository implements IProductRepository {
     }
 
     if (filters.category) {
-      conditions.push(eq(categories.id, filters.category)); // Assuming category filter is an ID
+      conditions.push(ilike(categories.name, filters.category));
     }
 
     if (conditions.length > 0) {

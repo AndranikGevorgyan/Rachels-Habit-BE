@@ -1,13 +1,13 @@
 import { NotFoundError } from '../shared/errors/app-error';
 import { db } from '../db/connection';
-import { items, Item, NewItem } from '../entities';
+import { items, Item, NewItem, categories } from '../entities';
 import { eq, ilike, and } from 'drizzle-orm';
 import { IItemRepository } from '../interfaces/repositories/item.repository.interface';
 
 export class ItemRepository implements IItemRepository {
   async findAll(filters?: {
     search?: string;
-    categoryId?: string;
+    category?: string;
     subcategoryId?: string;
     distributorId?: string;
     sourceId?: string;
@@ -17,8 +17,8 @@ export class ItemRepository implements IItemRepository {
     if (filters?.search) {
       conditions.push(ilike(items.name, `%${filters.search}%`));
     }
-    if (filters?.categoryId) {
-      conditions.push(eq(items.categoryId, filters.categoryId));
+    if (filters?.category) {
+      conditions.push(ilike(categories.name, filters.category));
     }
     if (filters?.subcategoryId) {
       conditions.push(eq(items.subcategoryId, filters.subcategoryId));
@@ -30,13 +30,19 @@ export class ItemRepository implements IItemRepository {
       conditions.push(eq(items.sourceId, filters.sourceId));
     }
 
-    const query = db.select().from(items);
+    let query = db.select({ items }).from(items);
+
+    if (filters?.category) {
+      // We must join with categories to filter by name
+      query = query.innerJoin(categories, eq(items.categoryId, categories.id)) as any;
+    }
 
     if (conditions.length > 0) {
       query.where(and(...conditions));
     }
 
-    return query;
+    const results = await query;
+    return results.map((r: any) => r.items);
   }
 
   async findById(id: string): Promise<Item | null> {
