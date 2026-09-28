@@ -25,6 +25,7 @@ export class OrderRepository implements IOrderRepository {
       stripePaymentIntentId?: string;
       totalPrice?: number;
       deliveryFee?: number;
+      deliveryId?: string;
     },
     items: {
       productId: string;
@@ -47,6 +48,7 @@ export class OrderRepository implements IOrderRepository {
         stripePaymentIntentId: orderData.stripePaymentIntentId,
         totalPrice: orderData.totalPrice || 0,
         deliveryFee: orderData.deliveryFee || 0,
+        deliveryId: orderData.deliveryId,
         status: 'requested',
         paymentStatus: 'unpaid',
       })
@@ -236,6 +238,7 @@ export class OrderRepository implements IOrderRepository {
       loadedAt?: Date;
       totalPrice?: number;
       deliveryFee?: number;
+      deliveryId?: string;
     },
     updatedById?: string,
     updatedByRoleId?: string,
@@ -301,6 +304,7 @@ export class OrderRepository implements IOrderRepository {
       orderUserLinks?: { userId: string; roleId: string }[];
       totalPrice?: number;
       deliveryFee?: number;
+      deliveryId?: string;
     },
     updatedById: string,
     updatedByRoleId: string,
@@ -332,6 +336,7 @@ export class OrderRepository implements IOrderRepository {
     if (updateData.status !== undefined) fieldsToUpdate.status = updateData.status;
     if (updateData.totalPrice !== undefined) fieldsToUpdate.totalPrice = updateData.totalPrice;
     if (updateData.deliveryFee !== undefined) fieldsToUpdate.deliveryFee = updateData.deliveryFee;
+    if (updateData.deliveryId !== undefined) fieldsToUpdate.deliveryId = updateData.deliveryId;
 
     if (updateData.items !== undefined) {
       await dbClient.delete(orderItems).where(eq(orderItems.orderId, orderId));

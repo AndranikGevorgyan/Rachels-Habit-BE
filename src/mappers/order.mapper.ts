@@ -25,6 +25,7 @@ export function mapRelationalOrderToDetails(
     deliveryDate: order.deliveryDate,
     paymentStatus: order.paymentStatus,
     stripePaymentIntentId: order.stripePaymentIntentId,
+    deliveryId: order.deliveryId,
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
     quickbooksInvoiceId: order.quickbooksInvoiceId,

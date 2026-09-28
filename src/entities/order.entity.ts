@@ -46,6 +46,7 @@ export const orders = pgTable('orders', {
     .default('unpaid')
     .notNull(),
   stripePaymentIntentId: varchar('stripe_payment_intent_id', { length: 255 }),
+  deliveryId: varchar('delivery_id', { length: 255 }),
 
   // Packer tracking fields
   packerId: uuid('packer_id').references(() => users.id),
