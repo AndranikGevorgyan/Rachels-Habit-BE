@@ -9,7 +9,7 @@ export class InventoryRepository implements IInventoryRepository {
     itemId?: string;
     location?: string;
     distributorOrderId?: string;
-  }): Promise<Inventory[]> {
+  }): Promise<any[]> {
     const conditions = [];
 
     if (filters?.itemId) {
@@ -22,13 +22,34 @@ export class InventoryRepository implements IInventoryRepository {
       conditions.push(eq(inventory.distributorOrderId, filters.distributorOrderId));
     }
 
-    const query = db.select().from(inventory);
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-    if (conditions.length > 0) {
-      query.where(and(...conditions));
-    }
+    const rawInventory = await db.query.inventory.findMany({
+      where: whereClause,
+      with: {
+        item: {
+          with: {
+            distributor: true,
+            source: true,
+          },
+        },
+        distributorOrder: true,
+      },
+    });
 
-    return query;
+    return rawInventory.map((inv) => ({
+      id: inv.id,
+      orderCode: inv.distributorOrder?.orderCode || null,
+      distributorName: inv.item?.distributor?.name || null,
+      sourceName: inv.item?.source?.name || null,
+      deliveryDate: inv.distributorOrder?.deliveryDate || null,
+      purchased: inv.distributorOrder?.createdAt || inv.createdAt,
+      quantity: inv.quantity,
+      unit: inv.item?.singleItemUnit || inv.item?.buyingUnit || null,
+      location: inv.location,
+      address: inv.item?.distributor?.address || null,
+      status: inv.status,
+    }));
   }
 
   async findById(id: string): Promise<Inventory | null> {

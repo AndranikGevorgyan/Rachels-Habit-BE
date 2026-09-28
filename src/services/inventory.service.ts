@@ -16,7 +16,7 @@ export class InventoryService {
     private readonly productRepository: IProductRepository,
   ) {}
 
-  async getInventory(filters: GetInventoryQueryInput): Promise<Inventory[]> {
+  async getInventory(filters: GetInventoryQueryInput): Promise<any[]> {
     return this.inventoryRepository.findAll(filters);
   }
 
