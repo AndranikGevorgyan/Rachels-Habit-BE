@@ -123,6 +123,9 @@ export class ProductRepository implements IProductRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await db.update(products).set({ isArchived: true, isLive: false, updatedAt: new Date() }).where(eq(products.id, id));
+    await db
+      .update(products)
+      .set({ isArchived: true, isLive: false, updatedAt: new Date() })
+      .where(eq(products.id, id));
   }
 }

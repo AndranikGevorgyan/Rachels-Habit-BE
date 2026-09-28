@@ -34,6 +34,7 @@ export class ItemRepository implements IItemRepository {
 
     if (filters?.category) {
       // We must join with categories to filter by name
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       query = query.innerJoin(categories, eq(items.categoryId, categories.id)) as any;
     }
 
@@ -42,6 +43,7 @@ export class ItemRepository implements IItemRepository {
     }
 
     const results = await query;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return results.map((r: any) => r.items);
   }
 

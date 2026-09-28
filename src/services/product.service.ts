@@ -1,7 +1,7 @@
 import { IProductRepository } from '../interfaces/repositories/product.repository.interface';
 import { CreateProductInput, GetProductsQueryInput, UpdateProductInput } from '../dtos/product.dto';
 import { Product } from '../entities';
-import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
+import { NotFoundError } from '../shared/errors/app-error';
 import crypto from 'crypto';
 
 export class ProductService {

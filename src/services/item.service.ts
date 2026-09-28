@@ -44,7 +44,7 @@ export class ItemService {
 
   async createItem(input: CreateItemInput): Promise<Item> {
     const categoryId = await this.getCategoryIdByName(input.category);
-    
+
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { category, ...restInput } = input;
 
@@ -86,4 +86,3 @@ export class ItemService {
     await this.itemRepository.delete(itemId);
   }
 }
-
