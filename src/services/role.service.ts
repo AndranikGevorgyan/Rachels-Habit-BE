@@ -3,6 +3,7 @@ import { Role } from '../entities/role.entity';
 import { CreateRoleInput, UpdateRoleInput } from '../dtos/role.dto';
 import { ConflictError, BadRequestError } from '../shared/errors/app-error';
 import { SYSTEM_ROLES, SystemRole } from '../shared/constants';
+import crypto from 'crypto';
 
 export class RoleService {
   constructor(private readonly roleRepository: IRoleRepository) {}
@@ -21,7 +22,10 @@ export class RoleService {
       throw new ConflictError(`Role with name '${input.name}' already exists.`);
     }
 
+    const roleCode = input.roleCode || `ROL-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+
     return this.roleRepository.create({
+      roleCode,
       name: input.name,
       description: input.description,
       permissions: input.permissions,

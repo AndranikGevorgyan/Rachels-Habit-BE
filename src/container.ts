@@ -152,7 +152,7 @@ export const scheduledNotificationService = new ScheduledNotificationService(
 );
 export const notificationRuleService = new NotificationRuleService(notificationRuleRepository);
 export const uploadService = new UploadService();
-export const userService = new UserService(userRepository, roleRepository);
+export const userService = new UserService(userRepository, roleRepository, orderRepository);
 export const receivingService = new ReceivingService(receivingRepository, orderRepository);
 export const userNotificationService = new UserNotificationService(userNotificationRepository);
 export const userNotificationController = new UserNotificationController(userNotificationService);

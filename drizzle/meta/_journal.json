@@ -64,6 +64,13 @@
       "when": 1790587859678,
       "tag": "0008_shallow_hitman",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1790591899539,
+      "tag": "0009_fluffy_quasimodo",
+      "breakpoints": true
     }
   ]
 }

@@ -489,4 +489,18 @@ export class OrderRepository implements IOrderRepository {
       items: Array.from(sub.itemsMap.values()),
     }));
   }
+
+  async countDeliveredOrdersByUserId(userId: string): Promise<number> {
+    const result = await db
+      .select({ count: sql<number>`COUNT(DISTINCT ${orders.id})` })
+      .from(orders)
+      .innerJoin(orderUsers, eq(orders.id, orderUsers.orderId))
+      .where(
+        and(
+          eq(orderUsers.userId, userId),
+          inArray(orders.status, ['delivered', 'cooler_pickup', 'return', 'archived']),
+        )
+      );
+    return Number(result[0]?.count || 0);
+  }
 }

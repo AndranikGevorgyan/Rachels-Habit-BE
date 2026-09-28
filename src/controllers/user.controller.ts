@@ -13,6 +13,16 @@ import { generateCsv } from '../utils/csv.util';
 export class UserController {
   constructor(private readonly userService: UserService) {}
 
+  getDeliveryMilestone = async (req: Request, res: Response): Promise<void> => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const userId = (req as any).user?.id;
+    if (!userId) {
+      throw new UnauthorizedError('User not authenticated');
+    }
+    const milestone = await this.userService.checkDeliveryMilestone(userId);
+    res.status(200).json(milestone);
+  };
+
   getUsers = async (
     req: Request<
       Record<string, never>,

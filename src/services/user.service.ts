@@ -5,11 +5,22 @@ import bcrypt from 'bcryptjs';
 import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
 import { sanitizeUser } from '../helpers/user.helper';
 
+import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
+
 export class UserService {
   constructor(
     private readonly userRepository: IUserRepository,
     private readonly roleRepository: IRoleRepository,
+    private readonly orderRepository: IOrderRepository,
   ) {}
+
+  async checkDeliveryMilestone(userId: string): Promise<{ hasReachedMilestone: boolean; deliveredCount: number }> {
+    const deliveredCount = await this.orderRepository.countDeliveredOrdersByUserId(userId);
+    return {
+      hasReachedMilestone: deliveredCount >= 3,
+      deliveredCount,
+    };
+  }
 
   async getUsers(
     page: number,

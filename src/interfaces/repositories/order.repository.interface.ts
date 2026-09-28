@@ -86,4 +86,5 @@ export interface IOrderRepository {
       items: { productId: string; quantity: number }[];
     }[]
   >;
+  countDeliveredOrdersByUserId(userId: string): Promise<number>;
 }

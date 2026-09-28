@@ -19,6 +19,7 @@ const userController = new UserController(userService);
 // Authenticated user routes (any role)
 router.use(authenticate);
 router.get('/me', catchAsync(userController.getMe));
+router.get('/me/delivery-milestone', catchAsync(userController.getDeliveryMilestone));
 
 router.patch(
   '/me/push-token',
