@@ -47,16 +47,6 @@ export class ProductService {
     if (!product) {
       throw new NotFoundError(`Product with ID ${id} not found`);
     }
-    try {
-      await this.productRepository.delete(id);
-    } catch (error: unknown) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      if ((error as any).code === '23503') {
-        throw new BadRequestError(
-          'Cannot delete product because it is currently assigned to one or more orders.',
-        );
-      }
-      throw error;
-    }
+    await this.productRepository.delete(id);
   }
 }

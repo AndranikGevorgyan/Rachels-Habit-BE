@@ -7,6 +7,7 @@ import {
   text,
   timestamp,
   index,
+  boolean,
 } from 'drizzle-orm/pg-core';
 import { distributors } from './distributor.entity';
 import { sources } from './source.entity';
@@ -40,6 +41,9 @@ export const items = pgTable(
       .references(() => distributors.id)
       .notNull(),
     sourceId: uuid('source_id').references(() => sources.id), // optional or required based on business logic
+
+    // Soft Delete
+    isArchived: boolean('is_archived').default(false).notNull(),
 
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),

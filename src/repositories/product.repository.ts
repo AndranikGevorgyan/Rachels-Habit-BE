@@ -45,7 +45,7 @@ export class ProductRepository implements IProductRepository {
         .innerJoin(categories, eq(productCategories.categoryId, categories.id));
     }
 
-    const conditions = [];
+    const conditions = [eq(products.isArchived, false)];
 
     if (filters.search) {
       conditions.push(ilike(products.merchandisingName, `%${filters.search}%`));
@@ -123,6 +123,6 @@ export class ProductRepository implements IProductRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await db.delete(products).where(eq(products.id, id));
+    await db.update(products).set({ isArchived: true, isLive: false, updatedAt: new Date() }).where(eq(products.id, id));
   }
 }

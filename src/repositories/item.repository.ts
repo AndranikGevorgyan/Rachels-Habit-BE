@@ -12,7 +12,7 @@ export class ItemRepository implements IItemRepository {
     distributorId?: string;
     sourceId?: string;
   }): Promise<Item[]> {
-    const conditions = [];
+    const conditions = [eq(items.isArchived, false)];
 
     if (filters?.search) {
       conditions.push(ilike(items.name, `%${filters.search}%`));
@@ -64,6 +64,6 @@ export class ItemRepository implements IItemRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await db.delete(items).where(eq(items.id, id));
+    await db.update(items).set({ isArchived: true, updatedAt: new Date() }).where(eq(items.id, id));
   }
 }

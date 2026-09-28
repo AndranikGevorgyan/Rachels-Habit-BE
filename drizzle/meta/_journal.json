@@ -57,6 +57,13 @@
       "when": 1790577833831,
       "tag": "0007_faithful_roughhouse",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1790587859678,
+      "tag": "0008_shallow_hitman",
+      "breakpoints": true
     }
   ]
 }

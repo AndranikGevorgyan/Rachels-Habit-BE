@@ -145,6 +145,13 @@
                       "    if (pm.response.code !== 204) {",
                       "        pm.response.to.be.json;",
                       "    }",
+                      "});",
+                      "",
+                      "pm.test(\"Save auth token\", function () {",
+                      "    const response = pm.response.json();",
+                      "    if (response.data && response.data.token) {",
+                      "        pm.environment.set(\"authToken\", response.data.token);",
+                      "    }",
                       "});"
                     ]
                   }
@@ -1243,6 +1250,10 @@
                   {
                     "key": "Content-Type",
                     "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
                   }
                 ],
                 "url": "{{baseUrl}}/categories",

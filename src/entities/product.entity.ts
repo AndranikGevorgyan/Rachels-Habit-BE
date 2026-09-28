@@ -30,6 +30,7 @@ export const products = pgTable(
     // Visibility
     isLive: boolean('is_live').default(false).notNull(), // Whether product is visible to customers
     position: integer('position').default(0).notNull(), // For sorting products in the UI
+    isArchived: boolean('is_archived').default(false).notNull(), // Soft delete flag
 
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
