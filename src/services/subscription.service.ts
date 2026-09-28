@@ -28,6 +28,13 @@ export class SubscriptionService {
     }
 
     const nextDeliveryDate = new Date(sub.nextDeliveryDate);
+    const now = new Date();
+
+    const diffTime = nextDeliveryDate.getTime() - now.getTime();
+    if (diffTime <= 3 * 24 * 60 * 60 * 1000) {
+      throw new BadRequestError('Cannot skip delivery within 3 days of the scheduled date');
+    }
+
     nextDeliveryDate.setDate(nextDeliveryDate.getDate() + 7);
 
     await this.subscriptionRepository.updateNextDeliveryDate(subscriptionId, nextDeliveryDate);
