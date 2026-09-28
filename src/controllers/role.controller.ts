@@ -5,9 +5,10 @@ import { NotFoundError } from '../shared/errors/app-error';
 export class RoleController {
   constructor(private readonly roleService: RoleService) {}
 
-  public getRoles = async (_req: Request, res: Response): Promise<void> => {
-    const roles = await this.roleService.getRoles();
-    res.status(200).json({ success: true, data: roles });
+  public getRoles = async (req: Request, res: Response): Promise<void> => {
+    const { page, limit, search, roleId } = req.query as any;
+    const result = await this.roleService.getRoleUsers(page, limit, { search, roleId });
+    res.status(200).json({ success: true, ...result });
   };
 
   public getRoleById = async (req: Request, res: Response): Promise<void> => {

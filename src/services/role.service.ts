@@ -8,8 +8,12 @@ import crypto from 'crypto';
 export class RoleService {
   constructor(private readonly roleRepository: IRoleRepository) { }
 
-  async getRoles(): Promise<Role[]> {
-    return this.roleRepository.findAll();
+  async getRoleUsers(
+    page: number,
+    limit: number,
+    filters: { search?: string; roleId?: string }
+  ): Promise<{ data: any[]; total: number }> {
+    return this.roleRepository.findRoleUsers(page, limit, filters);
   }
 
   async getRoleById(roleId: string): Promise<Role | null> {

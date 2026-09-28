@@ -4,7 +4,11 @@ export interface IRoleRepository {
   findByName(name: string): Promise<Role | null>;
   findById(id: string): Promise<Role | null>;
   findByIdOrThrow(id: string): Promise<Role>;
-  findAll(): Promise<Role[]>;
+  findRoleUsers(
+    page: number,
+    limit: number,
+    filters: { search?: string; roleId?: string }
+  ): Promise<{ data: any[]; total: number }>;
   create(roleData: NewRole): Promise<Role>;
   update(id: string, updateData: Partial<NewRole>): Promise<Role>;
   delete(id: string): Promise<void>;

@@ -20,8 +20,53 @@ export class RoleRepository implements IRoleRepository {
     return record;
   }
 
-  async findAll(): Promise<Role[]> {
-    return await db.select().from(roles);
+  async findRoleUsers(
+    page: number,
+    limit: number,
+    filters: { search?: string; roleId?: string }
+  ): Promise<{ data: any[]; total: number }> {
+    const { users } = await import('../entities/user.entity');
+    const { ilike, or, and, count } = await import('drizzle-orm');
+
+    const conditions = [];
+
+    if (filters.roleId) {
+      conditions.push(eq(roles.id, filters.roleId));
+    }
+    if (filters.search) {
+      const searchPattern = `%${filters.search}%`;
+      conditions.push(or(ilike(users.name, searchPattern), ilike(users.email, searchPattern)));
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    const [totalCount] = await db
+      .select({ count: count() })
+      .from(users)
+      .innerJoin(roles, eq(users.roleId, roles.id))
+      .where(whereClause);
+
+    const data = await db
+      .select({
+        roleId: roles.id,
+        roleCode: roles.roleCode,
+        roleName: roles.name,
+        user: {
+          name: users.name,
+          email: users.email,
+          phone: users.phoneNumber,
+        },
+      })
+      .from(users)
+      .innerJoin(roles, eq(users.roleId, roles.id))
+      .where(whereClause)
+      .limit(limit)
+      .offset((page - 1) * limit);
+
+    return {
+      data,
+      total: Number(totalCount?.count || 0),
+    };
   }
 
   async create(roleData: NewRole): Promise<Role> {

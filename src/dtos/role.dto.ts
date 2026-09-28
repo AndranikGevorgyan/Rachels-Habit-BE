@@ -1,5 +1,14 @@
 import { z } from 'zod';
 
+export const getRolesQuerySchema = z.object({
+  query: z.object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(10),
+    search: z.string().optional(),
+    roleId: z.string().uuid().optional(),
+  }),
+});
+
 export const createRoleSchema = z.object({
   body: z.object({
     roleCode: z.string().optional(),
