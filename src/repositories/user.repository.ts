@@ -4,6 +4,7 @@ import { roles } from '../entities/role.entity';
 import { eq, and, or, ilike, desc, count } from 'drizzle-orm';
 import { NotFoundError } from '../shared/errors/app-error';
 import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
+import crypto from 'crypto';
 
 export class UserRepository implements IUserRepository {
   async findAll(
@@ -98,7 +99,11 @@ export class UserRepository implements IUserRepository {
   }
 
   async create(userData: NewUser): Promise<UserWithRole> {
-    const [newUser] = await db.insert(users).values(userData).returning();
+    const customerCode = `CUS-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+    const [newUser] = await db
+      .insert(users)
+      .values({ ...userData, customerCode })
+      .returning();
     const [role] = await db.select().from(roles).where(eq(roles.id, newUser.roleId)).limit(1);
     return { ...newUser, role: role.name, permissions: role.permissions };
   }

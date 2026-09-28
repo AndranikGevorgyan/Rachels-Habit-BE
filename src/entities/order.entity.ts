@@ -17,6 +17,7 @@ import { distributors } from './distributor.entity';
 
 export const orders = pgTable('orders', {
   id: uuid('id').defaultRandom().primaryKey(),
+  orderCode: varchar('order_code', { length: 50 }).unique(),
   orderNumber: serial('order_number').notNull(),
   type: varchar('type', { length: 50 })
     .$type<'standard' | 'distributor'>()
@@ -46,7 +47,7 @@ export const orders = pgTable('orders', {
     .default('unpaid')
     .notNull(),
   stripePaymentIntentId: varchar('stripe_payment_intent_id', { length: 255 }),
-  deliveryId: varchar('delivery_id', { length: 255 }),
+  deliveryCode: varchar('delivery_code', { length: 255 }),
 
   // Packer tracking fields
   packerId: uuid('packer_id').references(() => users.id),
@@ -129,6 +130,7 @@ export interface OrderWithDetails extends Order {
     id: string;
     name: string;
     email: string;
+    customerCode?: string | null;
     role: string;
   }[];
 }

@@ -6,7 +6,7 @@ import { SYSTEM_ROLES, SystemRole } from '../shared/constants';
 import crypto from 'crypto';
 
 export class RoleService {
-  constructor(private readonly roleRepository: IRoleRepository) {}
+  constructor(private readonly roleRepository: IRoleRepository) { }
 
   async getRoles(): Promise<Role[]> {
     return this.roleRepository.findAll();

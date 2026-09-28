@@ -45,7 +45,7 @@ export class OrderCreationService {
       distributorId?: string;
       communicationChannel?: 'quickbooks';
       deliveryDate?: string;
-      deliveryId?: string;
+      deliveryCode?: string;
       items: { productId: string; quantity: number }[];
     },
   ): Promise<OrderWithDetails & { clientSecret?: string }> {
@@ -90,7 +90,7 @@ export class OrderCreationService {
             distributorId: orderData.distributorId,
             communicationChannel: orderData.communicationChannel,
             deliveryDate,
-            deliveryId: orderData.deliveryId,
+            deliveryCode: orderData.deliveryCode,
             totalPrice,
             deliveryFee,
           },
@@ -144,7 +144,7 @@ export class OrderCreationService {
           {
             type: 'standard',
             deliveryDate,
-            deliveryId: orderData.deliveryId,
+            deliveryCode: orderData.deliveryCode,
             totalPrice,
             deliveryFee,
           },

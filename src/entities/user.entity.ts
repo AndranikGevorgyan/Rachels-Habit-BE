@@ -5,6 +5,7 @@ export const users = pgTable(
   'users',
   {
     id: uuid('id').defaultRandom().primaryKey(),
+    customerCode: varchar('customer_code', { length: 50 }).unique(),
     email: varchar('email', { length: 255 }).notNull().unique(),
     password: varchar('password', { length: 255 }), // nullable for social logins
     name: varchar('name', { length: 255 }).notNull(),

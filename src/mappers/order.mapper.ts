@@ -10,11 +10,15 @@ export function mapRelationalOrderToDetails(
       frequency?: 'one_time' | 'weekly';
       product: { merchandisingName?: string | null };
     }[];
-    users: { user: { id: string; name: string; email: string }; role: { name: string } }[];
+    users: {
+      user: { id: string; name: string; email: string; customerCode?: string | null };
+      role: { name: string };
+    }[];
   },
 ): OrderWithDetails {
   return {
     id: order.id,
+    orderCode: order.orderCode,
     orderNumber: order.orderNumber,
     type: order.type,
     distributorId: order.distributorId,
@@ -25,7 +29,7 @@ export function mapRelationalOrderToDetails(
     deliveryDate: order.deliveryDate,
     paymentStatus: order.paymentStatus,
     stripePaymentIntentId: order.stripePaymentIntentId,
-    deliveryId: order.deliveryId,
+    deliveryCode: order.deliveryCode,
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
     quickbooksInvoiceId: order.quickbooksInvoiceId,
@@ -48,6 +52,7 @@ export function mapRelationalOrderToDetails(
       id: userLink.user?.id || '',
       name: userLink.user?.name || '',
       email: userLink.user?.email || '',
+      customerCode: userLink.user?.customerCode || null,
       role: userLink.role?.name || '',
     })),
   };

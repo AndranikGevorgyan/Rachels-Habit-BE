@@ -3,6 +3,7 @@ import { db } from '../db/connection';
 import { users, NewUser } from '../entities/user.entity';
 import { roles } from '../entities/role.entity';
 import { eq } from 'drizzle-orm';
+import crypto from 'crypto';
 import {
   IAuthRepository,
   UserWithRole,
@@ -26,7 +27,11 @@ export class AuthRepository implements IAuthRepository {
   }
 
   async create(user: NewUser): Promise<UserWithRole> {
-    const [newUser] = await db.insert(users).values(user).returning();
+    const customerCode = `CUS-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+    const [newUser] = await db
+      .insert(users)
+      .values({ ...user, customerCode })
+      .returning();
     const [role] = await db.select().from(roles).where(eq(roles.id, newUser.roleId)).limit(1);
     return { ...newUser, role: role.name, permissions: role.permissions };
   }

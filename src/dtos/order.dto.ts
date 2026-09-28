@@ -28,7 +28,7 @@ export const getOrdersQuerySchema = z.object({
     paymentStatus: z.enum(['unpaid', 'paid', 'failed']).optional(),
     stripePaymentIntentId: z.string().optional(),
     quickbooksInvoiceId: z.string().optional(),
-    deliveryId: z.string().optional(),
+    deliveryCode: z.string().optional(),
     export: z.enum(['csv']).optional(),
     active: z.coerce.boolean().optional(),
   }),
@@ -41,7 +41,7 @@ export const createOrderSchema = z.object({
     distributorId: z.string().uuid('Distributor ID must be a valid UUID').optional(),
     communicationChannel: z.enum(['quickbooks']).optional(),
     deliveryDate: z.string().datetime('Must be a valid ISO datetime').optional(),
-    deliveryId: z.string().optional(),
+    deliveryCode: z.string().optional(),
     items: z
       .array(
         z.object({
@@ -83,7 +83,7 @@ export const editOrderSchema = z.object({
     distributorId: z.string().uuid('Distributor ID must be a valid UUID').optional(),
     communicationChannel: z.enum(['quickbooks']).optional(),
     status: OrderStatusSchema.optional(),
-    deliveryId: z.string().optional(),
+    deliveryCode: z.string().optional(),
     items: z
       .array(
         z.object({

@@ -208,7 +208,7 @@ export class OrderService {
       distributorId?: string;
       communicationChannel?: 'quickbooks';
       status?: OrderStatus;
-      deliveryId?: string;
+      deliveryCode?: string;
       items?: { productId: string; quantity: number }[];
     },
     user: { id: string; role: string; permissions?: string[] },

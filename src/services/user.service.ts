@@ -14,7 +14,9 @@ export class UserService {
     private readonly orderRepository: IOrderRepository,
   ) {}
 
-  async checkDeliveryMilestone(userId: string): Promise<{ hasReachedMilestone: boolean; deliveredCount: number }> {
+  async checkDeliveryMilestone(
+    userId: string,
+  ): Promise<{ hasReachedMilestone: boolean; deliveredCount: number }> {
     const deliveredCount = await this.orderRepository.countDeliveredOrdersByUserId(userId);
     return {
       hasReachedMilestone: deliveredCount >= 3,

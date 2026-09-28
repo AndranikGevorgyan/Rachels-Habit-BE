@@ -14,6 +14,7 @@ import { IOrderRepository } from '../interfaces/repositories/order.repository.in
 
 import { mapRelationalOrderToDetails } from '../mappers/order.mapper';
 import { OrderStatus } from '../shared/constants';
+import crypto from 'crypto';
 
 export class OrderRepository implements IOrderRepository {
   async create(
@@ -25,7 +26,7 @@ export class OrderRepository implements IOrderRepository {
       stripePaymentIntentId?: string;
       totalPrice?: number;
       deliveryFee?: number;
-      deliveryId?: string;
+      deliveryCode?: string;
     },
     items: {
       productId: string;
@@ -38,9 +39,11 @@ export class OrderRepository implements IOrderRepository {
     tx?: Transaction,
   ): Promise<OrderWithDetails> {
     const dbClient = tx || db;
+    const orderCode = `ORD-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
     const [newOrder] = await dbClient
       .insert(orders)
       .values({
+        orderCode,
         type: orderData.type,
         distributorId: orderData.distributorId,
         communicationChannel: orderData.communicationChannel,
@@ -48,7 +51,7 @@ export class OrderRepository implements IOrderRepository {
         stripePaymentIntentId: orderData.stripePaymentIntentId,
         totalPrice: orderData.totalPrice || 0,
         deliveryFee: orderData.deliveryFee || 0,
-        deliveryId: orderData.deliveryId,
+        deliveryCode: orderData.deliveryCode,
         status: 'requested',
         paymentStatus: 'unpaid',
       })
@@ -238,7 +241,7 @@ export class OrderRepository implements IOrderRepository {
       loadedAt?: Date;
       totalPrice?: number;
       deliveryFee?: number;
-      deliveryId?: string;
+      deliveryCode?: string;
     },
     updatedById?: string,
     updatedByRoleId?: string,
@@ -304,7 +307,7 @@ export class OrderRepository implements IOrderRepository {
       orderUserLinks?: { userId: string; roleId: string }[];
       totalPrice?: number;
       deliveryFee?: number;
-      deliveryId?: string;
+      deliveryCode?: string;
     },
     updatedById: string,
     updatedByRoleId: string,
@@ -336,7 +339,16 @@ export class OrderRepository implements IOrderRepository {
     if (updateData.status !== undefined) fieldsToUpdate.status = updateData.status;
     if (updateData.totalPrice !== undefined) fieldsToUpdate.totalPrice = updateData.totalPrice;
     if (updateData.deliveryFee !== undefined) fieldsToUpdate.deliveryFee = updateData.deliveryFee;
-    if (updateData.deliveryId !== undefined) fieldsToUpdate.deliveryId = updateData.deliveryId;
+    if (updateData.deliveryCode !== undefined)
+      fieldsToUpdate.deliveryCode = updateData.deliveryCode;
+
+    if (
+      updateData.status === 'delivered' &&
+      !order.deliveryCode &&
+      updateData.deliveryCode === undefined
+    ) {
+      fieldsToUpdate.deliveryCode = `DLV-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+    }
 
     if (updateData.items !== undefined) {
       await dbClient.delete(orderItems).where(eq(orderItems.orderId, orderId));
@@ -499,7 +511,7 @@ export class OrderRepository implements IOrderRepository {
         and(
           eq(orderUsers.userId, userId),
           inArray(orders.status, ['delivered', 'cooler_pickup', 'return', 'archived']),
-        )
+        ),
       );
     return Number(result[0]?.count || 0);
   }
