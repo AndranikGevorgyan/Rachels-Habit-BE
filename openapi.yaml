@@ -2045,8 +2045,20 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              example: {}
+              $ref: "#/components/schemas/createItemSchema"
+            example:
+              name: string_value
+              category: string_value
+              subcategoryId: string_value
+              description: string_value
+              photos:
+                - {}
+              buyingUnit: string_value
+              buyingPrice: 123
+              contents: 123
+              singleItemUnit: string_value
+              distributorId: string_value
+              sourceId: string_value
       parameters:
         - name: Content-Type
           in: header
@@ -2234,8 +2246,20 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              example: {}
+              $ref: "#/components/schemas/createDistributorSchema"
+            example:
+              name: string_value
+              address: string_value
+              city: string_value
+              state: string_value
+              zipCode: string_value
+              paymentTerms: string_value
+              deliverySchedule: {}
+              contacts:
+                - {}
+              documents:
+                - {}
+              notes: string_value
       parameters:
         - name: Content-Type
           in: header
@@ -2418,8 +2442,16 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              example: {}
+              $ref: "#/components/schemas/createSourceSchema"
+            example:
+              name: string_value
+              distributorId: string_value
+              address: string_value
+              city: string_value
+              state: string_value
+              zipCode: string_value
+              logoUrl: string_value
+              description: string_value
       parameters:
         - name: Content-Type
           in: header
@@ -2579,8 +2611,14 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              example: {}
+              $ref: "#/components/schemas/createInventorySchema"
+            example:
+              itemId: string_value
+              distributorOrderId: string_value
+              quantity: 123
+              location: string_value
+              expirationDate: string_value
+              status: in_stock | reserved | picked | shipped | wasted
       parameters:
         - name: Content-Type
           in: header
