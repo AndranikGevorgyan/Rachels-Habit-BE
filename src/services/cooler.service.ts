@@ -5,8 +5,9 @@ import { NotFoundError } from '../shared/errors/app-error';
 export class CoolerService {
   constructor(private readonly coolerRepository: ICoolerRepository) {}
 
-  async createCooler(customerId: string): Promise<Cooler> {
-    return this.coolerRepository.create(customerId);
+  async createCooler(customerId: string, coolerCode?: string): Promise<Cooler> {
+    const code = coolerCode || `CLR-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+    return this.coolerRepository.create(customerId, code);
   }
 
   async listCoolers(

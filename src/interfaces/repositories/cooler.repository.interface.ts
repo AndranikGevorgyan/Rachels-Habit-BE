@@ -1,7 +1,7 @@
 import { Cooler } from '../../entities';
 
 export interface ICoolerRepository {
-  create(customerId: string): Promise<Cooler>;
+  create(customerId: string, coolerCode: string): Promise<Cooler>;
   findByCustomerId(customerId: string): Promise<Cooler[]>;
   findAll(filters: {
     status?: 'IN_USE' | 'READY_TO_PICK_UP' | 'PICKED_UP';

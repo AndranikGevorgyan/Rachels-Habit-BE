@@ -15,6 +15,7 @@ export type UpdateCoolerStatusParams = z.infer<typeof updateCoolerStatusSchema>[
 export const createCoolerSchema = z.object({
   body: z.object({
     customerId: z.string().uuid('Invalid customer ID'),
+    coolerCode: z.string().optional(),
   }),
 });
 

@@ -12,8 +12,8 @@ export class CoolerController {
   constructor(private readonly coolerService: CoolerService) {}
 
   createCooler = async (req: Request, res: Response): Promise<void> => {
-    const { customerId } = req.body as CreateCoolerInput;
-    const cooler = await this.coolerService.createCooler(customerId);
+    const { customerId, coolerCode } = req.body as CreateCoolerInput;
+    const cooler = await this.coolerService.createCooler(customerId, coolerCode);
     res.status(201).json({ status: 'success', data: cooler });
   };
 

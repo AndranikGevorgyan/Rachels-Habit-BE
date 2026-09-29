@@ -6,8 +6,8 @@ import { NotFoundError } from '../shared/errors/app-error';
 import { ICoolerRepository } from '../interfaces/repositories/cooler.repository.interface';
 
 export class CoolerRepository implements ICoolerRepository {
-  async create(customerId: string): Promise<Cooler> {
-    const [cooler] = await db.insert(coolers).values({ customerId }).returning();
+  async create(customerId: string, coolerCode: string): Promise<Cooler> {
+    const [cooler] = await db.insert(coolers).values({ customerId, coolerCode }).returning();
     return cooler;
   }
 
