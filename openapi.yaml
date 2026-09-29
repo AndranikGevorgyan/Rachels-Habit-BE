@@ -100,19 +100,19 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              example:
-                email: newuser@example.com
-                password: Password123!
-                firstName: John
-                lastName: Doe
-                phoneNumber: "+15551234567"
-                address: 123 Main St
-                city: Anytown
-                state: CA
-                zipCode: "90210"
-                heardFrom: Social Media
-                aptUnit: Apt 4B
+              $ref: "#/components/schemas/registerSchema"
+            example:
+              email: string_value
+              password: string_value
+              firstName: string_value
+              lastName: string_value
+              phoneNumber: string_value
+              address: string_value
+              aptUnit: string_value
+              city: string_value
+              state: string_value
+              zipCode: string_value
+              heardFrom: string_value
       parameters:
         - name: Content-Type
           in: header
@@ -126,8 +126,35 @@ paths:
             application/json:
               example:
                 success: true
-                message: User registered successfully
-                userId: 123e4567-e89b-12d3-a456-426614174000
+                data:
+                  token: string_value
+                  user:
+                    id: string_value
+                    customerCode: string_value
+                    email: string_value
+                    password: string_value
+                    name: string_value
+                    roleId: string_value
+                    authProvider: string_value
+                    providerId: string_value
+                    isSubscribed: true
+                    pushToken: string_value
+                    quickbooksCustomerId: string_value
+                    isBlocked: true
+                    status: string_value
+                    stripeCustomerId: string_value
+                    firstName: string_value
+                    lastName: string_value
+                    phoneNumber: string_value
+                    address: string_value
+                    aptUnit: string_value
+                    city: string_value
+                    state: string_value
+                    zipCode: string_value
+                    heardFrom: string_value
+                    distributorId: string_value
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/auth/send-signup-verification:
     post:
       tags:
@@ -195,14 +222,19 @@ paths:
               example:
                 success: true
                 data:
-                  - id: prod-uuid-1
-                    name: Premium Ribeye Steak
-                    description: 16oz bone-in ribeye
-                    sellingPrice: 3500
+                  - id: string_value
+                    productId: string_value
+                    itemId: string_value
+                    merchandisingName: string_value
+                    description: string_value
+                    marginSugPrice: 123
+                    sellingPrice: 123
+                    finalMargin: string_value
                     isLive: true
-                    categoryId: cat-uuid-1
-                    categoryName: Beef
-                total: 1
+                    position: 123
+                    isArchived: true
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Products
@@ -211,16 +243,16 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              example:
-                itemId: 00000000-0000-0000-0000-000000000000
-                merchandisingName: Premium Cut Steak
-                sellingPrice: 2599
-                description: Awesome steak
-                marginSugPrice: 1
-                finalMargin: 1
-                isLive: true
-                position: 1
+              $ref: "#/components/schemas/createProductSchema"
+            example:
+              itemId: string_value
+              merchandisingName: string_value
+              description: string_value
+              sellingPrice: 123
+              marginSugPrice: 123
+              finalMargin: string_value
+              isLive: true
+              position: 123
       parameters:
         - name: Content-Type
           in: header
@@ -235,8 +267,17 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example products
+                  id: string_value
+                  productId: string_value
+                  itemId: string_value
+                  merchandisingName: string_value
+                  description: string_value
+                  marginSugPrice: 123
+                  sellingPrice: 123
+                  finalMargin: string_value
+                  isLive: true
+                  position: 123
+                  isArchived: true
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders:
@@ -248,16 +289,18 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              example:
-                type: standard
-                customerId: replace-with-uuid
-                items:
-                  - productId: replace-with-uuid
-                    quantity: 2
-                distributorId: replace-with-uuid
-                communicationChannel: string_value
-                deliveryDate: string_value
+              $ref: "#/components/schemas/createOrderSchema"
+            example:
+              type: standard | distributor
+              customerId: string_value
+              distributorId: string_value
+              communicationChannel: quickbooks
+              deliveryDate: string_value
+              deliveryCode: string_value
+              items:
+                - productId: string_value
+                  quantity: 123
+                  frequency: one_time | weekly
       parameters:
         - name: Authorization
           in: header
@@ -277,13 +320,29 @@ paths:
               example:
                 success: true
                 data:
-                  id: order-uuid-1
-                  orderCode: ORD-10001
-                  status: requested
-                  totalPrice: 3500
-                  deliveryFee: 500
-                  deliveryDate: 2026-10-05T00:00:00.000Z
-                  paymentStatus: paid
+                  id: string_value
+                  orderCode: string_value
+                  orderNumber: 123
+                  type: string_value
+                  distributorId: string_value
+                  communicationChannel: string_value
+                  status: string_value
+                  quickbooksInvoiceId: string_value
+                  totalPrice: 123
+                  deliveryFee: 123
+                  deliveryDate: 2026-09-29T12:00:00.000Z
+                  paymentStatus: string_value
+                  stripePaymentIntentId: string_value
+                  deliveryCode: string_value
+                  packerId: string_value
+                  coolerId: string_value
+                  packingStartedAt: 2026-09-29T12:00:00.000Z
+                  coolerReadyAt: 2026-09-29T12:00:00.000Z
+                  loadedAt: 2026-09-29T12:00:00.000Z
+                  receivedAt: 2026-09-29T12:00:00.000Z
+                  validatedAt: 2026-09-29T12:00:00.000Z
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
@@ -302,12 +361,29 @@ paths:
               example:
                 success: true
                 data:
-                  - id: order-uuid-1
-                    orderCode: ORD-10001
-                    status: requested
-                    totalPrice: 3500
-                    deliveryDate: 2026-10-05T00:00:00.000Z
-                total: 1
+                  - id: string_value
+                    orderCode: string_value
+                    orderNumber: 123
+                    type: string_value
+                    distributorId: string_value
+                    communicationChannel: string_value
+                    status: string_value
+                    quickbooksInvoiceId: string_value
+                    totalPrice: 123
+                    deliveryFee: 123
+                    deliveryDate: 2026-09-29T12:00:00.000Z
+                    paymentStatus: string_value
+                    stripePaymentIntentId: string_value
+                    deliveryCode: string_value
+                    packerId: string_value
+                    coolerId: string_value
+                    packingStartedAt: 2026-09-29T12:00:00.000Z
+                    coolerReadyAt: 2026-09-29T12:00:00.000Z
+                    loadedAt: 2026-09-29T12:00:00.000Z
+                    receivedAt: 2026-09-29T12:00:00.000Z
+                    validatedAt: 2026-09-29T12:00:00.000Z
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/:id:
     get:
       tags:
@@ -327,11 +403,29 @@ paths:
               example:
                 success: true
                 data:
-                  - id: example-uuid-1234
-                    name: Example :id
+                  - id: string_value
+                    orderCode: string_value
+                    orderNumber: 123
+                    type: string_value
+                    distributorId: string_value
+                    communicationChannel: string_value
+                    status: string_value
+                    quickbooksInvoiceId: string_value
+                    totalPrice: 123
+                    deliveryFee: 123
+                    deliveryDate: 2026-09-29T12:00:00.000Z
+                    paymentStatus: string_value
+                    stripePaymentIntentId: string_value
+                    deliveryCode: string_value
+                    packerId: string_value
+                    coolerId: string_value
+                    packingStartedAt: 2026-09-29T12:00:00.000Z
+                    coolerReadyAt: 2026-09-29T12:00:00.000Z
+                    loadedAt: 2026-09-29T12:00:00.000Z
+                    receivedAt: 2026-09-29T12:00:00.000Z
+                    validatedAt: 2026-09-29T12:00:00.000Z
                     createdAt: 2026-09-29T12:00:00.000Z
                     updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
     patch:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
@@ -367,8 +461,27 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example :id
+                  id: string_value
+                  orderCode: string_value
+                  orderNumber: 123
+                  type: string_value
+                  distributorId: string_value
+                  communicationChannel: string_value
+                  status: string_value
+                  quickbooksInvoiceId: string_value
+                  totalPrice: 123
+                  deliveryFee: 123
+                  deliveryDate: 2026-09-29T12:00:00.000Z
+                  paymentStatus: string_value
+                  stripePaymentIntentId: string_value
+                  deliveryCode: string_value
+                  packerId: string_value
+                  coolerId: string_value
+                  packingStartedAt: 2026-09-29T12:00:00.000Z
+                  coolerReadyAt: 2026-09-29T12:00:00.000Z
+                  loadedAt: 2026-09-29T12:00:00.000Z
+                  receivedAt: 2026-09-29T12:00:00.000Z
+                  validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/:id/status:
@@ -402,8 +515,27 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example status
+                  id: string_value
+                  orderCode: string_value
+                  orderNumber: 123
+                  type: string_value
+                  distributorId: string_value
+                  communicationChannel: string_value
+                  status: string_value
+                  quickbooksInvoiceId: string_value
+                  totalPrice: 123
+                  deliveryFee: 123
+                  deliveryDate: 2026-09-29T12:00:00.000Z
+                  paymentStatus: string_value
+                  stripePaymentIntentId: string_value
+                  deliveryCode: string_value
+                  packerId: string_value
+                  coolerId: string_value
+                  packingStartedAt: 2026-09-29T12:00:00.000Z
+                  coolerReadyAt: 2026-09-29T12:00:00.000Z
+                  loadedAt: 2026-09-29T12:00:00.000Z
+                  receivedAt: 2026-09-29T12:00:00.000Z
+                  validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/auth/login:
@@ -415,10 +547,10 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              example:
-                email: test@example.com
-                password: password123
+              $ref: "#/components/schemas/loginSchema"
+            example:
+              email: string_value
+              password: string_value
       parameters:
         - name: Content-Type
           in: header
@@ -432,12 +564,35 @@ paths:
             application/json:
               example:
                 success: true
-                token: eyJhbGciOiJIUzI1NiIsInR5c...
-                user:
-                  id: 123e4567-e89b-12d3-a456-426614174000
-                  email: test@example.com
-                  name: John Doe
-                  role: customer
+                data:
+                  token: string_value
+                  user:
+                    id: string_value
+                    customerCode: string_value
+                    email: string_value
+                    password: string_value
+                    name: string_value
+                    roleId: string_value
+                    authProvider: string_value
+                    providerId: string_value
+                    isSubscribed: true
+                    pushToken: string_value
+                    quickbooksCustomerId: string_value
+                    isBlocked: true
+                    status: string_value
+                    stripeCustomerId: string_value
+                    firstName: string_value
+                    lastName: string_value
+                    phoneNumber: string_value
+                    address: string_value
+                    aptUnit: string_value
+                    city: string_value
+                    state: string_value
+                    zipCode: string_value
+                    heardFrom: string_value
+                    distributorId: string_value
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/auth/forgot-password:
     post:
       tags:
@@ -447,9 +602,9 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              example:
-                email: newuser@example.com
+              $ref: "#/components/schemas/forgotPasswordSchema"
+            example:
+              email: string_value
       responses:
         "200":
           description: Successful response
@@ -467,10 +622,10 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              example:
-                email: customer@example.com
-                newPassword: NewPassword123!
+              $ref: "#/components/schemas/resetPasswordSchema"
+            example:
+              email: string_value
+              newPassword: string_value
       responses:
         "200":
           description: Successful response
@@ -510,8 +665,17 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example reorder
+                  id: string_value
+                  productId: string_value
+                  itemId: string_value
+                  merchandisingName: string_value
+                  description: string_value
+                  marginSugPrice: 123
+                  sellingPrice: 123
+                  finalMargin: string_value
+                  isLive: true
+                  position: 123
+                  isArchived: true
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/products/suppliers:
@@ -533,11 +697,19 @@ paths:
               example:
                 success: true
                 data:
-                  - id: example-uuid-1234
-                    name: Example suppliers
+                  - id: string_value
+                    productId: string_value
+                    itemId: string_value
+                    merchandisingName: string_value
+                    description: string_value
+                    marginSugPrice: 123
+                    sellingPrice: 123
+                    finalMargin: string_value
+                    isLive: true
+                    position: 123
+                    isArchived: true
                     createdAt: 2026-09-29T12:00:00.000Z
                     updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
   /api/v1/products/:id/suppliers:
     get:
       tags:
@@ -557,11 +729,19 @@ paths:
               example:
                 success: true
                 data:
-                  - id: example-uuid-1234
-                    name: Example suppliers
+                  - id: string_value
+                    productId: string_value
+                    itemId: string_value
+                    merchandisingName: string_value
+                    description: string_value
+                    marginSugPrice: 123
+                    sellingPrice: 123
+                    finalMargin: string_value
+                    isLive: true
+                    position: 123
+                    isArchived: true
                     createdAt: 2026-09-29T12:00:00.000Z
                     updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
   /api/v1/upload:
     post:
       tags:
@@ -582,11 +762,7 @@ paths:
             application/json:
               example:
                 success: true
-                data:
-                  id: example-uuid-1234
-                  name: Example upload
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
+                data: {}
   /api/v1/categories:
     get:
       tags:
@@ -600,10 +776,10 @@ paths:
               example:
                 success: true
                 data:
-                  - id: cat-uuid-1
-                    name: Beef
-                  - id: cat-uuid-2
-                    name: Poultry
+                  - id: string_value
+                    name: string_value
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Categories
@@ -612,9 +788,9 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              example:
-                name: Snacks
+              $ref: "#/components/schemas/createCategorySchema"
+            example:
+              name: string_value
       parameters:
         - name: Content-Type
           in: header
@@ -629,8 +805,8 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example categories
+                  id: string_value
+                  name: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/subcategories:
@@ -658,9 +834,11 @@ paths:
               example:
                 success: true
                 data:
-                  - id: subcat-uuid-1
-                    name: Steaks
-                    categoryId: cat-uuid-1
+                  - id: string_value
+                    categoryId: string_value
+                    name: string_value
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Subcategories
@@ -672,10 +850,10 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              example:
-                name: Berries
-                categoryId: UUID_HERE
+              $ref: "#/components/schemas/createSubcategorySchema"
+            example:
+              name: string_value
+              categoryId: string_value
       parameters:
         - name: Authorization
           in: header
@@ -690,8 +868,9 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example subcategories
+                  id: string_value
+                  categoryId: string_value
+                  name: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/subcategories/:id:
@@ -723,8 +902,9 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example :id
+                  id: string_value
+                  categoryId: string_value
+                  name: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     delete:
@@ -745,8 +925,9 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example :id
+                  id: string_value
+                  categoryId: string_value
+                  name: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/:id/assign:
@@ -780,8 +961,27 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example assign
+                  id: string_value
+                  orderCode: string_value
+                  orderNumber: 123
+                  type: string_value
+                  distributorId: string_value
+                  communicationChannel: string_value
+                  status: string_value
+                  quickbooksInvoiceId: string_value
+                  totalPrice: 123
+                  deliveryFee: 123
+                  deliveryDate: 2026-09-29T12:00:00.000Z
+                  paymentStatus: string_value
+                  stripePaymentIntentId: string_value
+                  deliveryCode: string_value
+                  packerId: string_value
+                  coolerId: string_value
+                  packingStartedAt: 2026-09-29T12:00:00.000Z
+                  coolerReadyAt: 2026-09-29T12:00:00.000Z
+                  loadedAt: 2026-09-29T12:00:00.000Z
+                  receivedAt: 2026-09-29T12:00:00.000Z
+                  validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/:id/assign-packer:
@@ -810,8 +1010,27 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example assign-packer
+                  id: string_value
+                  orderCode: string_value
+                  orderNumber: 123
+                  type: string_value
+                  distributorId: string_value
+                  communicationChannel: string_value
+                  status: string_value
+                  quickbooksInvoiceId: string_value
+                  totalPrice: 123
+                  deliveryFee: 123
+                  deliveryDate: 2026-09-29T12:00:00.000Z
+                  paymentStatus: string_value
+                  stripePaymentIntentId: string_value
+                  deliveryCode: string_value
+                  packerId: string_value
+                  coolerId: string_value
+                  packingStartedAt: 2026-09-29T12:00:00.000Z
+                  coolerReadyAt: 2026-09-29T12:00:00.000Z
+                  loadedAt: 2026-09-29T12:00:00.000Z
+                  receivedAt: 2026-09-29T12:00:00.000Z
+                  validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/:id/assign-cooler:
@@ -840,8 +1059,27 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example assign-cooler
+                  id: string_value
+                  orderCode: string_value
+                  orderNumber: 123
+                  type: string_value
+                  distributorId: string_value
+                  communicationChannel: string_value
+                  status: string_value
+                  quickbooksInvoiceId: string_value
+                  totalPrice: 123
+                  deliveryFee: 123
+                  deliveryDate: 2026-09-29T12:00:00.000Z
+                  paymentStatus: string_value
+                  stripePaymentIntentId: string_value
+                  deliveryCode: string_value
+                  packerId: string_value
+                  coolerId: string_value
+                  packingStartedAt: 2026-09-29T12:00:00.000Z
+                  coolerReadyAt: 2026-09-29T12:00:00.000Z
+                  loadedAt: 2026-09-29T12:00:00.000Z
+                  receivedAt: 2026-09-29T12:00:00.000Z
+                  validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/:id/start-packing:
@@ -865,8 +1103,27 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example start-packing
+                  id: string_value
+                  orderCode: string_value
+                  orderNumber: 123
+                  type: string_value
+                  distributorId: string_value
+                  communicationChannel: string_value
+                  status: string_value
+                  quickbooksInvoiceId: string_value
+                  totalPrice: 123
+                  deliveryFee: 123
+                  deliveryDate: 2026-09-29T12:00:00.000Z
+                  paymentStatus: string_value
+                  stripePaymentIntentId: string_value
+                  deliveryCode: string_value
+                  packerId: string_value
+                  coolerId: string_value
+                  packingStartedAt: 2026-09-29T12:00:00.000Z
+                  coolerReadyAt: 2026-09-29T12:00:00.000Z
+                  loadedAt: 2026-09-29T12:00:00.000Z
+                  receivedAt: 2026-09-29T12:00:00.000Z
+                  validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/:id/cooler-ready:
@@ -890,8 +1147,27 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example cooler-ready
+                  id: string_value
+                  orderCode: string_value
+                  orderNumber: 123
+                  type: string_value
+                  distributorId: string_value
+                  communicationChannel: string_value
+                  status: string_value
+                  quickbooksInvoiceId: string_value
+                  totalPrice: 123
+                  deliveryFee: 123
+                  deliveryDate: 2026-09-29T12:00:00.000Z
+                  paymentStatus: string_value
+                  stripePaymentIntentId: string_value
+                  deliveryCode: string_value
+                  packerId: string_value
+                  coolerId: string_value
+                  packingStartedAt: 2026-09-29T12:00:00.000Z
+                  coolerReadyAt: 2026-09-29T12:00:00.000Z
+                  loadedAt: 2026-09-29T12:00:00.000Z
+                  receivedAt: 2026-09-29T12:00:00.000Z
+                  validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/:id/loaded:
@@ -915,8 +1191,27 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example loaded
+                  id: string_value
+                  orderCode: string_value
+                  orderNumber: 123
+                  type: string_value
+                  distributorId: string_value
+                  communicationChannel: string_value
+                  status: string_value
+                  quickbooksInvoiceId: string_value
+                  totalPrice: 123
+                  deliveryFee: 123
+                  deliveryDate: 2026-09-29T12:00:00.000Z
+                  paymentStatus: string_value
+                  stripePaymentIntentId: string_value
+                  deliveryCode: string_value
+                  packerId: string_value
+                  coolerId: string_value
+                  packingStartedAt: 2026-09-29T12:00:00.000Z
+                  coolerReadyAt: 2026-09-29T12:00:00.000Z
+                  loadedAt: 2026-09-29T12:00:00.000Z
+                  receivedAt: 2026-09-29T12:00:00.000Z
+                  validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/dashboard/stats:
@@ -1049,19 +1344,34 @@ paths:
                             totalAmount:
                               type: integer
               example:
-                status: success
-                results: 1
-                total: 1
+                success: true
                 data:
-                  users:
-                    - id: 123e4567-e89b-12d3-a456-426614174000
-                      email: customer@example.com
-                      name: Jane Customer
-                      role: customer
-                      lastOrderDate: 2026-09-28T14:32:00.000Z
-                      deliveryDate: 2026-10-02T00:00:00.000Z
-                      orderCount: 5
-                      totalAmount: 13500
+                  - id: string_value
+                    customerCode: string_value
+                    email: string_value
+                    password: string_value
+                    name: string_value
+                    roleId: string_value
+                    authProvider: string_value
+                    providerId: string_value
+                    isSubscribed: true
+                    pushToken: string_value
+                    quickbooksCustomerId: string_value
+                    isBlocked: true
+                    status: string_value
+                    stripeCustomerId: string_value
+                    firstName: string_value
+                    lastName: string_value
+                    phoneNumber: string_value
+                    address: string_value
+                    aptUnit: string_value
+                    city: string_value
+                    state: string_value
+                    zipCode: string_value
+                    heardFrom: string_value
+                    distributorId: string_value
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
     post:
       tags:
         - 📱 Mobile App (Customer) > Users
@@ -1071,24 +1381,24 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              example:
-                email: newuser@example.com
-                password: password123
-                name: New Admin
-                role: admin
-                status: vip
-                heardFrom: Word of Mouth
-                isSubscribed: true
-                firstName: string_value
-                lastName: string_value
-                phoneNumber: "+15551234567"
-                address: 123 Main St
-                aptUnit: Apt 4B
-                city: Anytown
-                state: CA
-                zipCode: "90210"
-                distributorId: replace-with-uuid
+              $ref: "#/components/schemas/createUserSchema"
+            example:
+              email: string_value
+              password: string_value
+              name: string_value
+              role: string_value
+              status: string_value
+              isSubscribed: true
+              firstName: string_value
+              lastName: string_value
+              phoneNumber: string_value
+              address: string_value
+              aptUnit: string_value
+              city: string_value
+              state: string_value
+              zipCode: string_value
+              heardFrom: string_value
+              distributorId: string_value
       parameters:
         - name: Authorization
           in: header
@@ -1108,8 +1418,30 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example users
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/me:
@@ -1132,15 +1464,32 @@ paths:
               example:
                 success: true
                 data:
-                  id: 123e4567-e89b-12d3-a456-426614174000
-                  email: customer@example.com
-                  name: Jane Customer
-                  phoneNumber: "+15551234567"
-                  address: 123 Main St
-                  city: Los Angeles
-                  state: CA
-                  zipCode: "90001"
-                  role: customer
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     patch:
       tags:
         - 📱 Mobile App (Customer) > Users
@@ -1150,10 +1499,19 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              example:
-                firstName: John
-                lastName: Doe
+              $ref: "#/components/schemas/updateMeSchema"
+            example:
+              name: string_value
+              firstName: string_value
+              lastName: string_value
+              phoneNumber: string_value
+              address: string_value
+              aptUnit: string_value
+              city: string_value
+              state: string_value
+              zipCode: string_value
+              heardFrom: string_value
+              isSubscribed: true
       parameters:
         - name: Authorization
           in: header
@@ -1168,8 +1526,30 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example me
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/me/push-token:
@@ -1182,9 +1562,9 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              example:
-                pushToken: ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]
+              $ref: "#/components/schemas/updatePushTokenSchema"
+            example:
+              pushToken: string_value
       parameters:
         - name: Authorization
           in: header
@@ -1199,8 +1579,30 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example push-token
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/:id:
@@ -1223,11 +1625,32 @@ paths:
               example:
                 success: true
                 data:
-                  - id: example-uuid-1234
-                    name: Example :id
+                  - id: string_value
+                    customerCode: string_value
+                    email: string_value
+                    password: string_value
+                    name: string_value
+                    roleId: string_value
+                    authProvider: string_value
+                    providerId: string_value
+                    isSubscribed: true
+                    pushToken: string_value
+                    quickbooksCustomerId: string_value
+                    isBlocked: true
+                    status: string_value
+                    stripeCustomerId: string_value
+                    firstName: string_value
+                    lastName: string_value
+                    phoneNumber: string_value
+                    address: string_value
+                    aptUnit: string_value
+                    city: string_value
+                    state: string_value
+                    zipCode: string_value
+                    heardFrom: string_value
+                    distributorId: string_value
                     createdAt: 2026-09-29T12:00:00.000Z
                     updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
     patch:
       tags:
         - 📱 Mobile App (Customer) > Users
@@ -1273,8 +1696,30 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example :id
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/:id/block:
@@ -1304,8 +1749,30 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example block
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/:id/unblock:
@@ -1330,8 +1797,30 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example unblock
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/roles:
@@ -1377,12 +1866,13 @@ paths:
               example:
                 success: true
                 data:
-                  - userId: user-uuid-1
-                    userName: Admin User
-                    userEmail: admin@example.com
-                    roleId: role-uuid-1
-                    roleName: admin
-                total: 1
+                  - id: string_value
+                    roleCode: string_value
+                    name: string_value
+                    description: string_value
+                    permissions: string_value
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Roles
@@ -1391,13 +1881,13 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              example:
-                name: editor
-                description: Content editor
-                permissions:
-                  - read:content
-                  - write:content
+              $ref: "#/components/schemas/createRoleSchema"
+            example:
+              roleCode: string_value
+              name: string_value
+              description: string_value
+              permissions:
+                - {}
       parameters:
         - name: Authorization
           in: header
@@ -1417,8 +1907,11 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example roles
+                  id: string_value
+                  roleCode: string_value
+                  name: string_value
+                  description: string_value
+                  permissions: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /roles/:id:
@@ -1440,11 +1933,13 @@ paths:
               example:
                 success: true
                 data:
-                  - id: example-uuid-1234
-                    name: Example :id
+                  - id: string_value
+                    roleCode: string_value
+                    name: string_value
+                    description: string_value
+                    permissions: string_value
                     createdAt: 2026-09-29T12:00:00.000Z
                     updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
     put:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Roles
@@ -1474,8 +1969,11 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example :id
+                  id: string_value
+                  roleCode: string_value
+                  name: string_value
+                  description: string_value
+                  permissions: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     delete:
@@ -1496,8 +1994,11 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example :id
+                  id: string_value
+                  roleCode: string_value
+                  name: string_value
+                  description: string_value
+                  permissions: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /items:
@@ -1519,11 +2020,23 @@ paths:
               example:
                 success: true
                 data:
-                  - id: example-uuid-1234
-                    name: Example items
+                  - id: string_value
+                    itemCode: string_value
+                    name: string_value
+                    description: string_value
+                    categoryId: string_value
+                    subcategoryId: string_value
+                    photos: string_value
+                    buyingUnit: string_value
+                    buyingPrice: 123
+                    contents: 123
+                    singleItemUnit: string_value
+                    costPerUnit: 123
+                    distributorId: string_value
+                    sourceId: string_value
+                    isArchived: true
                     createdAt: 2026-09-29T12:00:00.000Z
                     updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Items
@@ -1548,8 +2061,21 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example items
+                  id: string_value
+                  itemCode: string_value
+                  name: string_value
+                  description: string_value
+                  categoryId: string_value
+                  subcategoryId: string_value
+                  photos: string_value
+                  buyingUnit: string_value
+                  buyingPrice: 123
+                  contents: 123
+                  singleItemUnit: string_value
+                  costPerUnit: 123
+                  distributorId: string_value
+                  sourceId: string_value
+                  isArchived: true
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /items/:id:
@@ -1571,11 +2097,23 @@ paths:
               example:
                 success: true
                 data:
-                  - id: example-uuid-1234
-                    name: Example :id
+                  - id: string_value
+                    itemCode: string_value
+                    name: string_value
+                    description: string_value
+                    categoryId: string_value
+                    subcategoryId: string_value
+                    photos: string_value
+                    buyingUnit: string_value
+                    buyingPrice: 123
+                    contents: 123
+                    singleItemUnit: string_value
+                    costPerUnit: 123
+                    distributorId: string_value
+                    sourceId: string_value
+                    isArchived: true
                     createdAt: 2026-09-29T12:00:00.000Z
                     updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
     patch:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Items
@@ -1600,8 +2138,21 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example :id
+                  id: string_value
+                  itemCode: string_value
+                  name: string_value
+                  description: string_value
+                  categoryId: string_value
+                  subcategoryId: string_value
+                  photos: string_value
+                  buyingUnit: string_value
+                  buyingPrice: 123
+                  contents: 123
+                  singleItemUnit: string_value
+                  costPerUnit: 123
+                  distributorId: string_value
+                  sourceId: string_value
+                  isArchived: true
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     delete:
@@ -1622,8 +2173,21 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example :id
+                  id: string_value
+                  itemCode: string_value
+                  name: string_value
+                  description: string_value
+                  categoryId: string_value
+                  subcategoryId: string_value
+                  photos: string_value
+                  buyingUnit: string_value
+                  buyingPrice: 123
+                  contents: 123
+                  singleItemUnit: string_value
+                  costPerUnit: 123
+                  distributorId: string_value
+                  sourceId: string_value
+                  isArchived: true
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /distributors:
@@ -1645,11 +2209,23 @@ paths:
               example:
                 success: true
                 data:
-                  - id: example-uuid-1234
-                    name: Example distributors
+                  - id: string_value
+                    distributorCode: string_value
+                    name: string_value
+                    address: string_value
+                    contactEmail: string_value
+                    quickbooksCustomerId: string_value
+                    status: string_value
+                    city: string_value
+                    state: string_value
+                    zipCode: string_value
+                    paymentTerms: string_value
+                    deliverySchedule: string_value
+                    contacts: string_value
+                    documents: string_value
+                    notes: string_value
                     createdAt: 2026-09-29T12:00:00.000Z
                     updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Distributors
@@ -1674,8 +2250,21 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example distributors
+                  id: string_value
+                  distributorCode: string_value
+                  name: string_value
+                  address: string_value
+                  contactEmail: string_value
+                  quickbooksCustomerId: string_value
+                  status: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  paymentTerms: string_value
+                  deliverySchedule: string_value
+                  contacts: string_value
+                  documents: string_value
+                  notes: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /distributors/:id:
@@ -1697,11 +2286,23 @@ paths:
               example:
                 success: true
                 data:
-                  - id: example-uuid-1234
-                    name: Example :id
+                  - id: string_value
+                    distributorCode: string_value
+                    name: string_value
+                    address: string_value
+                    contactEmail: string_value
+                    quickbooksCustomerId: string_value
+                    status: string_value
+                    city: string_value
+                    state: string_value
+                    zipCode: string_value
+                    paymentTerms: string_value
+                    deliverySchedule: string_value
+                    contacts: string_value
+                    documents: string_value
+                    notes: string_value
                     createdAt: 2026-09-29T12:00:00.000Z
                     updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
     patch:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Distributors
@@ -1726,8 +2327,21 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example :id
+                  id: string_value
+                  distributorCode: string_value
+                  name: string_value
+                  address: string_value
+                  contactEmail: string_value
+                  quickbooksCustomerId: string_value
+                  status: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  paymentTerms: string_value
+                  deliverySchedule: string_value
+                  contacts: string_value
+                  documents: string_value
+                  notes: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     delete:
@@ -1748,8 +2362,21 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example :id
+                  id: string_value
+                  distributorCode: string_value
+                  name: string_value
+                  address: string_value
+                  contactEmail: string_value
+                  quickbooksCustomerId: string_value
+                  status: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  paymentTerms: string_value
+                  deliverySchedule: string_value
+                  contacts: string_value
+                  documents: string_value
+                  notes: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /sources:
@@ -1771,11 +2398,18 @@ paths:
               example:
                 success: true
                 data:
-                  - id: example-uuid-1234
-                    name: Example sources
+                  - id: string_value
+                    sourceCode: string_value
+                    name: string_value
+                    address: string_value
+                    city: string_value
+                    state: string_value
+                    zipCode: string_value
+                    logoUrl: string_value
+                    description: string_value
+                    distributorId: string_value
                     createdAt: 2026-09-29T12:00:00.000Z
                     updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Sources
@@ -1800,8 +2434,16 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example sources
+                  id: string_value
+                  sourceCode: string_value
+                  name: string_value
+                  address: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  logoUrl: string_value
+                  description: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /sources/:id:
@@ -1823,11 +2465,18 @@ paths:
               example:
                 success: true
                 data:
-                  - id: example-uuid-1234
-                    name: Example :id
+                  - id: string_value
+                    sourceCode: string_value
+                    name: string_value
+                    address: string_value
+                    city: string_value
+                    state: string_value
+                    zipCode: string_value
+                    logoUrl: string_value
+                    description: string_value
+                    distributorId: string_value
                     createdAt: 2026-09-29T12:00:00.000Z
                     updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
     patch:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Sources
@@ -1852,8 +2501,16 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example :id
+                  id: string_value
+                  sourceCode: string_value
+                  name: string_value
+                  address: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  logoUrl: string_value
+                  description: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     delete:
@@ -1874,8 +2531,16 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example :id
+                  id: string_value
+                  sourceCode: string_value
+                  name: string_value
+                  address: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  logoUrl: string_value
+                  description: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /inventory:
@@ -1897,11 +2562,15 @@ paths:
               example:
                 success: true
                 data:
-                  - id: example-uuid-1234
-                    name: Example inventory
+                  - id: string_value
+                    itemId: string_value
+                    distributorOrderId: string_value
+                    quantity: 123
+                    location: string_value
+                    expirationDate: 2026-09-29T12:00:00.000Z
+                    status: string_value
                     createdAt: 2026-09-29T12:00:00.000Z
                     updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Inventory
@@ -1926,8 +2595,13 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example inventory
+                  id: string_value
+                  itemId: string_value
+                  distributorOrderId: string_value
+                  quantity: 123
+                  location: string_value
+                  expirationDate: 2026-09-29T12:00:00.000Z
+                  status: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /inventory/:id:
@@ -1949,11 +2623,15 @@ paths:
               example:
                 success: true
                 data:
-                  - id: example-uuid-1234
-                    name: Example :id
+                  - id: string_value
+                    itemId: string_value
+                    distributorOrderId: string_value
+                    quantity: 123
+                    location: string_value
+                    expirationDate: 2026-09-29T12:00:00.000Z
+                    status: string_value
                     createdAt: 2026-09-29T12:00:00.000Z
                     updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
     patch:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Inventory
@@ -1978,8 +2656,13 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example :id
+                  id: string_value
+                  itemId: string_value
+                  distributorOrderId: string_value
+                  quantity: 123
+                  location: string_value
+                  expirationDate: 2026-09-29T12:00:00.000Z
+                  status: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     delete:
@@ -2000,8 +2683,13 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example :id
+                  id: string_value
+                  itemId: string_value
+                  distributorOrderId: string_value
+                  quantity: 123
+                  location: string_value
+                  expirationDate: 2026-09-29T12:00:00.000Z
+                  status: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /receiving/deliveries:
@@ -2052,11 +2740,7 @@ paths:
             application/json:
               example:
                 success: true
-                data:
-                  id: example-uuid-1234
-                  name: Example validate
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
+                data: {}
   /coolers:
     get:
       tags:
@@ -2076,11 +2760,11 @@ paths:
               example:
                 success: true
                 data:
-                  - id: example-uuid-1234
-                    name: Example coolers
+                  - id: string_value
+                    status: string_value
+                    customerId: string_value
                     createdAt: 2026-09-29T12:00:00.000Z
                     updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Coolers
@@ -2105,8 +2789,9 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example coolers
+                  id: string_value
+                  status: string_value
+                  customerId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /coolers/:id:
@@ -2128,11 +2813,11 @@ paths:
               example:
                 success: true
                 data:
-                  - id: example-uuid-1234
-                    name: Example :id
+                  - id: string_value
+                    status: string_value
+                    customerId: string_value
                     createdAt: 2026-09-29T12:00:00.000Z
                     updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
     patch:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Coolers
@@ -2157,8 +2842,9 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example :id
+                  id: string_value
+                  status: string_value
+                  customerId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     delete:
@@ -2179,8 +2865,9 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example :id
+                  id: string_value
+                  status: string_value
+                  customerId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /notification-rules:
@@ -2230,11 +2917,7 @@ paths:
             application/json:
               example:
                 success: true
-                data:
-                  id: example-uuid-1234
-                  name: Example notification-rules
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
+                data: {}
   /notification-rules/:id:
     get:
       tags:
@@ -2282,11 +2965,7 @@ paths:
             application/json:
               example:
                 success: true
-                data:
-                  id: example-uuid-1234
-                  name: Example :id
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
+                data: {}
     delete:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
@@ -2304,11 +2983,7 @@ paths:
             application/json:
               example:
                 success: true
-                data:
-                  id: example-uuid-1234
-                  name: Example :id
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
+                data: {}
   /scheduled-notifications:
     get:
       tags:
@@ -2356,11 +3031,7 @@ paths:
             application/json:
               example:
                 success: true
-                data:
-                  id: example-uuid-1234
-                  name: Example scheduled-notifications
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
+                data: {}
   /scheduled-notifications/:id:
     get:
       tags:
@@ -2408,11 +3079,7 @@ paths:
             application/json:
               example:
                 success: true
-                data:
-                  id: example-uuid-1234
-                  name: Example :id
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
+                data: {}
     delete:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
@@ -2430,11 +3097,7 @@ paths:
             application/json:
               example:
                 success: true
-                data:
-                  id: example-uuid-1234
-                  name: Example :id
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
+                data: {}
   /api/v1/stripe/webhook:
     post:
       tags:
@@ -2466,11 +3129,7 @@ paths:
             application/json:
               example:
                 success: true
-                data:
-                  id: example-uuid-1234
-                  name: Example webhook
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
+                data: {}
   /api/v1/user-notifications:
     get:
       tags:
@@ -2507,11 +3166,7 @@ paths:
             application/json:
               example:
                 success: true
-                data:
-                  id: example-uuid-1234
-                  name: Example read
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
+                data: {}
   /api/v1/user-notifications/mark-all-read:
     post:
       tags:
@@ -2617,8 +3272,21 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example items
+                  id: string_value
+                  itemCode: string_value
+                  name: string_value
+                  description: string_value
+                  categoryId: string_value
+                  subcategoryId: string_value
+                  photos: string_value
+                  buyingUnit: string_value
+                  buyingPrice: 123
+                  contents: 123
+                  singleItemUnit: string_value
+                  costPerUnit: 123
+                  distributorId: string_value
+                  sourceId: string_value
+                  isArchived: true
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/me/payment-methods/setup-intent:
@@ -2647,8 +3315,30 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example setup-intent
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/me/payment-methods:
@@ -2694,11 +3384,32 @@ paths:
               example:
                 success: true
                 data:
-                  - id: example-uuid-1234
-                    name: Example payment-methods
-                    createdAt: 2026-09-29T12:00:00.000Z
-                    updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/me/payment-methods/{id}/default:
     patch:
       tags:
@@ -2729,8 +3440,30 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example default
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/me/payment-methods/{id}:
@@ -2763,8 +3496,30 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/{id}:
@@ -2780,8 +3535,27 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  orderCode: string_value
+                  orderNumber: 123
+                  type: string_value
+                  distributorId: string_value
+                  communicationChannel: string_value
+                  status: string_value
+                  quickbooksInvoiceId: string_value
+                  totalPrice: 123
+                  deliveryFee: 123
+                  deliveryDate: 2026-09-29T12:00:00.000Z
+                  paymentStatus: string_value
+                  stripePaymentIntentId: string_value
+                  deliveryCode: string_value
+                  packerId: string_value
+                  coolerId: string_value
+                  packingStartedAt: 2026-09-29T12:00:00.000Z
+                  coolerReadyAt: 2026-09-29T12:00:00.000Z
+                  loadedAt: 2026-09-29T12:00:00.000Z
+                  receivedAt: 2026-09-29T12:00:00.000Z
+                  validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     patch:
@@ -2796,8 +3570,27 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  orderCode: string_value
+                  orderNumber: 123
+                  type: string_value
+                  distributorId: string_value
+                  communicationChannel: string_value
+                  status: string_value
+                  quickbooksInvoiceId: string_value
+                  totalPrice: 123
+                  deliveryFee: 123
+                  deliveryDate: 2026-09-29T12:00:00.000Z
+                  paymentStatus: string_value
+                  stripePaymentIntentId: string_value
+                  deliveryCode: string_value
+                  packerId: string_value
+                  coolerId: string_value
+                  packingStartedAt: 2026-09-29T12:00:00.000Z
+                  coolerReadyAt: 2026-09-29T12:00:00.000Z
+                  loadedAt: 2026-09-29T12:00:00.000Z
+                  receivedAt: 2026-09-29T12:00:00.000Z
+                  validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/{id}/status:
@@ -2813,9 +3606,37 @@ paths:
               example:
                 success: true
                 data:
-                  id: order-uuid-1
-                  orderCode: ORD-10001
-                  status: packing
+                  id: string_value
+                  orderCode: string_value
+                  orderNumber: 123
+                  type: string_value
+                  distributorId: string_value
+                  communicationChannel: string_value
+                  status: string_value
+                  quickbooksInvoiceId: string_value
+                  totalPrice: 123
+                  deliveryFee: 123
+                  deliveryDate: 2026-09-29T12:00:00.000Z
+                  paymentStatus: string_value
+                  stripePaymentIntentId: string_value
+                  deliveryCode: string_value
+                  packerId: string_value
+                  coolerId: string_value
+                  packingStartedAt: 2026-09-29T12:00:00.000Z
+                  coolerReadyAt: 2026-09-29T12:00:00.000Z
+                  loadedAt: 2026-09-29T12:00:00.000Z
+                  receivedAt: 2026-09-29T12:00:00.000Z
+                  validatedAt: 2026-09-29T12:00:00.000Z
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/updateOrderStatusSchema"
+            example:
+              status: requested | packing | on_route | delivered | cooler_pickup | return |
+                cancelled | archived
   /api/v1/products/{id}/suppliers:
     get:
       summary: Get Product Suppliers
@@ -2829,11 +3650,19 @@ paths:
               example:
                 success: true
                 data:
-                  - id: example-uuid-1234
-                    name: Example suppliers
+                  - id: string_value
+                    productId: string_value
+                    itemId: string_value
+                    merchandisingName: string_value
+                    description: string_value
+                    marginSugPrice: 123
+                    sellingPrice: 123
+                    finalMargin: string_value
+                    isLive: true
+                    position: 123
+                    isArchived: true
                     createdAt: 2026-09-29T12:00:00.000Z
                     updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
   /api/v1/subcategories/{id}:
     patch:
       summary: Update Subcategory
@@ -2847,8 +3676,9 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  categoryId: string_value
+                  name: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     delete:
@@ -2863,8 +3693,9 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  categoryId: string_value
+                  name: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/{id}/assign:
@@ -2880,10 +3711,36 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example assign
+                  id: string_value
+                  orderCode: string_value
+                  orderNumber: 123
+                  type: string_value
+                  distributorId: string_value
+                  communicationChannel: string_value
+                  status: string_value
+                  quickbooksInvoiceId: string_value
+                  totalPrice: 123
+                  deliveryFee: 123
+                  deliveryDate: 2026-09-29T12:00:00.000Z
+                  paymentStatus: string_value
+                  stripePaymentIntentId: string_value
+                  deliveryCode: string_value
+                  packerId: string_value
+                  coolerId: string_value
+                  packingStartedAt: 2026-09-29T12:00:00.000Z
+                  coolerReadyAt: 2026-09-29T12:00:00.000Z
+                  loadedAt: 2026-09-29T12:00:00.000Z
+                  receivedAt: 2026-09-29T12:00:00.000Z
+                  validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/assignOrderSchema"
+            example:
+              assignedStaffId: string_value
   /api/v1/orders/{id}/assign-packer:
     post:
       summary: Assign Packer
@@ -2897,8 +3754,27 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example assign-packer
+                  id: string_value
+                  orderCode: string_value
+                  orderNumber: 123
+                  type: string_value
+                  distributorId: string_value
+                  communicationChannel: string_value
+                  status: string_value
+                  quickbooksInvoiceId: string_value
+                  totalPrice: 123
+                  deliveryFee: 123
+                  deliveryDate: 2026-09-29T12:00:00.000Z
+                  paymentStatus: string_value
+                  stripePaymentIntentId: string_value
+                  deliveryCode: string_value
+                  packerId: string_value
+                  coolerId: string_value
+                  packingStartedAt: 2026-09-29T12:00:00.000Z
+                  coolerReadyAt: 2026-09-29T12:00:00.000Z
+                  loadedAt: 2026-09-29T12:00:00.000Z
+                  receivedAt: 2026-09-29T12:00:00.000Z
+                  validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/{id}/assign-cooler:
@@ -2914,8 +3790,27 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example assign-cooler
+                  id: string_value
+                  orderCode: string_value
+                  orderNumber: 123
+                  type: string_value
+                  distributorId: string_value
+                  communicationChannel: string_value
+                  status: string_value
+                  quickbooksInvoiceId: string_value
+                  totalPrice: 123
+                  deliveryFee: 123
+                  deliveryDate: 2026-09-29T12:00:00.000Z
+                  paymentStatus: string_value
+                  stripePaymentIntentId: string_value
+                  deliveryCode: string_value
+                  packerId: string_value
+                  coolerId: string_value
+                  packingStartedAt: 2026-09-29T12:00:00.000Z
+                  coolerReadyAt: 2026-09-29T12:00:00.000Z
+                  loadedAt: 2026-09-29T12:00:00.000Z
+                  receivedAt: 2026-09-29T12:00:00.000Z
+                  validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/{id}/start-packing:
@@ -2931,8 +3826,27 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example start-packing
+                  id: string_value
+                  orderCode: string_value
+                  orderNumber: 123
+                  type: string_value
+                  distributorId: string_value
+                  communicationChannel: string_value
+                  status: string_value
+                  quickbooksInvoiceId: string_value
+                  totalPrice: 123
+                  deliveryFee: 123
+                  deliveryDate: 2026-09-29T12:00:00.000Z
+                  paymentStatus: string_value
+                  stripePaymentIntentId: string_value
+                  deliveryCode: string_value
+                  packerId: string_value
+                  coolerId: string_value
+                  packingStartedAt: 2026-09-29T12:00:00.000Z
+                  coolerReadyAt: 2026-09-29T12:00:00.000Z
+                  loadedAt: 2026-09-29T12:00:00.000Z
+                  receivedAt: 2026-09-29T12:00:00.000Z
+                  validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/{id}/cooler-ready:
@@ -2948,8 +3862,27 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example cooler-ready
+                  id: string_value
+                  orderCode: string_value
+                  orderNumber: 123
+                  type: string_value
+                  distributorId: string_value
+                  communicationChannel: string_value
+                  status: string_value
+                  quickbooksInvoiceId: string_value
+                  totalPrice: 123
+                  deliveryFee: 123
+                  deliveryDate: 2026-09-29T12:00:00.000Z
+                  paymentStatus: string_value
+                  stripePaymentIntentId: string_value
+                  deliveryCode: string_value
+                  packerId: string_value
+                  coolerId: string_value
+                  packingStartedAt: 2026-09-29T12:00:00.000Z
+                  coolerReadyAt: 2026-09-29T12:00:00.000Z
+                  loadedAt: 2026-09-29T12:00:00.000Z
+                  receivedAt: 2026-09-29T12:00:00.000Z
+                  validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/{id}/loaded:
@@ -2965,8 +3898,27 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example loaded
+                  id: string_value
+                  orderCode: string_value
+                  orderNumber: 123
+                  type: string_value
+                  distributorId: string_value
+                  communicationChannel: string_value
+                  status: string_value
+                  quickbooksInvoiceId: string_value
+                  totalPrice: 123
+                  deliveryFee: 123
+                  deliveryDate: 2026-09-29T12:00:00.000Z
+                  paymentStatus: string_value
+                  stripePaymentIntentId: string_value
+                  deliveryCode: string_value
+                  packerId: string_value
+                  coolerId: string_value
+                  packingStartedAt: 2026-09-29T12:00:00.000Z
+                  coolerReadyAt: 2026-09-29T12:00:00.000Z
+                  loadedAt: 2026-09-29T12:00:00.000Z
+                  receivedAt: 2026-09-29T12:00:00.000Z
+                  validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/{id}:
@@ -2982,8 +3934,30 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     patch:
@@ -2998,10 +3972,53 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/updateUserSchema"
+            example:
+              name: string_value
+              firstName: string_value
+              lastName: string_value
+              phoneNumber: string_value
+              address: string_value
+              aptUnit: string_value
+              city: string_value
+              state: string_value
+              zipCode: string_value
+              heardFrom: string_value
+              role: string_value
+              status: string_value
+              isSubscribed: true
+              isBlocked: true
+              distributorId: string_value
   /api/v1/users/{id}/block:
     post:
       summary: Block User
@@ -3015,8 +4032,30 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example block
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/{id}/unblock:
@@ -3032,8 +4071,30 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example unblock
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/roles/{id}:
@@ -3049,8 +4110,11 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  roleCode: string_value
+                  name: string_value
+                  description: string_value
+                  permissions: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     put:
@@ -3065,8 +4129,11 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  roleCode: string_value
+                  name: string_value
+                  description: string_value
+                  permissions: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     delete:
@@ -3081,8 +4148,11 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  roleCode: string_value
+                  name: string_value
+                  description: string_value
+                  permissions: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/items:
@@ -3098,11 +4168,70 @@ paths:
               example:
                 success: true
                 data:
-                  - id: example-uuid-1234
-                    name: Example items
+                  - id: string_value
+                    itemCode: string_value
+                    name: string_value
+                    description: string_value
+                    categoryId: string_value
+                    subcategoryId: string_value
+                    photos: string_value
+                    buyingUnit: string_value
+                    buyingPrice: 123
+                    contents: 123
+                    singleItemUnit: string_value
+                    costPerUnit: 123
+                    distributorId: string_value
+                    sourceId: string_value
+                    isArchived: true
                     createdAt: 2026-09-29T12:00:00.000Z
                     updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
+    post:
+      summary: Endpoint
+      tags:
+        - Other Endpoints
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: string_value
+                  itemCode: string_value
+                  name: string_value
+                  description: string_value
+                  categoryId: string_value
+                  subcategoryId: string_value
+                  photos: string_value
+                  buyingUnit: string_value
+                  buyingPrice: 123
+                  contents: 123
+                  singleItemUnit: string_value
+                  costPerUnit: 123
+                  distributorId: string_value
+                  sourceId: string_value
+                  isArchived: true
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/createItemSchema"
+            example:
+              name: string_value
+              category: string_value
+              subcategoryId: string_value
+              description: string_value
+              photos:
+                - {}
+              buyingUnit: string_value
+              buyingPrice: 123
+              contents: 123
+              singleItemUnit: string_value
+              distributorId: string_value
+              sourceId: string_value
   /api/v1/items/{id}:
     get:
       summary: Get Items By ID
@@ -3116,8 +4245,21 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  itemCode: string_value
+                  name: string_value
+                  description: string_value
+                  categoryId: string_value
+                  subcategoryId: string_value
+                  photos: string_value
+                  buyingUnit: string_value
+                  buyingPrice: 123
+                  contents: 123
+                  singleItemUnit: string_value
+                  costPerUnit: 123
+                  distributorId: string_value
+                  sourceId: string_value
+                  isArchived: true
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     post:
@@ -3132,8 +4274,21 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  itemCode: string_value
+                  name: string_value
+                  description: string_value
+                  categoryId: string_value
+                  subcategoryId: string_value
+                  photos: string_value
+                  buyingUnit: string_value
+                  buyingPrice: 123
+                  contents: 123
+                  singleItemUnit: string_value
+                  costPerUnit: 123
+                  distributorId: string_value
+                  sourceId: string_value
+                  isArchived: true
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     patch:
@@ -3148,10 +4303,41 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  itemCode: string_value
+                  name: string_value
+                  description: string_value
+                  categoryId: string_value
+                  subcategoryId: string_value
+                  photos: string_value
+                  buyingUnit: string_value
+                  buyingPrice: 123
+                  contents: 123
+                  singleItemUnit: string_value
+                  costPerUnit: 123
+                  distributorId: string_value
+                  sourceId: string_value
+                  isArchived: true
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/updateItemSchema"
+            example:
+              name: string_value
+              category: string_value
+              subcategoryId: string_value
+              description: string_value
+              photos:
+                - {}
+              buyingUnit: string_value
+              buyingPrice: 123
+              contents: 123
+              singleItemUnit: string_value
+              distributorId: string_value
+              sourceId: string_value
     delete:
       summary: Delete Items
       tags:
@@ -3164,8 +4350,21 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  itemCode: string_value
+                  name: string_value
+                  description: string_value
+                  categoryId: string_value
+                  subcategoryId: string_value
+                  photos: string_value
+                  buyingUnit: string_value
+                  buyingPrice: 123
+                  contents: 123
+                  singleItemUnit: string_value
+                  costPerUnit: 123
+                  distributorId: string_value
+                  sourceId: string_value
+                  isArchived: true
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/distributors:
@@ -3181,11 +4380,70 @@ paths:
               example:
                 success: true
                 data:
-                  - id: dist-uuid-1
-                    name: Prime Meats LLC
-                    contactEmail: contact@primemeats.com
-                    status: active
-                total: 1
+                  - id: string_value
+                    distributorCode: string_value
+                    name: string_value
+                    address: string_value
+                    contactEmail: string_value
+                    quickbooksCustomerId: string_value
+                    status: string_value
+                    city: string_value
+                    state: string_value
+                    zipCode: string_value
+                    paymentTerms: string_value
+                    deliverySchedule: string_value
+                    contacts: string_value
+                    documents: string_value
+                    notes: string_value
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+    post:
+      summary: Endpoint
+      tags:
+        - Other Endpoints
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: string_value
+                  distributorCode: string_value
+                  name: string_value
+                  address: string_value
+                  contactEmail: string_value
+                  quickbooksCustomerId: string_value
+                  status: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  paymentTerms: string_value
+                  deliverySchedule: string_value
+                  contacts: string_value
+                  documents: string_value
+                  notes: string_value
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/createDistributorSchema"
+            example:
+              name: string_value
+              address: string_value
+              city: string_value
+              state: string_value
+              zipCode: string_value
+              paymentTerms: string_value
+              deliverySchedule: {}
+              contacts:
+                - {}
+              documents:
+                - {}
+              notes: string_value
   /api/v1/distributors/{id}:
     get:
       summary: Get Distributors By ID
@@ -3199,8 +4457,21 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  distributorCode: string_value
+                  name: string_value
+                  address: string_value
+                  contactEmail: string_value
+                  quickbooksCustomerId: string_value
+                  status: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  paymentTerms: string_value
+                  deliverySchedule: string_value
+                  contacts: string_value
+                  documents: string_value
+                  notes: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     post:
@@ -3215,8 +4486,21 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  distributorCode: string_value
+                  name: string_value
+                  address: string_value
+                  contactEmail: string_value
+                  quickbooksCustomerId: string_value
+                  status: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  paymentTerms: string_value
+                  deliverySchedule: string_value
+                  contacts: string_value
+                  documents: string_value
+                  notes: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     patch:
@@ -3231,8 +4515,21 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  distributorCode: string_value
+                  name: string_value
+                  address: string_value
+                  contactEmail: string_value
+                  quickbooksCustomerId: string_value
+                  status: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  paymentTerms: string_value
+                  deliverySchedule: string_value
+                  contacts: string_value
+                  documents: string_value
+                  notes: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     delete:
@@ -3247,8 +4544,21 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  distributorCode: string_value
+                  name: string_value
+                  address: string_value
+                  contactEmail: string_value
+                  quickbooksCustomerId: string_value
+                  status: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  paymentTerms: string_value
+                  deliverySchedule: string_value
+                  contacts: string_value
+                  documents: string_value
+                  notes: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/sources:
@@ -3264,12 +4574,56 @@ paths:
               example:
                 success: true
                 data:
-                  - id: source-uuid-1
-                    name: Local Farm
-                    distributorId: dist-uuid-1
-                    city: Austin
-                    state: TX
-                total: 1
+                  - id: string_value
+                    sourceCode: string_value
+                    name: string_value
+                    address: string_value
+                    city: string_value
+                    state: string_value
+                    zipCode: string_value
+                    logoUrl: string_value
+                    description: string_value
+                    distributorId: string_value
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+    post:
+      summary: Endpoint
+      tags:
+        - Other Endpoints
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: string_value
+                  sourceCode: string_value
+                  name: string_value
+                  address: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  logoUrl: string_value
+                  description: string_value
+                  distributorId: string_value
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/createSourceSchema"
+            example:
+              name: string_value
+              distributorId: string_value
+              address: string_value
+              city: string_value
+              state: string_value
+              zipCode: string_value
+              logoUrl: string_value
+              description: string_value
   /api/v1/sources/{id}:
     get:
       summary: Get Sources By ID
@@ -3283,8 +4637,16 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  sourceCode: string_value
+                  name: string_value
+                  address: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  logoUrl: string_value
+                  description: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     post:
@@ -3299,8 +4661,16 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  sourceCode: string_value
+                  name: string_value
+                  address: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  logoUrl: string_value
+                  description: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     patch:
@@ -3315,8 +4685,16 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  sourceCode: string_value
+                  name: string_value
+                  address: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  logoUrl: string_value
+                  description: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     delete:
@@ -3331,8 +4709,16 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  sourceCode: string_value
+                  name: string_value
+                  address: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  logoUrl: string_value
+                  description: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/inventory:
@@ -3386,17 +4772,50 @@ paths:
                             type: string
                             nullable: true
               example:
-                - category: Beef
-                  items:
-                    - OrderCode: ORD-10001
-                      Distributor name: Prime Meats LLC
-                      source name: Local Farm
-                      Delivery Date: 2026-10-05T00:00:00.000Z
-                      purchased: 50
-                      quantity: 45
-                      unit: lbs
-                      location: Warehouse A
-                      address: 123 Storage Rd
+                success: true
+                data:
+                  - id: string_value
+                    itemId: string_value
+                    distributorOrderId: string_value
+                    quantity: 123
+                    location: string_value
+                    expirationDate: 2026-09-29T12:00:00.000Z
+                    status: string_value
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+    post:
+      summary: Endpoint
+      tags:
+        - Other Endpoints
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: string_value
+                  itemId: string_value
+                  distributorOrderId: string_value
+                  quantity: 123
+                  location: string_value
+                  expirationDate: 2026-09-29T12:00:00.000Z
+                  status: string_value
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/createInventorySchema"
+            example:
+              itemId: string_value
+              distributorOrderId: string_value
+              quantity: 123
+              location: string_value
+              expirationDate: string_value
+              status: in_stock | reserved | picked | shipped | wasted
   /api/v1/inventory/{id}:
     get:
       summary: Get Inventory By ID
@@ -3410,8 +4829,13 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  itemId: string_value
+                  distributorOrderId: string_value
+                  quantity: 123
+                  location: string_value
+                  expirationDate: 2026-09-29T12:00:00.000Z
+                  status: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     post:
@@ -3426,8 +4850,13 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  itemId: string_value
+                  distributorOrderId: string_value
+                  quantity: 123
+                  location: string_value
+                  expirationDate: 2026-09-29T12:00:00.000Z
+                  status: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     patch:
@@ -3442,8 +4871,13 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  itemId: string_value
+                  distributorOrderId: string_value
+                  quantity: 123
+                  location: string_value
+                  expirationDate: 2026-09-29T12:00:00.000Z
+                  status: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     delete:
@@ -3458,8 +4892,13 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  itemId: string_value
+                  distributorOrderId: string_value
+                  quantity: 123
+                  location: string_value
+                  expirationDate: 2026-09-29T12:00:00.000Z
+                  status: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/receiving/deliveries:
@@ -3492,11 +4931,7 @@ paths:
             application/json:
               example:
                 success: true
-                data:
-                  id: example-uuid-1234
-                  name: Example validate
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
+                data: {}
   /api/v1/coolers:
     get:
       summary: Get All Coolers
@@ -3510,11 +4945,11 @@ paths:
               example:
                 success: true
                 data:
-                  - id: example-uuid-1234
-                    name: Example coolers
+                  - id: string_value
+                    status: string_value
+                    customerId: string_value
                     createdAt: 2026-09-29T12:00:00.000Z
                     updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
   /api/v1/coolers/{id}:
     get:
       summary: Get Coolers By ID
@@ -3528,8 +4963,9 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  status: string_value
+                  customerId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     post:
@@ -3544,8 +4980,9 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  status: string_value
+                  customerId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     patch:
@@ -3560,8 +4997,9 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  status: string_value
+                  customerId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
     delete:
@@ -3576,8 +5014,9 @@ paths:
               example:
                 success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  status: string_value
+                  customerId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/notification-rules:
@@ -3610,11 +5049,7 @@ paths:
             application/json:
               example:
                 success: true
-                data:
-                  id: example-uuid-1234
-                  name: Example id
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
+                data: {}
     post:
       summary: Create Notification Rules
       tags:
@@ -3626,11 +5061,7 @@ paths:
             application/json:
               example:
                 success: true
-                data:
-                  id: example-uuid-1234
-                  name: Example id
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
+                data: {}
     patch:
       summary: Update Notification Rules
       tags:
@@ -3642,11 +5073,7 @@ paths:
             application/json:
               example:
                 success: true
-                data:
-                  id: example-uuid-1234
-                  name: Example id
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
+                data: {}
     delete:
       summary: Delete Notification Rules
       tags:
@@ -3658,11 +5085,7 @@ paths:
             application/json:
               example:
                 success: true
-                data:
-                  id: example-uuid-1234
-                  name: Example id
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
+                data: {}
   /api/v1/scheduled-notifications:
     get:
       summary: Get All Scheduled Notifications
@@ -3693,11 +5116,7 @@ paths:
             application/json:
               example:
                 success: true
-                data:
-                  id: example-uuid-1234
-                  name: Example id
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
+                data: {}
     post:
       summary: Create Scheduled Notifications
       tags:
@@ -3709,11 +5128,7 @@ paths:
             application/json:
               example:
                 success: true
-                data:
-                  id: example-uuid-1234
-                  name: Example id
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
+                data: {}
     patch:
       summary: Update Scheduled Notifications
       tags:
@@ -3725,11 +5140,7 @@ paths:
             application/json:
               example:
                 success: true
-                data:
-                  id: example-uuid-1234
-                  name: Example id
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
+                data: {}
     delete:
       summary: Delete Scheduled Notifications
       tags:
@@ -3741,8 +5152,1796 @@ paths:
             application/json:
               example:
                 success: true
+                data: {}
+  /api/v1/users/admin-add:
+    post:
+      summary: Admin adds user
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Users
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
                 data:
-                  id: example-uuid-1234
-                  name: Example id
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/adminAddUserSchema"
+            example:
+              email: string_value
+              name: string_value
+              role: string_value
+              status: string_value
+              isSubscribed: true
+              isBlocked: true
+              firstName: string_value
+              lastName: string_value
+              phoneNumber: string_value
+              address: string_value
+              aptUnit: string_value
+              city: string_value
+              state: string_value
+              zipCode: string_value
+              heardFrom: string_value
+              distributorId: string_value
+  /api/v1/products/{id}:
+    patch:
+      summary: Endpoint
+      tags:
+        - Other Endpoints
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: string_value
+                  productId: string_value
+                  itemId: string_value
+                  merchandisingName: string_value
+                  description: string_value
+                  marginSugPrice: 123
+                  sellingPrice: 123
+                  finalMargin: string_value
+                  isLive: true
+                  position: 123
+                  isArchived: true
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/updateProductSchema"
+            example:
+              itemId: string_value
+              merchandisingName: string_value
+              description: string_value
+              sellingPrice: 123
+              marginSugPrice: 123
+              finalMargin: string_value
+              isLive: true
+              position: 123
+  /api/v1/inventory/store:
+    post:
+      summary: Endpoint
+      tags:
+        - Other Endpoints
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: string_value
+                  itemId: string_value
+                  distributorOrderId: string_value
+                  quantity: 123
+                  location: string_value
+                  expirationDate: 2026-09-29T12:00:00.000Z
+                  status: string_value
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/storeInventorySchema"
+            example:
+              distributorOrderId: string_value
+              items:
+                - productId: string_value
+                  quantity: 123
+                  location: string_value
+                  expirationDate: string_value
+  /api/v1/inventory/{id}/split:
+    post:
+      summary: Endpoint
+      tags:
+        - Other Endpoints
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: string_value
+                  itemId: string_value
+                  distributorOrderId: string_value
+                  quantity: 123
+                  location: string_value
+                  expirationDate: 2026-09-29T12:00:00.000Z
+                  status: string_value
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/splitInventorySchema"
+            example:
+              splits:
+                - quantity: 123
+                  location: string_value
+  /api/v1/categories/{id}:
+    patch:
+      summary: Endpoint
+      tags:
+        - Other Endpoints
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: string_value
+                  name: string_value
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/updateCategorySchema"
+            example:
+              name: string_value
+  /api/v1/users/me/delivery-milestone:
+    get:
+      summary: Get delivery milestone
+      tags:
+        - 📱 Mobile App (Customer) > Users
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
+  /api/v1/users/role/{roleName}:
+    get:
+      summary: Get users by role
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Users
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
+    post:
+      summary: Create user by role
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Users
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/createUserSchema"
+            example:
+              email: string_value
+              password: string_value
+              name: string_value
+              role: string_value
+              status: string_value
+              isSubscribed: true
+              firstName: string_value
+              lastName: string_value
+              phoneNumber: string_value
+              address: string_value
+              aptUnit: string_value
+              city: string_value
+              state: string_value
+              zipCode: string_value
+              heardFrom: string_value
+              distributorId: string_value
+  /api/v1/users/role/{roleName}/{id}:
+    get:
+      summary: Get specific user by role
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Users
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
+    patch:
+      summary: Update specific user by role
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Users
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/updateUserSchema"
+            example:
+              name: string_value
+              firstName: string_value
+              lastName: string_value
+              phoneNumber: string_value
+              address: string_value
+              aptUnit: string_value
+              city: string_value
+              state: string_value
+              zipCode: string_value
+              heardFrom: string_value
+              role: string_value
+              status: string_value
+              isSubscribed: true
+              isBlocked: true
+              distributorId: string_value
+    delete:
+      summary: Delete user by role
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Users
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: string_value
+                  customerCode: string_value
+                  email: string_value
+                  password: string_value
+                  name: string_value
+                  roleId: string_value
+                  authProvider: string_value
+                  providerId: string_value
+                  isSubscribed: true
+                  pushToken: string_value
+                  quickbooksCustomerId: string_value
+                  isBlocked: true
+                  status: string_value
+                  stripeCustomerId: string_value
+                  firstName: string_value
+                  lastName: string_value
+                  phoneNumber: string_value
+                  address: string_value
+                  aptUnit: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  heardFrom: string_value
+                  distributorId: string_value
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
+components:
+  schemas:
+    registerSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            email:
+              type: string
+              format: email
+            password:
+              type: string
+              minLength: 8
+            firstName:
+              type: string
+              minLength: 1
+            lastName:
+              type: string
+              minLength: 1
+            phoneNumber:
+              type: string
+              minLength: 1
+            address:
+              type: string
+              minLength: 1
+            aptUnit:
+              type: string
+            city:
+              type: string
+              minLength: 1
+            state:
+              type: string
+              minLength: 1
+            zipCode:
+              type: string
+              minLength: 1
+            heardFrom:
+              type: string
+          required:
+            - email
+            - password
+            - firstName
+            - lastName
+            - phoneNumber
+            - address
+            - city
+            - state
+            - zipCode
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    loginSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            email:
+              type: string
+              format: email
+            password:
+              type: string
+              minLength: 1
+          required:
+            - email
+            - password
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    socialLoginSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            email:
+              type: string
+              format: email
+            name:
+              type: string
+              minLength: 1
+            provider:
+              type: string
+              enum:
+                - google
+                - apple
+            providerId:
+              type: string
+              minLength: 1
+            idToken:
+              type: string
+              minLength: 1
+          required:
+            - email
+            - name
+            - provider
+            - providerId
+            - idToken
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    forgotPasswordSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            email:
+              type: string
+              format: email
+          required:
+            - email
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    resetPasswordSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            email:
+              type: string
+              format: email
+            newPassword:
+              type: string
+              minLength: 8
+          required:
+            - email
+            - newPassword
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    sendSignupVerificationSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            email:
+              type: string
+              format: email
+          required:
+            - email
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    verifyAuthCodeSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            email:
+              type: string
+              format: email
+            code:
+              type: string
+              minLength: 5
+              maxLength: 5
+            type:
+              type: string
+              enum:
+                - signup
+                - reset_password
+          required:
+            - email
+            - code
+            - type
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    getUsersQuerySchema:
+      type: object
+      properties:
+        query:
+          type: object
+          properties:
+            page:
+              type: integer
+              minimum: 1
+              default: 1
+            limit:
+              type: integer
+              minimum: 1
+              maximum: 100
+              default: 10
+            role:
+              type: string
+            roleId:
+              type: string
+              format: uuid
+            isBlocked:
+              type: boolean
+            status:
+              type: string
+            search:
+              type: string
+            location:
+              type: string
+            distributorId:
+              type: string
+              format: uuid
+            export:
+              type: string
+              enum:
+                - csv
+          additionalProperties: false
+      required:
+        - query
+      additionalProperties: false
+    createUserSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            email:
+              type: string
+              format: email
+            password:
+              type: string
+              minLength: 8
+            name:
+              type: string
+              minLength: 2
+            role:
+              type: string
+              default: distributor
+            status:
+              type: string
+            isSubscribed:
+              type: boolean
+            firstName:
+              type: string
+            lastName:
+              type: string
+            phoneNumber:
+              type: string
+            address:
+              type: string
+            aptUnit:
+              type: string
+            city:
+              type: string
+            state:
+              type: string
+            zipCode:
+              type: string
+            heardFrom:
+              type: string
+            distributorId:
+              type: string
+              format: uuid
+          required:
+            - email
+            - password
+            - name
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    adminAddUserSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            email:
+              type: string
+              format: email
+            name:
+              type: string
+              minLength: 2
+            role:
+              type: string
+              minLength: 1
+            status:
+              type: string
+            isSubscribed:
+              type: boolean
+            isBlocked:
+              type: boolean
+            firstName:
+              type: string
+            lastName:
+              type: string
+            phoneNumber:
+              type: string
+            address:
+              type: string
+            aptUnit:
+              type: string
+            city:
+              type: string
+            state:
+              type: string
+            zipCode:
+              type: string
+            heardFrom:
+              type: string
+            distributorId:
+              type: string
+              format: uuid
+          required:
+            - name
+            - role
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    updateUserSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            name:
+              type: string
+              minLength: 2
+            firstName:
+              type: string
+            lastName:
+              type: string
+            phoneNumber:
+              type: string
+            address:
+              type: string
+            aptUnit:
+              type: string
+            city:
+              type: string
+            state:
+              type: string
+            zipCode:
+              type: string
+            heardFrom:
+              type: string
+            role:
+              type: string
+            status:
+              type: string
+            isSubscribed:
+              type: boolean
+            isBlocked:
+              type: boolean
+            distributorId:
+              type: string
+              format: uuid
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    updateMeSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            name:
+              type: string
+              minLength: 2
+            firstName:
+              type: string
+            lastName:
+              type: string
+            phoneNumber:
+              type: string
+            address:
+              type: string
+            aptUnit:
+              type: string
+            city:
+              type: string
+            state:
+              type: string
+            zipCode:
+              type: string
+            heardFrom:
+              type: string
+            isSubscribed:
+              type: boolean
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    updatePushTokenSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            pushToken:
+              type: string
+              minLength: 1
+          required:
+            - pushToken
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    getOrdersQuerySchema:
+      type: object
+      properties:
+        query:
+          type: object
+          properties:
+            page:
+              type: integer
+              minimum: 1
+              default: 1
+            limit:
+              type: integer
+              minimum: 1
+              maximum: 100
+              default: 10
+            category:
+              type: string
+            status:
+              type: string
+              enum:
+                - requested
+                - packing
+                - on_route
+                - delivered
+                - cooler_pickup
+                - return
+                - cancelled
+                - archived
+            type:
+              type: string
+              enum:
+                - standard
+                - distributor
+            deliveryDate:
+              type: string
+            paymentStatus:
+              type: string
+              enum:
+                - unpaid
+                - paid
+                - failed
+            stripePaymentIntentId:
+              type: string
+            quickbooksInvoiceId:
+              type: string
+            deliveryCode:
+              type: string
+            export:
+              type: string
+              enum:
+                - csv
+            active:
+              type: boolean
+          additionalProperties: false
+      required:
+        - query
+      additionalProperties: false
+    createOrderSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            type:
+              type: string
+              enum:
+                - standard
+                - distributor
+              default: standard
+            customerId:
+              type: string
+              format: uuid
+            distributorId:
+              type: string
+              format: uuid
+            communicationChannel:
+              type: string
+              enum:
+                - quickbooks
+            deliveryDate:
+              type: string
+              format: date-time
+            deliveryCode:
+              type: string
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  productId:
+                    type: string
+                    format: uuid
+                  quantity:
+                    type: number
+                    exclusiveMinimum: 0
+                  frequency:
+                    type: string
+                    enum:
+                      - one_time
+                      - weekly
+                    default: one_time
+                required:
+                  - productId
+                  - quantity
+                additionalProperties: false
+              minItems: 1
+          required:
+            - items
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    updateOrderStatusSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            status:
+              type: string
+              enum:
+                - requested
+                - packing
+                - on_route
+                - delivered
+                - cooler_pickup
+                - return
+                - cancelled
+                - archived
+          required:
+            - status
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    assignOrderSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            assignedStaffId:
+              type: string
+              format: uuid
+          required:
+            - assignedStaffId
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    assignPackerSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            packerId:
+              type: string
+              format: uuid
+          required:
+            - packerId
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    assignCoolerSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            coolerId:
+              type: string
+              format: uuid
+          required:
+            - coolerId
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    editOrderSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            distributorId:
+              type: string
+              format: uuid
+            communicationChannel:
+              type: string
+              enum:
+                - quickbooks
+            status:
+              type: string
+              enum:
+                - requested
+                - packing
+                - on_route
+                - delivered
+                - cooler_pickup
+                - return
+                - cancelled
+                - archived
+            deliveryCode:
+              type: string
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  productId:
+                    type: string
+                    format: uuid
+                  quantity:
+                    type: number
+                    exclusiveMinimum: 0
+                  frequency:
+                    type: string
+                    enum:
+                      - one_time
+                      - weekly
+                    default: one_time
+                required:
+                  - productId
+                  - quantity
+                additionalProperties: false
+              minItems: 1
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    getProductsQuerySchema:
+      type: object
+      properties:
+        query:
+          type: object
+          properties:
+            category:
+              type: string
+            type:
+              type: string
+            search:
+              type: string
+            isLive:
+              type: string
+              enum:
+                - "true"
+                - "false"
+            distributorId:
+              type: string
+              format: uuid
+            sourceId:
+              type: string
+              format: uuid
+          additionalProperties: false
+      required:
+        - query
+      additionalProperties: false
+    createProductSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            itemId:
+              type: string
+              format: uuid
+            merchandisingName:
+              type: string
+              minLength: 1
+            description:
+              type: string
+            sellingPrice:
+              type: integer
+              minimum: 0
+            marginSugPrice:
+              type: integer
+            finalMargin:
+              type: string
+            isLive:
+              type: boolean
+              default: false
+            position:
+              type: integer
+              default: 0
+          required:
+            - itemId
+            - merchandisingName
+            - sellingPrice
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    updateProductSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            itemId:
+              type: string
+              format: uuid
+            merchandisingName:
+              type: string
+              minLength: 1
+            description:
+              type: string
+            sellingPrice:
+              type: integer
+              minimum: 0
+            marginSugPrice:
+              type: integer
+            finalMargin:
+              type: string
+            isLive:
+              type: boolean
+              default: false
+            position:
+              type: integer
+              default: 0
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    reorderProductsSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  position:
+                    type: integer
+                required:
+                  - id
+                  - position
+                additionalProperties: false
+              minItems: 1
+          required:
+            - items
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    createInventorySchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            itemId:
+              type: string
+              format: uuid
+            distributorOrderId:
+              type: string
+              format: uuid
+            quantity:
+              type: integer
+              minimum: 0
+            location:
+              type: string
+            expirationDate:
+              type: string
+              format: date-time
+            status:
+              type: string
+              enum:
+                - in_stock
+                - reserved
+                - picked
+                - shipped
+                - wasted
+              default: in_stock
+          required:
+            - itemId
+            - quantity
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    updateInventorySchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            itemId:
+              type: string
+              format: uuid
+            distributorOrderId:
+              type: string
+              format: uuid
+            quantity:
+              type: integer
+              minimum: 0
+            location:
+              type: string
+            expirationDate:
+              type: string
+              format: date-time
+            status:
+              type: string
+              enum:
+                - in_stock
+                - reserved
+                - picked
+                - shipped
+                - wasted
+              default: in_stock
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    getInventoryQuerySchema:
+      type: object
+      properties:
+        query:
+          type: object
+          properties:
+            itemId:
+              type: string
+            location:
+              type: string
+            distributorOrderId:
+              type: string
+          additionalProperties: false
+      required:
+        - query
+      additionalProperties: false
+    storeInventorySchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            distributorOrderId:
+              type: string
+              format: uuid
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  productId:
+                    type: string
+                    format: uuid
+                  quantity:
+                    type: integer
+                    exclusiveMinimum: 0
+                  location:
+                    type: string
+                  expirationDate:
+                    type: string
+                    format: date-time
+                required:
+                  - productId
+                  - quantity
+                  - location
+                additionalProperties: false
+              minItems: 1
+          required:
+            - distributorOrderId
+            - items
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    splitInventorySchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            splits:
+              type: array
+              items:
+                type: object
+                properties:
+                  quantity:
+                    type: integer
+                    exclusiveMinimum: 0
+                  location:
+                    type: string
+                required:
+                  - quantity
+                  - location
+                additionalProperties: false
+              minItems: 1
+          required:
+            - splits
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    createCategorySchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            name:
+              type: string
+              minLength: 1
+          required:
+            - name
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    updateCategorySchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            name:
+              type: string
+              minLength: 1
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    createSubcategorySchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            name:
+              type: string
+              minLength: 2
+              maxLength: 100
+            categoryId:
+              type: string
+              format: uuid
+          required:
+            - name
+            - categoryId
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    updateSubcategorySchema:
+      type: object
+      properties:
+        params:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+          required:
+            - id
+          additionalProperties: false
+        body:
+          type: object
+          properties:
+            name:
+              type: string
+              minLength: 2
+              maxLength: 100
+            categoryId:
+              type: string
+              format: uuid
+          additionalProperties: false
+      required:
+        - params
+        - body
+      additionalProperties: false
+    createItemSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            name:
+              type: string
+              minLength: 1
+            category:
+              type: string
+              minLength: 1
+            subcategoryId:
+              type: string
+              format: uuid
+            description:
+              type: string
+            photos:
+              type: array
+              items:
+                type: string
+            buyingUnit:
+              type: string
+            buyingPrice:
+              type: integer
+            contents:
+              type: integer
+              default: 1
+            singleItemUnit:
+              type: string
+            distributorId:
+              type: string
+              format: uuid
+            sourceId:
+              type: string
+              format: uuid
+          required:
+            - name
+            - category
+            - distributorId
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    updateItemSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            name:
+              type: string
+              minLength: 1
+            category:
+              type: string
+              minLength: 1
+            subcategoryId:
+              type: string
+              format: uuid
+            description:
+              type: string
+            photos:
+              type: array
+              items:
+                type: string
+            buyingUnit:
+              type: string
+            buyingPrice:
+              type: integer
+            contents:
+              type: integer
+              default: 1
+            singleItemUnit:
+              type: string
+            distributorId:
+              type: string
+              format: uuid
+            sourceId:
+              type: string
+              format: uuid
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    getItemsQuerySchema:
+      type: object
+      properties:
+        query:
+          type: object
+          properties:
+            distributorId:
+              type: string
+            category:
+              type: string
+            subcategoryId:
+              type: string
+            export:
+              type: string
+              enum:
+                - csv
+          additionalProperties: false
+      required:
+        - query
+      additionalProperties: false
+    getRolesQuerySchema:
+      type: object
+      properties:
+        query:
+          type: object
+          properties:
+            page:
+              type: integer
+              minimum: 1
+              default: 1
+            limit:
+              type: integer
+              minimum: 1
+              maximum: 100
+              default: 10
+            search:
+              type: string
+            roleId:
+              type: string
+              format: uuid
+          additionalProperties: false
+      required:
+        - query
+      additionalProperties: false
+    createRoleSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            roleCode:
+              type: string
+            name:
+              type: string
+              minLength: 2
+            description:
+              type: string
+            permissions:
+              type: array
+              items:
+                type: string
+              default: []
+          required:
+            - name
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    updateRoleSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            roleCode:
+              type: string
+            name:
+              type: string
+              minLength: 2
+            description:
+              type: string
+            permissions:
+              type: array
+              items:
+                type: string
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    createDistributorSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            name:
+              type: string
+              minLength: 1
+            address:
+              type: string
+            city:
+              type: string
+            state:
+              type: string
+            zipCode:
+              type: string
+            paymentTerms:
+              type: string
+            deliverySchedule:
+              type: object
+              additionalProperties: {}
+            contacts:
+              type: array
+              items:
+                type: object
+                additionalProperties: {}
+            documents:
+              type: array
+              items:
+                type: object
+                additionalProperties: {}
+            notes:
+              type: string
+          required:
+            - name
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    updateDistributorSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            name:
+              type: string
+              minLength: 1
+            address:
+              type: string
+            city:
+              type: string
+            state:
+              type: string
+            zipCode:
+              type: string
+            paymentTerms:
+              type: string
+            deliverySchedule:
+              type: object
+              additionalProperties: {}
+            contacts:
+              type: array
+              items:
+                type: object
+                additionalProperties: {}
+            documents:
+              type: array
+              items:
+                type: object
+                additionalProperties: {}
+            notes:
+              type: string
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    getDistributorsQuerySchema:
+      type: object
+      properties:
+        query:
+          type: object
+          properties:
+            search:
+              type: string
+            export:
+              type: string
+              enum:
+                - csv
+          additionalProperties: false
+      required:
+        - query
+      additionalProperties: false
+    createSourceSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            name:
+              type: string
+              minLength: 1
+            distributorId:
+              type: string
+              format: uuid
+            address:
+              type: string
+            city:
+              type: string
+            state:
+              type: string
+            zipCode:
+              type: string
+            logoUrl:
+              type: string
+            description:
+              type: string
+          required:
+            - name
+            - distributorId
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    updateSourceSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            name:
+              type: string
+              minLength: 1
+            distributorId:
+              type: string
+              format: uuid
+            address:
+              type: string
+            city:
+              type: string
+            state:
+              type: string
+            zipCode:
+              type: string
+            logoUrl:
+              type: string
+            description:
+              type: string
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    getSourcesQuerySchema:
+      type: object
+      properties:
+        query:
+          type: object
+          properties:
+            distributorId:
+              type: string
+            export:
+              type: string
+              enum:
+                - csv
+          additionalProperties: false
+      required:
+        - query
+      additionalProperties: false
