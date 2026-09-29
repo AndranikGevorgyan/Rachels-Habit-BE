@@ -64,8 +64,60 @@ export class UserRepository implements IUserRepository {
       .offset((page - 1) * limit)
       .orderBy(desc(users.createdAt));
 
+    const userIds = data.map((d) => d.user.id);
+
+    const latestOrders: Record<
+      string,
+      {
+        lastOrderDate: Date | null;
+        deliveryDate: Date | null;
+        orderCount: number;
+        totalAmount: number;
+      }
+    > = {};
+
+    if (userIds.length > 0) {
+      const { sql } = await import('drizzle-orm');
+
+      const ordersRes = await db.execute(sql`
+        SELECT 
+          ou.user_id as "userId",
+          MAX(o.created_at) as "lastOrderDate",
+          (
+             SELECT o2.delivery_date 
+             FROM orders o2 
+             JOIN order_users ou2 ON ou2.order_id = o2.id 
+             WHERE ou2.user_id = ou.user_id 
+             ORDER BY o2.created_at DESC LIMIT 1
+          ) as "deliveryDate",
+          COUNT(o.id) as "orderCount",
+          SUM(o.total_price) as "totalAmount"
+        FROM order_users ou
+        JOIN orders o ON ou.order_id = o.id
+        WHERE ou.user_id IN ${sql`(${sql.join(userIds, sql`, `)})`}
+        GROUP BY ou.user_id
+      `);
+
+      for (const row of ordersRes.rows) {
+        latestOrders[row.userId as string] = {
+          lastOrderDate: row.lastOrderDate as Date,
+          deliveryDate: row.deliveryDate as Date,
+          orderCount: parseInt(row.orderCount as string, 10) || 0,
+          totalAmount: parseInt(row.totalAmount as string, 10) || 0,
+        };
+      }
+    }
+
     return {
-      data: data.map((d) => ({ ...d.user, role: d.roleName, permissions: d.permissions })),
+      data: data.map((d) => ({
+        ...d.user,
+        role: d.roleName,
+        permissions: d.permissions,
+        lastOrderDate: latestOrders[d.user.id]?.lastOrderDate || null,
+        deliveryDate: latestOrders[d.user.id]?.deliveryDate || null,
+        orderCount: latestOrders[d.user.id]?.orderCount || 0,
+        totalAmount: latestOrders[d.user.id]?.totalAmount || 0,
+      })),
       total: totalCount.count,
     };
   }
