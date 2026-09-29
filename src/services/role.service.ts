@@ -6,13 +6,13 @@ import { SYSTEM_ROLES, SystemRole } from '../shared/constants';
 import crypto from 'crypto';
 
 export class RoleService {
-  constructor(private readonly roleRepository: IRoleRepository) { }
+  constructor(private readonly roleRepository: IRoleRepository) {}
 
   async getRoleUsers(
     page: number,
     limit: number,
-    filters: { search?: string; roleId?: string }
-  ): Promise<{ data: any[]; total: number }> {
+    filters: { search?: string; roleId?: string },
+  ): Promise<{ data: Record<string, unknown>[]; total: number }> {
     return this.roleRepository.findRoleUsers(page, limit, filters);
   }
 

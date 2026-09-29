@@ -9,7 +9,7 @@ export class InventoryRepository implements IInventoryRepository {
     itemId?: string;
     location?: string;
     distributorOrderId?: string;
-  }): Promise<any[]> {
+  }): Promise<Record<string, unknown>[]> {
     const conditions = [];
 
     if (filters?.itemId) {
@@ -31,6 +31,8 @@ export class InventoryRepository implements IInventoryRepository {
           with: {
             distributor: true,
             source: true,
+            category: true,
+            subcategory: true,
           },
         },
         distributorOrder: true,
@@ -39,10 +41,12 @@ export class InventoryRepository implements IInventoryRepository {
 
     return rawInventory.map((inv) => ({
       id: inv.id,
-      orderCode: inv.distributorOrder?.orderCode || null,
-      distributorName: inv.item?.distributor?.name || null,
-      sourceName: inv.item?.source?.name || null,
-      deliveryDate: inv.distributorOrder?.deliveryDate || null,
+      OrderCode: inv.distributorOrder?.orderCode || null,
+      'Distributor name': inv.item?.distributor?.name || null,
+      'source name': inv.item?.source?.name || null,
+      category: inv.item?.category?.name || null,
+      subcategory: inv.item?.subcategory?.name || null,
+      'Delivery Date': inv.distributorOrder?.deliveryDate || null,
       purchased: inv.distributorOrder?.createdAt || inv.createdAt,
       quantity: inv.quantity,
       unit: inv.item?.singleItemUnit || inv.item?.buyingUnit || null,

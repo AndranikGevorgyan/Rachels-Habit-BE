@@ -26,6 +26,7 @@ export async function returnItemsStock(
 export async function receiveItemsStock(
   tx: Transaction,
   itemsList: { productId: string; quantity: number }[],
+  distributorOrderId?: string,
 ) {
   for (const item of itemsList) {
     const [product] = await tx
@@ -39,6 +40,7 @@ export async function receiveItemsStock(
         quantity: item.quantity,
         status: 'in_stock',
         location: 'Warehouse',
+        distributorOrderId,
       });
     }
   }
@@ -71,6 +73,7 @@ export async function adjustStockForStatusChange(
   oldStatus: string,
   newStatus: string,
   itemsList: { productId: string; quantity: number }[],
+  orderId?: string,
 ) {
   if (orderType === 'standard') {
     if (newStatus === 'cancelled') {
@@ -80,7 +83,7 @@ export async function adjustStockForStatusChange(
     }
   } else if (orderType === 'distributor') {
     if (newStatus === 'delivered') {
-      await receiveItemsStock(tx, itemsList);
+      await receiveItemsStock(tx, itemsList, orderId);
     } else if (oldStatus === 'delivered') {
       await deductItemsStock(tx, itemsList);
     }

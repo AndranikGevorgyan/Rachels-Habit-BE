@@ -7,8 +7,8 @@ export interface IRoleRepository {
   findRoleUsers(
     page: number,
     limit: number,
-    filters: { search?: string; roleId?: string }
-  ): Promise<{ data: any[]; total: number }>;
+    filters: { search?: string; roleId?: string },
+  ): Promise<{ data: Record<string, unknown>[]; total: number }>;
   create(roleData: NewRole): Promise<Role>;
   update(id: string, updateData: Partial<NewRole>): Promise<Role>;
   delete(id: string): Promise<void>;

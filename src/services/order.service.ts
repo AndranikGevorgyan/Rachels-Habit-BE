@@ -131,11 +131,13 @@ export class OrderService {
       throw new NotFoundError(`Order with ID ${orderId} not found`);
     }
 
-    // Validate status transition
+    // Validate status transition unless user has manage:orders permission
     const transitions =
       order.type === 'distributor' ? DISTRIBUTOR_ORDER_TRANSITIONS : STANDARD_ORDER_TRANSITIONS;
     const allowedNextStatuses = transitions[order.status as OrderStatus] || [];
-    if (!allowedNextStatuses.includes(status)) {
+    const isAdmin = user.permissions?.includes('manage:orders');
+
+    if (!allowedNextStatuses.includes(status) && !isAdmin) {
       throw new BadRequestError(
         `Invalid status transition: '${order.status}' → '${status}'. Allowed: ${allowedNextStatuses.join(', ') || 'none'}`,
       );
@@ -184,7 +186,7 @@ export class OrderService {
           productId: i.productId,
           quantity: i.quantity,
         }));
-        await adjustStockForStatusChange(tx, order.type, order.status, status, itemsList);
+        await adjustStockForStatusChange(tx, order.type, order.status, status, itemsList, orderId);
       }
       return await this.orderRepository.update(orderId, { status }, user.id, roleRecord.id, tx);
     });

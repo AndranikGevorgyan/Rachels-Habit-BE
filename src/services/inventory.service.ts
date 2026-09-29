@@ -16,8 +16,25 @@ export class InventoryService {
     private readonly productRepository: IProductRepository,
   ) {}
 
-  async getInventory(filters: GetInventoryQueryInput): Promise<any[]> {
-    return this.inventoryRepository.findAll(filters);
+  async getInventory(filters: GetInventoryQueryInput): Promise<Record<string, unknown>[]> {
+    const rawInventory = await this.inventoryRepository.findAll(filters);
+
+    const grouped = rawInventory.reduce(
+      (acc, item) => {
+        const cat = (item.category as string) || 'Uncategorized';
+        if (!acc[cat]) {
+          acc[cat] = [];
+        }
+        acc[cat].push(item);
+        return acc;
+      },
+      {} as Record<string, unknown[]>,
+    );
+
+    return Object.keys(grouped).map((category) => ({
+      category,
+      items: grouped[category],
+    }));
   }
 
   async getInventoryById(id: string): Promise<Inventory> {

@@ -6,7 +6,12 @@ export class RoleController {
   constructor(private readonly roleService: RoleService) {}
 
   public getRoles = async (req: Request, res: Response): Promise<void> => {
-    const { page, limit, search, roleId } = req.query as any;
+    const { page, limit, search, roleId } = req.query as unknown as {
+      page: number;
+      limit: number;
+      search?: string;
+      roleId?: string;
+    };
     const result = await this.roleService.getRoleUsers(page, limit, { search, roleId });
     res.status(200).json({ success: true, ...result });
   };

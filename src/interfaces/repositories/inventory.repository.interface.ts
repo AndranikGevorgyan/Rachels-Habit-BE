@@ -5,7 +5,7 @@ export interface IInventoryRepository {
     itemId?: string;
     location?: string;
     distributorOrderId?: string;
-  }): Promise<any[]>;
+  }): Promise<Record<string, unknown>[]>;
   findById(id: string): Promise<Inventory | null>;
   findByIdOrThrow(id: string): Promise<Inventory>;
   create(data: NewInventory): Promise<Inventory>;

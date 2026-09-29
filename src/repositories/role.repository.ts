@@ -23,8 +23,8 @@ export class RoleRepository implements IRoleRepository {
   async findRoleUsers(
     page: number,
     limit: number,
-    filters: { search?: string; roleId?: string }
-  ): Promise<{ data: any[]; total: number }> {
+    filters: { search?: string; roleId?: string },
+  ): Promise<{ data: Record<string, unknown>[]; total: number }> {
     const { users } = await import('../entities/user.entity');
     const { ilike, or, and, count } = await import('drizzle-orm');
 

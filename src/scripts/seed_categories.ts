@@ -1,9 +1,10 @@
 import { db, pool } from '../db/connection';
 import { categories } from '../entities';
 import { PRODUCT_CATEGORIES } from '../shared/constants';
+import { logger } from '../shared/logger';
 
 async function seedCategories() {
-  console.log('Seeding categories...');
+  logger.info('Seeding categories...');
   try {
     for (const catName of PRODUCT_CATEGORIES) {
       // Check if it exists
@@ -15,14 +16,14 @@ async function seedCategories() {
         await db.insert(categories).values({
           name: catName,
         });
-        console.log(`Inserted category: ${catName}`);
+        logger.info(`Inserted category: ${catName}`);
       } else {
-        console.log(`Category already exists: ${catName}`);
+        logger.info(`Category already exists: ${catName}`);
       }
     }
-    console.log('Finished seeding categories.');
+    logger.info('Finished seeding categories.');
   } catch (err) {
-    console.error('Error seeding categories:', err);
+    logger.error(`Error seeding categories: ${(err as Error).message}`);
   } finally {
     await pool.end();
   }
