@@ -25,7 +25,7 @@ export class InventoryService {
         if (!acc[cat]) {
           acc[cat] = [];
         }
-        acc[cat].push(item);
+        (acc[cat] as unknown[]).push(item);
         return acc;
       },
       {} as Record<string, unknown[]>,
