@@ -41,6 +41,7 @@ export class InventoryRepository implements IInventoryRepository {
 
     return rawInventory.map((inv) => ({
       id: inv.id,
+      distributorOrderId: inv.distributorOrderId || null,
       OrderCode: inv.distributorOrder?.orderCode || null,
       'Distributor name': inv.item?.distributor?.name || null,
       'source name': inv.item?.source?.name || null,

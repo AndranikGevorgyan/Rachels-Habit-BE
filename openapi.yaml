@@ -61,7 +61,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                token: eyJhbGciOiJIUzI1NiIsInR5c...
+                user:
+                  id: 123e4567-e89b-12d3-a456-426614174000
+                  email: test@example.com
+                  name: John Doe
+                  role: customer
   /api/v1/auth/logout:
     post:
       tags:
@@ -79,7 +87,10 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                message: Logged out successfully
   /api/v1/auth/register:
     post:
       tags:
@@ -112,7 +123,11 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                message: User registered successfully
+                userId: 123e4567-e89b-12d3-a456-426614174000
   /api/v1/auth/send-signup-verification:
     post:
       tags:
@@ -135,7 +150,10 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                message: Verification code sent
   /api/v1/auth/verify-auth-code:
     post:
       tags:
@@ -160,7 +178,10 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                message: Code verified successfully
   /api/v1/products:
     get:
       tags:
@@ -170,7 +191,18 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: prod-uuid-1
+                    name: Premium Ribeye Steak
+                    description: 16oz bone-in ribeye
+                    sellingPrice: 3500
+                    isLive: true
+                    categoryId: cat-uuid-1
+                    categoryName: Beef
+                total: 1
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Products
@@ -199,7 +231,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example products
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders:
     post:
       tags:
@@ -234,7 +273,17 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: order-uuid-1
+                  orderCode: ORD-10001
+                  status: requested
+                  totalPrice: 3500
+                  deliveryFee: 500
+                  deliveryDate: 2026-10-05T00:00:00.000Z
+                  paymentStatus: paid
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
@@ -249,7 +298,16 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: order-uuid-1
+                    orderCode: ORD-10001
+                    status: requested
+                    totalPrice: 3500
+                    deliveryDate: 2026-10-05T00:00:00.000Z
+                total: 1
   /api/v1/orders/:id:
     get:
       tags:
@@ -265,7 +323,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example :id
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
     patch:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
@@ -297,7 +363,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example :id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/:id/status:
     patch:
       tags:
@@ -325,7 +398,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example status
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/auth/login:
     post:
       tags:
@@ -349,7 +429,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                token: eyJhbGciOiJIUzI1NiIsInR5c...
+                user:
+                  id: 123e4567-e89b-12d3-a456-426614174000
+                  email: test@example.com
+                  name: John Doe
+                  role: customer
   /api/v1/auth/forgot-password:
     post:
       tags:
@@ -366,7 +454,10 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                message: Password reset instructions sent
   /api/v1/auth/reset-password:
     post:
       tags:
@@ -384,7 +475,10 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                message: Password reset successfully
   /api/v1/products/reorder:
     patch:
       tags:
@@ -412,7 +506,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example reorder
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/products/suppliers:
     get:
       tags:
@@ -428,7 +529,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example suppliers
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
   /api/v1/products/:id/suppliers:
     get:
       tags:
@@ -444,7 +553,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example suppliers
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
   /api/v1/upload:
     post:
       tags:
@@ -462,7 +579,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example upload
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/categories:
     get:
       tags:
@@ -472,7 +596,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: cat-uuid-1
+                    name: Beef
+                  - id: cat-uuid-2
+                    name: Poultry
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Categories
@@ -494,7 +625,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example categories
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/subcategories:
     get:
       tags:
@@ -516,7 +654,13 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: subcat-uuid-1
+                    name: Steaks
+                    categoryId: cat-uuid-1
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Subcategories
@@ -542,7 +686,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example subcategories
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/subcategories/:id:
     patch:
       tags:
@@ -568,7 +719,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example :id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     delete:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Subcategories
@@ -583,7 +741,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example :id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/:id/assign:
     patch:
       tags:
@@ -611,7 +776,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example assign
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/:id/assign-packer:
     post:
       tags:
@@ -634,7 +806,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example assign-packer
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/:id/assign-cooler:
     post:
       tags:
@@ -657,7 +836,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example assign-cooler
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/:id/start-packing:
     post:
       tags:
@@ -675,7 +861,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example start-packing
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/:id/cooler-ready:
     post:
       tags:
@@ -693,7 +886,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example cooler-ready
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/:id/loaded:
     post:
       tags:
@@ -711,7 +911,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example loaded
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/dashboard/stats:
     get:
       tags:
@@ -727,7 +934,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example stats
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
   /api/v1/dashboard/chart:
     get:
       tags:
@@ -743,7 +958,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example chart
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
   /api/v1/quickbooks/auth:
     get:
       tags:
@@ -753,7 +976,10 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                url: https://appcenter.intuit.com/connect/oauth2...
   /api/v1/quickbooks/callback:
     get:
       tags:
@@ -763,7 +989,10 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                message: QuickBooks connected successfully
   /api/v1/users:
     get:
       tags:
@@ -819,6 +1048,20 @@ paths:
                               type: integer
                             totalAmount:
                               type: integer
+              example:
+                status: success
+                results: 1
+                total: 1
+                data:
+                  users:
+                    - id: 123e4567-e89b-12d3-a456-426614174000
+                      email: customer@example.com
+                      name: Jane Customer
+                      role: customer
+                      lastOrderDate: 2026-09-28T14:32:00.000Z
+                      deliveryDate: 2026-10-02T00:00:00.000Z
+                      orderCount: 5
+                      totalAmount: 13500
     post:
       tags:
         - 📱 Mobile App (Customer) > Users
@@ -861,7 +1104,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example users
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/me:
     get:
       tags:
@@ -878,7 +1128,19 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: 123e4567-e89b-12d3-a456-426614174000
+                  email: customer@example.com
+                  name: Jane Customer
+                  phoneNumber: "+15551234567"
+                  address: 123 Main St
+                  city: Los Angeles
+                  state: CA
+                  zipCode: "90001"
+                  role: customer
     patch:
       tags:
         - 📱 Mobile App (Customer) > Users
@@ -902,7 +1164,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example me
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/me/push-token:
     patch:
       tags:
@@ -926,7 +1195,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example push-token
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/:id:
     get:
       tags:
@@ -943,7 +1219,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example :id
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
     patch:
       tags:
         - 📱 Mobile App (Customer) > Users
@@ -985,7 +1269,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example :id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/:id/block:
     post:
       tags:
@@ -1009,7 +1300,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example block
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/:id/unblock:
     post:
       tags:
@@ -1028,7 +1326,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example unblock
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/roles:
     get:
       tags:
@@ -1069,6 +1374,15 @@ paths:
                           type: string
                   total:
                     type: integer
+              example:
+                success: true
+                data:
+                  - userId: user-uuid-1
+                    userName: Admin User
+                    userEmail: admin@example.com
+                    roleId: role-uuid-1
+                    roleName: admin
+                total: 1
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Roles
@@ -1099,7 +1413,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example roles
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /roles/:id:
     get:
       tags:
@@ -1115,7 +1436,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example :id
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
     put:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Roles
@@ -1141,7 +1470,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example :id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     delete:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Roles
@@ -1156,7 +1492,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example :id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /items:
     get:
       tags:
@@ -1172,7 +1515,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example items
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Items
@@ -1193,7 +1544,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example items
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /items/:id:
     get:
       tags:
@@ -1209,7 +1567,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example :id
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
     patch:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Items
@@ -1230,7 +1596,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example :id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     delete:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Items
@@ -1245,7 +1618,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example :id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /distributors:
     get:
       tags:
@@ -1261,7 +1641,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example distributors
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Distributors
@@ -1282,7 +1670,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example distributors
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /distributors/:id:
     get:
       tags:
@@ -1298,7 +1693,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example :id
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
     patch:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Distributors
@@ -1319,7 +1722,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example :id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     delete:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Distributors
@@ -1334,7 +1744,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example :id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /sources:
     get:
       tags:
@@ -1350,7 +1767,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example sources
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Sources
@@ -1371,7 +1796,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example sources
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /sources/:id:
     get:
       tags:
@@ -1387,7 +1819,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example :id
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
     patch:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Sources
@@ -1408,7 +1848,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example :id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     delete:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Sources
@@ -1423,7 +1870,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example :id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /inventory:
     get:
       tags:
@@ -1439,7 +1893,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example inventory
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Inventory
@@ -1460,7 +1922,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example inventory
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /inventory/:id:
     get:
       tags:
@@ -1476,7 +1945,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example :id
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
     patch:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Inventory
@@ -1497,7 +1974,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example :id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     delete:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Inventory
@@ -1512,7 +1996,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example :id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /receiving/deliveries:
     get:
       tags:
@@ -1528,7 +2019,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example deliveries
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
   /receiving/:orderId/validate:
     post:
       tags:
@@ -1550,7 +2049,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example validate
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /coolers:
     get:
       tags:
@@ -1566,7 +2072,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example coolers
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Coolers
@@ -1587,7 +2101,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example coolers
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /coolers/:id:
     get:
       tags:
@@ -1603,7 +2124,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example :id
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
     patch:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Coolers
@@ -1624,7 +2153,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example :id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     delete:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Coolers
@@ -1639,7 +2175,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example :id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /notification-rules:
     get:
       tags:
@@ -1655,7 +2198,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example notification-rules
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
@@ -1676,7 +2227,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example notification-rules
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /notification-rules/:id:
     get:
       tags:
@@ -1692,7 +2250,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example :id
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
     patch:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
@@ -1713,7 +2279,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example :id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     delete:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
@@ -1728,7 +2301,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example :id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /scheduled-notifications:
     get:
       tags:
@@ -1744,7 +2324,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example scheduled-notifications
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
@@ -1765,7 +2353,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example scheduled-notifications
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /scheduled-notifications/:id:
     get:
       tags:
@@ -1781,7 +2376,15 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example :id
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
     patch:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
@@ -1802,7 +2405,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example :id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     delete:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
@@ -1817,7 +2427,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example :id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/stripe/webhook:
     post:
       tags:
@@ -1846,7 +2463,14 @@ paths:
         "200":
           description: Successful response
           content:
-            application/json: {}
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example webhook
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/user-notifications:
     get:
       tags:
@@ -1855,6 +2479,16 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example user-notifications
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
   /api/v1/user-notifications/{id}/read:
     patch:
       tags:
@@ -1869,6 +2503,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example read
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/user-notifications/mark-all-read:
     post:
       tags:
@@ -1877,6 +2520,11 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                message: All notifications marked as read
   /api/v1/subscriptions/my-subscription:
     get:
       tags:
@@ -1885,6 +2533,16 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example my-subscription
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
   /api/v1/subscriptions/{id}/skip:
     post:
       tags:
@@ -1899,6 +2557,11 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                message: Subscription skipped for this week
   /api/v1/subscriptions/{id}/cancel:
     post:
       tags:
@@ -1913,6 +2576,11 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                message: Subscription cancelled successfully
   /api/v1/subscriptions/{id}/items:
     patch:
       tags:
@@ -1939,9 +2607,20 @@ paths:
                         type: string
                       quantity:
                         type: number
+            example:
+              exampleField: exampleValue
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example items
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/me/payment-methods/setup-intent:
     post:
       tags:
@@ -1965,6 +2644,13 @@ paths:
                     properties:
                       clientSecret:
                         type: string
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example setup-intent
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/me/payment-methods:
     get:
       tags:
@@ -2005,6 +2691,14 @@ paths:
                               type: string
                             isDefault:
                               type: boolean
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example payment-methods
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
   /api/v1/users/me/payment-methods/{id}/default:
     patch:
       tags:
@@ -2032,6 +2726,13 @@ paths:
                   message:
                     type: string
                     example: Default card updated
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example default
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/me/payment-methods/{id}:
     delete:
       tags:
@@ -2059,6 +2760,13 @@ paths:
                   message:
                     type: string
                     example: Card removed
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/{id}:
     get:
       summary: Get Order Details
@@ -2067,6 +2775,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     patch:
       summary: Edit Order
       tags:
@@ -2074,6 +2791,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/{id}/status:
     patch:
       summary: Update Order Status
@@ -2082,6 +2808,14 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: order-uuid-1
+                  orderCode: ORD-10001
+                  status: packing
   /api/v1/products/{id}/suppliers:
     get:
       summary: Get Product Suppliers
@@ -2090,6 +2824,16 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example suppliers
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
   /api/v1/subcategories/{id}:
     patch:
       summary: Update Subcategory
@@ -2098,6 +2842,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     delete:
       summary: Delete Subcategory
       tags:
@@ -2105,6 +2858,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/{id}/assign:
     patch:
       summary: Assign Order
@@ -2113,6 +2875,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example assign
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/{id}/assign-packer:
     post:
       summary: Assign Packer
@@ -2121,6 +2892,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example assign-packer
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/{id}/assign-cooler:
     post:
       summary: Assign Cooler
@@ -2129,6 +2909,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example assign-cooler
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/{id}/start-packing:
     post:
       summary: Start Packing
@@ -2137,6 +2926,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example start-packing
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/{id}/cooler-ready:
     post:
       summary: Set Cooler Ready
@@ -2145,6 +2943,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example cooler-ready
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/orders/{id}/loaded:
     post:
       summary: Set Order Loaded
@@ -2153,6 +2960,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example loaded
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/{id}:
     get:
       summary: Get User Details
@@ -2161,6 +2977,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     patch:
       summary: Update User
       tags:
@@ -2168,6 +2993,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/{id}/block:
     post:
       summary: Block User
@@ -2176,6 +3010,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example block
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/users/{id}/unblock:
     post:
       summary: Unblock User
@@ -2184,6 +3027,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example unblock
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/roles/{id}:
     get:
       summary: Get Role Details
@@ -2192,6 +3044,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     put:
       summary: Update Role
       tags:
@@ -2199,6 +3060,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     delete:
       summary: Delete Role
       tags:
@@ -2206,6 +3076,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/items:
     get:
       summary: Get All Items
@@ -2214,6 +3093,16 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example items
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
   /api/v1/items/{id}:
     get:
       summary: Get Items By ID
@@ -2222,6 +3111,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     post:
       summary: Create Items
       tags:
@@ -2229,6 +3127,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     patch:
       summary: Update Items
       tags:
@@ -2236,6 +3143,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     delete:
       summary: Delete Items
       tags:
@@ -2243,6 +3159,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/distributors:
     get:
       summary: Get All Distributors
@@ -2251,6 +3176,16 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: dist-uuid-1
+                    name: Prime Meats LLC
+                    contactEmail: contact@primemeats.com
+                    status: active
+                total: 1
   /api/v1/distributors/{id}:
     get:
       summary: Get Distributors By ID
@@ -2259,6 +3194,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     post:
       summary: Create Distributors
       tags:
@@ -2266,6 +3210,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     patch:
       summary: Update Distributors
       tags:
@@ -2273,6 +3226,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     delete:
       summary: Delete Distributors
       tags:
@@ -2280,6 +3242,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/sources:
     get:
       summary: Get All Sources
@@ -2288,6 +3259,17 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: source-uuid-1
+                    name: Local Farm
+                    distributorId: dist-uuid-1
+                    city: Austin
+                    state: TX
+                total: 1
   /api/v1/sources/{id}:
     get:
       summary: Get Sources By ID
@@ -2296,6 +3278,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     post:
       summary: Create Sources
       tags:
@@ -2303,6 +3294,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     patch:
       summary: Update Sources
       tags:
@@ -2310,6 +3310,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     delete:
       summary: Delete Sources
       tags:
@@ -2317,6 +3326,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/inventory:
     get:
       summary: Get All Inventory
@@ -2339,6 +3357,10 @@ paths:
                       items:
                         type: object
                         properties:
+                          distributorOrderId:
+                            type: string
+                            format: uuid
+                            nullable: true
                           OrderCode:
                             type: string
                             nullable: true
@@ -2363,6 +3385,18 @@ paths:
                           address:
                             type: string
                             nullable: true
+              example:
+                - category: Beef
+                  items:
+                    - OrderCode: ORD-10001
+                      Distributor name: Prime Meats LLC
+                      source name: Local Farm
+                      Delivery Date: 2026-10-05T00:00:00.000Z
+                      purchased: 50
+                      quantity: 45
+                      unit: lbs
+                      location: Warehouse A
+                      address: 123 Storage Rd
   /api/v1/inventory/{id}:
     get:
       summary: Get Inventory By ID
@@ -2371,6 +3405,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     post:
       summary: Create Inventory
       tags:
@@ -2378,6 +3421,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     patch:
       summary: Update Inventory
       tags:
@@ -2385,6 +3437,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     delete:
       summary: Delete Inventory
       tags:
@@ -2392,6 +3453,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/receiving/deliveries:
     get:
       summary: Get Deliveries
@@ -2400,6 +3470,16 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example deliveries
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
   /api/v1/receiving/{orderId}/validate:
     post:
       summary: Validate Delivery
@@ -2408,6 +3488,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example validate
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/coolers:
     get:
       summary: Get All Coolers
@@ -2416,6 +3505,16 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example coolers
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
   /api/v1/coolers/{id}:
     get:
       summary: Get Coolers By ID
@@ -2424,6 +3523,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     post:
       summary: Create Coolers
       tags:
@@ -2431,6 +3539,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     patch:
       summary: Update Coolers
       tags:
@@ -2438,6 +3555,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     delete:
       summary: Delete Coolers
       tags:
@@ -2445,6 +3571,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/notification-rules:
     get:
       summary: Get All Notification Rules
@@ -2453,6 +3588,16 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example notification-rules
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
   /api/v1/notification-rules/{id}:
     get:
       summary: Get Notification Rules By ID
@@ -2461,6 +3606,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     post:
       summary: Create Notification Rules
       tags:
@@ -2468,6 +3622,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     patch:
       summary: Update Notification Rules
       tags:
@@ -2475,6 +3638,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     delete:
       summary: Delete Notification Rules
       tags:
@@ -2482,6 +3654,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/scheduled-notifications:
     get:
       summary: Get All Scheduled Notifications
@@ -2490,6 +3671,16 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  - id: example-uuid-1234
+                    name: Example scheduled-notifications
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
+                total: 1
   /api/v1/scheduled-notifications/{id}:
     get:
       summary: Get Scheduled Notifications By ID
@@ -2498,6 +3689,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     post:
       summary: Create Scheduled Notifications
       tags:
@@ -2505,6 +3705,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     patch:
       summary: Update Scheduled Notifications
       tags:
@@ -2512,6 +3721,15 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
     delete:
       summary: Delete Scheduled Notifications
       tags:
@@ -2519,3 +3737,12 @@ paths:
       responses:
         "200":
           description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: example-uuid-1234
+                  name: Example id
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z

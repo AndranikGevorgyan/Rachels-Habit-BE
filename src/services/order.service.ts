@@ -181,14 +181,27 @@ export class OrderService {
     if (!roleRecord) throw new BadRequestError('Invalid role');
 
     const updated = await db.transaction(async (tx) => {
+      let deliveryCode: string | undefined;
+
       if (order.status !== status) {
         const itemsList = order.items.map((i) => ({
           productId: i.productId,
           quantity: i.quantity,
         }));
         await adjustStockForStatusChange(tx, order.type, order.status, status, itemsList, orderId);
+
+        if (status === 'delivered') {
+          // Generate a 6-character alphanumeric delivery code
+          deliveryCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+        }
       }
-      return await this.orderRepository.update(orderId, { status }, user.id, roleRecord.id, tx);
+      return await this.orderRepository.update(
+        orderId,
+        { status, deliveryCode },
+        user.id,
+        roleRecord.id,
+        tx,
+      );
     });
 
     try {
@@ -274,9 +287,15 @@ export class OrderService {
         finalItems = result.verifiedItems;
       }
 
+      let deliveryCode = updateData.deliveryCode;
+
+      if (updateData.status === 'delivered' && order.status !== 'delivered') {
+        deliveryCode = deliveryCode || Math.random().toString(36).substring(2, 8).toUpperCase();
+      }
+
       const res = await this.orderRepository.edit(
         orderId,
-        { ...updateData, orderUserLinks, totalPrice, deliveryFee, items: finalItems },
+        { ...updateData, orderUserLinks, totalPrice, deliveryFee, deliveryCode, items: finalItems },
         user.id,
         roleRecord.id,
         tx,
