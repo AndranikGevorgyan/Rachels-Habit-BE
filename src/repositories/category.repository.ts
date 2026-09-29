@@ -1,6 +1,6 @@
 import { db } from '../db/connection';
 import { categories, products, productCategories } from '../entities';
-import { eq, sql } from 'drizzle-orm';
+import { eq, sql, asc } from 'drizzle-orm';
 import { BadRequestError } from '../shared/errors/app-error';
 
 import {
@@ -30,7 +30,20 @@ export class CategoryRepository implements ICategoryRepository {
       .from(categories)
       .leftJoin(productCategories, eq(categories.id, productCategories.categoryId))
       .leftJoin(products, eq(productCategories.productId, products.id))
-      .groupBy(categories.id);
+      .groupBy(categories.id)
+      .orderBy(
+        sql`
+          CASE ${categories.name}
+            WHEN 'Protein' THEN 1
+            WHEN 'Vegetables' THEN 2
+            WHEN 'Fruits' THEN 3
+            WHEN 'Grain' THEN 4
+            WHEN 'Pantry' THEN 5
+            ELSE 6
+          END ASC
+        `,
+        asc(categories.name),
+      );
 
     return result as CategoryWithProducts[];
   }
