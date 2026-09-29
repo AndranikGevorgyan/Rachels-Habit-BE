@@ -1,72 +1,45 @@
 openapi: 3.0.0
 info:
-  title: 'Rachel''s Habit API'
+  title: Rachel's Habit API
   version: 1.0.0
 servers:
-  -
-    url: /
+  - url: /
 tags:
-  -
-    name: '📱 Mobile App (Customer) > Subcategories'
-  -
-    name: '📱 Mobile App (Customer)'
-    description: 'Endpoints used by the mobile application for clients/customers.'
-  -
-    name: '📱 Mobile App (Customer) > Auth'
-  -
-    name: '📱 Mobile App (Customer) > Products'
-  -
-    name: '📱 Mobile App (Customer) > Orders'
-  -
-    name: '💻 Web App (Admin/Staff/Distributor)'
-    description: 'Endpoints used by the internal web dashboard and distributors.'
-  -
-    name: '💻 Web App (Admin/Staff/Distributor) > Auth'
-  -
-    name: '💻 Web App (Admin/Staff/Distributor) > Products'
-  -
-    name: '💻 Web App (Admin/Staff/Distributor) > Categories'
-  -
-    name: '💻 Web App (Admin/Staff/Distributor) > Subcategories'
-  -
-    name: '💻 Web App (Admin/Staff/Distributor) > Orders'
-  -
-    name: '💻 Web App (Admin/Staff/Distributor) > Dashboard'
-  -
-    name: '💻 Web App (Admin/Staff/Distributor) > QuickBooks'
-  -
-    name: '💻 Web App (Admin/Staff/Distributor) > Users'
-  -
-    name: '💻 Web App (Admin/Staff/Distributor) > Roles'
-  -
-    name: '💻 Web App (Admin/Staff/Distributor) > Items'
-  -
-    name: '💻 Web App (Admin/Staff/Distributor) > Distributors'
-  -
-    name: '💻 Web App (Admin/Staff/Distributor) > Sources'
-  -
-    name: '💻 Web App (Admin/Staff/Distributor) > Inventory'
-  -
-    name: '💻 Web App (Admin/Staff/Distributor) > Receiving'
-  -
-    name: '💻 Web App (Admin/Staff/Distributor) > Coolers'
-  -
-    name: '💻 Web App (Admin/Staff/Distributor) > Notification Rules'
-  -
-    name: '💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications'
-  -
-    name: '🔌 Webhooks'
-  -
-    name: '🔌 Webhooks > Stripe'
-  -
-    name: '📱 Mobile App (Customer) > Payment Methods'
-    description: 'Manage saved payment methods'
+  - name: 📱 Mobile App (Customer) > Subcategories
+  - name: 📱 Mobile App (Customer)
+    description: Endpoints used by the mobile application for clients/customers.
+  - name: 📱 Mobile App (Customer) > Auth
+  - name: 📱 Mobile App (Customer) > Products
+  - name: 📱 Mobile App (Customer) > Orders
+  - name: 💻 Web App (Admin/Staff/Distributor)
+    description: Endpoints used by the internal web dashboard and distributors.
+  - name: 💻 Web App (Admin/Staff/Distributor) > Auth
+  - name: 💻 Web App (Admin/Staff/Distributor) > Products
+  - name: 💻 Web App (Admin/Staff/Distributor) > Categories
+  - name: 💻 Web App (Admin/Staff/Distributor) > Subcategories
+  - name: 💻 Web App (Admin/Staff/Distributor) > Orders
+  - name: 💻 Web App (Admin/Staff/Distributor) > Dashboard
+  - name: 💻 Web App (Admin/Staff/Distributor) > QuickBooks
+  - name: 💻 Web App (Admin/Staff/Distributor) > Users
+  - name: 💻 Web App (Admin/Staff/Distributor) > Roles
+  - name: 💻 Web App (Admin/Staff/Distributor) > Items
+  - name: 💻 Web App (Admin/Staff/Distributor) > Distributors
+  - name: 💻 Web App (Admin/Staff/Distributor) > Sources
+  - name: 💻 Web App (Admin/Staff/Distributor) > Inventory
+  - name: 💻 Web App (Admin/Staff/Distributor) > Receiving
+  - name: 💻 Web App (Admin/Staff/Distributor) > Coolers
+  - name: 💻 Web App (Admin/Staff/Distributor) > Notification Rules
+  - name: 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
+  - name: 🔌 Webhooks
+  - name: 🔌 Webhooks > Stripe
+  - name: 📱 Mobile App (Customer) > Payment Methods
+    description: Manage saved payment methods
 paths:
   /api/v1/auth/social-login:
     post:
       tags:
-        - '📱 Mobile App (Customer) > Auth'
-      summary: 'Social Login'
+        - 📱 Mobile App (Customer) > Auth
+      summary: Social Login
       requestBody:
         content:
           application/json:
@@ -74,45 +47,43 @@ paths:
               type: object
               example:
                 email: test@example.com
-                name: 'Test User'
+                name: Test User
                 provider: google
                 providerId: google-oauth2-id123
                 idToken: eyJhbGciOiJSUzI1...
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/auth/logout:
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Auth'
+        - 💻 Web App (Admin/Staff/Distributor) > Auth
       summary: Logout
       requestBody:
         content: {}
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
+          example: Bearer {{authToken}}
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/auth/register:
     post:
       tags:
-        - '📱 Mobile App (Customer) > Auth'
+        - 📱 Mobile App (Customer) > Auth
       summary: Register
       requestBody:
         content:
@@ -124,30 +95,29 @@ paths:
                 password: Password123!
                 firstName: John
                 lastName: Doe
-                phoneNumber: '+15551234567'
-                address: '123 Main St'
+                phoneNumber: "+15551234567"
+                address: 123 Main St
                 city: Anytown
                 state: CA
-                zipCode: '90210'
-                heardFrom: 'Social Media'
-                aptUnit: 'Apt 4B'
+                zipCode: "90210"
+                heardFrom: Social Media
+                aptUnit: Apt 4B
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/auth/send-signup-verification:
     post:
       tags:
-        - '📱 Mobile App (Customer) > Auth'
-      summary: 'Send Signup Verification'
+        - 📱 Mobile App (Customer) > Auth
+      summary: Send Signup Verification
       requestBody:
         content:
           application/json:
@@ -156,22 +126,21 @@ paths:
               example:
                 email: customer@example.com
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/auth/verify-auth-code:
     post:
       tags:
-        - '📱 Mobile App (Customer) > Auth'
-      summary: 'Verify Auth Code'
+        - 📱 Mobile App (Customer) > Auth
+      summary: Verify Auth Code
       requestBody:
         content:
           application/json:
@@ -179,34 +148,33 @@ paths:
               type: object
               example:
                 email: customer@example.com
-                code: '12345'
+                code: "12345"
                 type: signup
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/products:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Products'
-      summary: 'Get Products'
+        - 💻 Web App (Admin/Staff/Distributor) > Products
+      summary: Get Products
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Products'
-      summary: 'Create Product'
+        - 💻 Web App (Admin/Staff/Distributor) > Products
+      summary: Create Product
       requestBody:
         content:
           application/json:
@@ -214,30 +182,29 @@ paths:
               type: object
               example:
                 itemId: 00000000-0000-0000-0000-000000000000
-                merchandisingName: 'Premium Cut Steak'
+                merchandisingName: Premium Cut Steak
                 sellingPrice: 2599
-                description: 'Awesome steak'
+                description: Awesome steak
                 marginSugPrice: 1
                 finalMargin: 1
                 isLive: true
                 position: 1
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/orders:
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Orders'
-      summary: 'Create Standard Order (Admin)'
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
+      summary: Create Standard Order (Admin)
       requestBody:
         content:
           application/json:
@@ -247,65 +214,62 @@ paths:
                 type: standard
                 customerId: replace-with-uuid
                 items:
-                  - {productId: replace-with-uuid, quantity: 2}
+                  - productId: replace-with-uuid
+                    quantity: 2
                 distributorId: replace-with-uuid
                 communicationChannel: string_value
                 deliveryDate: string_value
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
-        -
-          name: Content-Type
+          example: Bearer {{authToken}}
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Orders'
-      summary: 'Get Orders'
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
+      summary: Get Orders
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
+          example: Bearer {{authToken}}
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/api/v1/orders/:id':
+  /api/v1/orders/:id:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Orders'
-      summary: 'Get Order Details'
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
+      summary: Get Order Details
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
+          example: Bearer {{authToken}}
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     patch:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Orders'
-      summary: 'Edit Order'
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
+      summary: Edit Order
       requestBody:
         content:
           application/json:
@@ -316,30 +280,29 @@ paths:
                 communicationChannel: quickbooks
                 status: processing
                 items:
-                  - {productId: replace-with-uuid, quantity: 5}
+                  - productId: replace-with-uuid
+                    quantity: 5
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
-        -
-          name: Content-Type
+          example: Bearer {{authToken}}
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/api/v1/orders/:id/status':
+  /api/v1/orders/:id/status:
     patch:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Orders'
-      summary: 'Update Order Status'
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
+      summary: Update Order Status
       requestBody:
         content:
           application/json:
@@ -348,27 +311,25 @@ paths:
               example:
                 status: processing
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
-        -
-          name: Content-Type
+          example: Bearer {{authToken}}
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/auth/login:
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Auth'
+        - 💻 Web App (Admin/Staff/Distributor) > Auth
       summary: Login
       requestBody:
         content:
@@ -379,22 +340,21 @@ paths:
                 email: test@example.com
                 password: password123
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/auth/forgot-password:
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Auth'
-      summary: 'Forgot Password'
+        - 💻 Web App (Admin/Staff/Distributor) > Auth
+      summary: Forgot Password
       requestBody:
         content:
           application/json:
@@ -403,15 +363,15 @@ paths:
               example:
                 email: newuser@example.com
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/auth/reset-password:
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Auth'
-      summary: 'Reset Password'
+        - 💻 Web App (Admin/Staff/Distributor) > Auth
+      summary: Reset Password
       requestBody:
         content:
           application/json:
@@ -421,15 +381,15 @@ paths:
                 email: customer@example.com
                 newPassword: NewPassword123!
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/products/reorder:
     patch:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Products'
-      summary: 'Reorder Products'
+        - 💻 Web App (Admin/Staff/Distributor) > Products
+      summary: Reorder Products
       requestBody:
         content:
           application/json:
@@ -438,90 +398,85 @@ paths:
               example:
                 items: []
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
-        -
-          name: Content-Type
+          example: Bearer {{authToken}}
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/products/suppliers:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Products'
-      summary: 'Get All Suppliers History'
+        - 💻 Web App (Admin/Staff/Distributor) > Products
+      summary: Get All Suppliers History
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
+          example: Bearer {{authToken}}
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/api/v1/products/:id/suppliers':
+  /api/v1/products/:id/suppliers:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Products'
-      summary: 'Get Product Suppliers'
+        - 💻 Web App (Admin/Staff/Distributor) > Products
+      summary: Get Product Suppliers
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
+          example: Bearer {{authToken}}
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/upload:
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Products'
-      summary: 'Upload Image'
+        - 💻 Web App (Admin/Staff/Distributor) > Products
+      summary: Upload Image
       requestBody:
         content: {}
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{token}}'
+          example: Bearer {{token}}
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/categories:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Categories'
-      summary: 'Get Categories'
+        - 💻 Web App (Admin/Staff/Distributor) > Categories
+      summary: Get Categories
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Categories'
-      summary: 'Create Category'
+        - 💻 Web App (Admin/Staff/Distributor) > Categories
+      summary: Create Category
       requestBody:
         content:
           application/json:
@@ -530,46 +485,45 @@ paths:
               example:
                 name: Snacks
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/subcategories:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Subcategories'
-        - '📱 Mobile App (Customer) > Subcategories'
-      summary: 'Get Subcategories'
+        - 💻 Web App (Admin/Staff/Distributor) > Subcategories
+        - 📱 Mobile App (Customer) > Subcategories
+      summary: Get Subcategories
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{adminToken}}'
-        -
-          name: categoryId
+          example: Bearer {{adminToken}}
+        - name: categoryId
           in: query
           schema:
             type: string
-          description: 'Filter by category UUID'
+          description: Filter by category UUID
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Subcategories'
-      summary: 'Create Subcategory'
-      description: "// name (Required): String (min 2, max 100)\n// categoryId (Required): UUID string"
+        - 💻 Web App (Admin/Staff/Distributor) > Subcategories
+      summary: Create Subcategory
+      description: |-
+        // name (Required): String (min 2, max 100)
+        // categoryId (Required): UUID string
       requestBody:
         content:
           application/json:
@@ -579,63 +533,62 @@ paths:
                 name: Berries
                 categoryId: UUID_HERE
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{adminToken}}'
+          example: Bearer {{adminToken}}
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/api/v1/subcategories/:id':
+  /api/v1/subcategories/:id:
     patch:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Subcategories'
-      summary: 'Update Subcategory'
-      description: "// name (Optional): String (min 2, max 100)\n// categoryId (Optional): UUID string"
+        - 💻 Web App (Admin/Staff/Distributor) > Subcategories
+      summary: Update Subcategory
+      description: |-
+        // name (Optional): String (min 2, max 100)
+        // categoryId (Optional): UUID string
       requestBody:
         content:
           application/json:
             schema:
               type: object
               example:
-                name: 'Fresh Berries'
+                name: Fresh Berries
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{adminToken}}'
+          example: Bearer {{adminToken}}
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     delete:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Subcategories'
-      summary: 'Delete Subcategory'
+        - 💻 Web App (Admin/Staff/Distributor) > Subcategories
+      summary: Delete Subcategory
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{adminToken}}'
+          example: Bearer {{adminToken}}
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/api/v1/orders/:id/assign':
+  /api/v1/orders/:id/assign:
     patch:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Orders'
-      summary: 'Assign Order'
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
+      summary: Assign Order
       requestBody:
         content:
           application/json:
@@ -644,28 +597,26 @@ paths:
               example:
                 assignedStaffId: replace-with-uuid
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
-        -
-          name: Content-Type
+          example: Bearer {{authToken}}
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/api/v1/orders/:id/assign-packer':
+  /api/v1/orders/:id/assign-packer:
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Orders'
-      summary: 'Assign Packer'
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
+      summary: Assign Packer
       requestBody:
         content:
           application/json:
@@ -674,22 +625,21 @@ paths:
               example:
                 packerId: user-id-here
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/api/v1/orders/:id/assign-cooler':
+  /api/v1/orders/:id/assign-cooler:
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Orders'
-      summary: 'Assign Cooler'
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
+      summary: Assign Cooler
       requestBody:
         content:
           application/json:
@@ -698,151 +648,182 @@ paths:
               example:
                 coolerId: cooler-id-here
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/api/v1/orders/:id/start-packing':
+  /api/v1/orders/:id/start-packing:
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Orders'
-      summary: 'Start Packing'
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
+      summary: Start Packing
       requestBody:
         content: {}
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/api/v1/orders/:id/cooler-ready':
+  /api/v1/orders/:id/cooler-ready:
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Orders'
-      summary: 'Set Cooler Ready'
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
+      summary: Set Cooler Ready
       requestBody:
         content: {}
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/api/v1/orders/:id/loaded':
+  /api/v1/orders/:id/loaded:
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Orders'
-      summary: 'Set Order Loaded'
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
+      summary: Set Order Loaded
       requestBody:
         content: {}
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/dashboard/stats:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Dashboard'
-      summary: 'Get Stats'
+        - 💻 Web App (Admin/Staff/Distributor) > Dashboard
+      summary: Get Stats
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
+          example: Bearer {{authToken}}
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/dashboard/chart:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Dashboard'
-      summary: 'Get Chart Data'
+        - 💻 Web App (Admin/Staff/Distributor) > Dashboard
+      summary: Get Chart Data
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
+          example: Bearer {{authToken}}
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/quickbooks/auth:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > QuickBooks'
-      summary: 'Auth Redirect'
+        - 💻 Web App (Admin/Staff/Distributor) > QuickBooks
+      summary: Auth Redirect
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/quickbooks/callback:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > QuickBooks'
-      summary: 'Callback (Internal use)'
+        - 💻 Web App (Admin/Staff/Distributor) > QuickBooks
+      summary: Callback (Internal use)
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/users:
     get:
       tags:
-        - '📱 Mobile App (Customer) > Users'
-        - '💻 Web App (Admin/Staff/Distributor) > Users'
-      summary: 'Get Users by Role ID'
+        - 📱 Mobile App (Customer) > Users
+        - 💻 Web App (Admin/Staff/Distributor) > Users
+      summary: Get Users by Role ID
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
+          example: Bearer {{authToken}}
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
-            application/json: {}
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  results:
+                    type: integer
+                  total:
+                    type: integer
+                  data:
+                    type: object
+                    properties:
+                      users:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            email:
+                              type: string
+                            name:
+                              type: string
+                            role:
+                              type: string
+                            lastOrderDate:
+                              type: string
+                              format: date-time
+                              nullable: true
+                            deliveryDate:
+                              type: string
+                              format: date-time
+                              nullable: true
+                            orderCount:
+                              type: integer
+                            totalAmount:
+                              type: integer
     post:
       tags:
-        - '📱 Mobile App (Customer) > Users'
-        - '💻 Web App (Admin/Staff/Distributor) > Users'
-      summary: 'Create User'
+        - 📱 Mobile App (Customer) > Users
+        - 💻 Web App (Admin/Staff/Distributor) > Users
+      summary: Create User
       requestBody:
         content:
           application/json:
@@ -851,61 +832,58 @@ paths:
               example:
                 email: newuser@example.com
                 password: password123
-                name: 'New Admin'
+                name: New Admin
                 role: admin
                 status: vip
-                heardFrom: 'Word of Mouth'
+                heardFrom: Word of Mouth
                 isSubscribed: true
                 firstName: string_value
                 lastName: string_value
-                phoneNumber: '+15551234567'
-                address: '123 Main St'
-                aptUnit: 'Apt 4B'
+                phoneNumber: "+15551234567"
+                address: 123 Main St
+                aptUnit: Apt 4B
                 city: Anytown
                 state: CA
-                zipCode: '90210'
+                zipCode: "90210"
                 distributorId: replace-with-uuid
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
-        -
-          name: Content-Type
+          example: Bearer {{authToken}}
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/users/me:
     get:
       tags:
-        - '📱 Mobile App (Customer) > Users'
-        - '💻 Web App (Admin/Staff/Distributor) > Users'
-      summary: 'Get Current User Profile'
+        - 📱 Mobile App (Customer) > Users
+        - 💻 Web App (Admin/Staff/Distributor) > Users
+      summary: Get Current User Profile
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
+          example: Bearer {{authToken}}
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     patch:
       tags:
-        - '📱 Mobile App (Customer) > Users'
-        - '💻 Web App (Admin/Staff/Distributor) > Users'
-      summary: 'Update Current User Profile'
+        - 📱 Mobile App (Customer) > Users
+        - 💻 Web App (Admin/Staff/Distributor) > Users
+      summary: Update Current User Profile
       requestBody:
         content:
           application/json:
@@ -915,65 +893,62 @@ paths:
                 firstName: John
                 lastName: Doe
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
+          example: Bearer {{authToken}}
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/users/me/push-token:
     patch:
       tags:
-        - '📱 Mobile App (Customer) > Users'
-        - '💻 Web App (Admin/Staff/Distributor) > Users'
-      summary: 'Update Push Token'
+        - 📱 Mobile App (Customer) > Users
+        - 💻 Web App (Admin/Staff/Distributor) > Users
+      summary: Update Push Token
       requestBody:
         content:
           application/json:
             schema:
               type: object
               example:
-                pushToken: 'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]'
+                pushToken: ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
+          example: Bearer {{authToken}}
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/api/v1/users/:id':
+  /api/v1/users/:id:
     get:
       tags:
-        - '📱 Mobile App (Customer) > Users'
-        - '💻 Web App (Admin/Staff/Distributor) > Users'
-      summary: 'Get User Details'
+        - 📱 Mobile App (Customer) > Users
+        - 💻 Web App (Admin/Staff/Distributor) > Users
+      summary: Get User Details
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
+          example: Bearer {{authToken}}
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     patch:
       tags:
-        - '📱 Mobile App (Customer) > Users'
-        - '💻 Web App (Admin/Staff/Distributor) > Users'
-      summary: 'Update User'
+        - 📱 Mobile App (Customer) > Users
+        - 💻 Web App (Admin/Staff/Distributor) > Users
+      summary: Update User
       requestBody:
         content:
           application/json:
@@ -987,38 +962,36 @@ paths:
                 name: string_value
                 firstName: string_value
                 lastName: string_value
-                phoneNumber: '+15551234567'
-                address: '123 Main St'
-                aptUnit: 'Apt 4B'
+                phoneNumber: "+15551234567"
+                address: 123 Main St
+                aptUnit: Apt 4B
                 city: Anytown
                 state: CA
-                zipCode: '90210'
+                zipCode: "90210"
                 isSubscribed: true
                 distributorId: replace-with-uuid
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
-        -
-          name: Content-Type
+          example: Bearer {{authToken}}
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/api/v1/users/:id/block':
+  /api/v1/users/:id/block:
     post:
       tags:
-        - '📱 Mobile App (Customer) > Users'
-        - '💻 Web App (Admin/Staff/Distributor) > Users'
-      summary: 'Block User'
+        - 📱 Mobile App (Customer) > Users
+        - 💻 Web App (Admin/Staff/Distributor) > Users
+      summary: Block User
       requestBody:
         content:
           application/json:
@@ -1027,58 +1000,79 @@ paths:
               example:
                 reason: Violation
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/api/v1/users/:id/unblock':
+  /api/v1/users/:id/unblock:
     post:
       tags:
-        - '📱 Mobile App (Customer) > Users'
-        - '💻 Web App (Admin/Staff/Distributor) > Users'
-      summary: 'Unblock User'
+        - 📱 Mobile App (Customer) > Users
+        - 💻 Web App (Admin/Staff/Distributor) > Users
+      summary: Unblock User
       requestBody:
         content: {}
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/roles:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Roles'
-      summary: 'Get Roles'
+        - 💻 Web App (Admin/Staff/Distributor) > Roles
+      summary: Get Roles
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
+          example: Bearer {{authToken}}
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
-            application/json: {}
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        userId:
+                          type: string
+                          format: uuid
+                        userName:
+                          type: string
+                        userEmail:
+                          type: string
+                        roleId:
+                          type: string
+                          format: uuid
+                        roleName:
+                          type: string
+                  total:
+                    type: integer
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Roles'
-      summary: 'Create Role'
+        - 💻 Web App (Admin/Staff/Distributor) > Roles
+      summary: Create Role
       requestBody:
         content:
           application/json:
@@ -1086,49 +1080,46 @@ paths:
               type: object
               example:
                 name: editor
-                description: 'Content editor'
+                description: Content editor
                 permissions:
-                  - 'read:content'
-                  - 'write:content'
+                  - read:content
+                  - write:content
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
-        -
-          name: Content-Type
+          example: Bearer {{authToken}}
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/roles/:id':
+  /roles/:id:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Roles'
-      summary: 'Get Role Details'
+        - 💻 Web App (Admin/Staff/Distributor) > Roles
+      summary: Get Role Details
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
+          example: Bearer {{authToken}}
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     put:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Roles'
-      summary: 'Update Role'
+        - 💻 Web App (Admin/Staff/Distributor) > Roles
+      summary: Update Role
       requestBody:
         content:
           application/json:
@@ -1136,60 +1127,56 @@ paths:
               type: object
               example: {}
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
-        -
-          name: Content-Type
+          example: Bearer {{authToken}}
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     delete:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Roles'
-      summary: 'Delete Role'
+        - 💻 Web App (Admin/Staff/Distributor) > Roles
+      summary: Delete Role
       parameters:
-        -
-          name: Authorization
+        - name: Authorization
           in: header
           schema:
             type: string
-          example: 'Bearer {{authToken}}'
+          example: Bearer {{authToken}}
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /items:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Items'
-      summary: 'Get All Items'
+        - 💻 Web App (Admin/Staff/Distributor) > Items
+      summary: Get All Items
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Items'
-      summary: 'Create Items'
+        - 💻 Web App (Admin/Staff/Distributor) > Items
+      summary: Create Items
       requestBody:
         content:
           application/json:
@@ -1197,38 +1184,36 @@ paths:
               type: object
               example: {}
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/items/:id':
+  /items/:id:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Items'
-      summary: 'Get Items By ID'
+        - 💻 Web App (Admin/Staff/Distributor) > Items
+      summary: Get Items By ID
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     patch:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Items'
-      summary: 'Update Items'
+        - 💻 Web App (Admin/Staff/Distributor) > Items
+      summary: Update Items
       requestBody:
         content:
           application/json:
@@ -1236,54 +1221,51 @@ paths:
               type: object
               example: {}
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     delete:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Items'
-      summary: 'Delete Items'
+        - 💻 Web App (Admin/Staff/Distributor) > Items
+      summary: Delete Items
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /distributors:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Distributors'
-      summary: 'Get All Distributors'
+        - 💻 Web App (Admin/Staff/Distributor) > Distributors
+      summary: Get All Distributors
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Distributors'
-      summary: 'Create Distributors'
+        - 💻 Web App (Admin/Staff/Distributor) > Distributors
+      summary: Create Distributors
       requestBody:
         content:
           application/json:
@@ -1291,38 +1273,36 @@ paths:
               type: object
               example: {}
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/distributors/:id':
+  /distributors/:id:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Distributors'
-      summary: 'Get Distributors By ID'
+        - 💻 Web App (Admin/Staff/Distributor) > Distributors
+      summary: Get Distributors By ID
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     patch:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Distributors'
-      summary: 'Update Distributors'
+        - 💻 Web App (Admin/Staff/Distributor) > Distributors
+      summary: Update Distributors
       requestBody:
         content:
           application/json:
@@ -1330,54 +1310,51 @@ paths:
               type: object
               example: {}
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     delete:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Distributors'
-      summary: 'Delete Distributors'
+        - 💻 Web App (Admin/Staff/Distributor) > Distributors
+      summary: Delete Distributors
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /sources:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Sources'
-      summary: 'Get All Sources'
+        - 💻 Web App (Admin/Staff/Distributor) > Sources
+      summary: Get All Sources
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Sources'
-      summary: 'Create Sources'
+        - 💻 Web App (Admin/Staff/Distributor) > Sources
+      summary: Create Sources
       requestBody:
         content:
           application/json:
@@ -1385,38 +1362,36 @@ paths:
               type: object
               example: {}
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/sources/:id':
+  /sources/:id:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Sources'
-      summary: 'Get Sources By ID'
+        - 💻 Web App (Admin/Staff/Distributor) > Sources
+      summary: Get Sources By ID
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     patch:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Sources'
-      summary: 'Update Sources'
+        - 💻 Web App (Admin/Staff/Distributor) > Sources
+      summary: Update Sources
       requestBody:
         content:
           application/json:
@@ -1424,54 +1399,51 @@ paths:
               type: object
               example: {}
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     delete:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Sources'
-      summary: 'Delete Sources'
+        - 💻 Web App (Admin/Staff/Distributor) > Sources
+      summary: Delete Sources
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /inventory:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Inventory'
-      summary: 'Get All Inventory'
+        - 💻 Web App (Admin/Staff/Distributor) > Inventory
+      summary: Get All Inventory
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Inventory'
-      summary: 'Create Inventory'
+        - 💻 Web App (Admin/Staff/Distributor) > Inventory
+      summary: Create Inventory
       requestBody:
         content:
           application/json:
@@ -1479,38 +1451,36 @@ paths:
               type: object
               example: {}
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/inventory/:id':
+  /inventory/:id:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Inventory'
-      summary: 'Get Inventory By ID'
+        - 💻 Web App (Admin/Staff/Distributor) > Inventory
+      summary: Get Inventory By ID
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     patch:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Inventory'
-      summary: 'Update Inventory'
+        - 💻 Web App (Admin/Staff/Distributor) > Inventory
+      summary: Update Inventory
       requestBody:
         content:
           application/json:
@@ -1518,55 +1488,52 @@ paths:
               type: object
               example: {}
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     delete:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Inventory'
-      summary: 'Delete Inventory'
+        - 💻 Web App (Admin/Staff/Distributor) > Inventory
+      summary: Delete Inventory
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /receiving/deliveries:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Receiving'
-      summary: 'Get Deliveries'
+        - 💻 Web App (Admin/Staff/Distributor) > Receiving
+      summary: Get Deliveries
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/receiving/:orderId/validate':
+  /receiving/:orderId/validate:
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Receiving'
-      summary: 'Validate Delivery'
+        - 💻 Web App (Admin/Staff/Distributor) > Receiving
+      summary: Validate Delivery
       requestBody:
         content:
           application/json:
@@ -1574,38 +1541,36 @@ paths:
               type: object
               example: {}
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /coolers:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Coolers'
-      summary: 'Get All Coolers'
+        - 💻 Web App (Admin/Staff/Distributor) > Coolers
+      summary: Get All Coolers
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Coolers'
-      summary: 'Create Coolers'
+        - 💻 Web App (Admin/Staff/Distributor) > Coolers
+      summary: Create Coolers
       requestBody:
         content:
           application/json:
@@ -1613,38 +1578,36 @@ paths:
               type: object
               example: {}
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/coolers/:id':
+  /coolers/:id:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Coolers'
-      summary: 'Get Coolers By ID'
+        - 💻 Web App (Admin/Staff/Distributor) > Coolers
+      summary: Get Coolers By ID
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     patch:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Coolers'
-      summary: 'Update Coolers'
+        - 💻 Web App (Admin/Staff/Distributor) > Coolers
+      summary: Update Coolers
       requestBody:
         content:
           application/json:
@@ -1652,54 +1615,51 @@ paths:
               type: object
               example: {}
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     delete:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Coolers'
-      summary: 'Delete Coolers'
+        - 💻 Web App (Admin/Staff/Distributor) > Coolers
+      summary: Delete Coolers
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /notification-rules:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Notification Rules'
-      summary: 'Get All Notification Rules'
+        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
+      summary: Get All Notification Rules
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Notification Rules'
-      summary: 'Create Notification Rules'
+        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
+      summary: Create Notification Rules
       requestBody:
         content:
           application/json:
@@ -1707,38 +1667,36 @@ paths:
               type: object
               example: {}
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/notification-rules/:id':
+  /notification-rules/:id:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Notification Rules'
-      summary: 'Get Notification Rules By ID'
+        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
+      summary: Get Notification Rules By ID
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     patch:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Notification Rules'
-      summary: 'Update Notification Rules'
+        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
+      summary: Update Notification Rules
       requestBody:
         content:
           application/json:
@@ -1746,54 +1704,51 @@ paths:
               type: object
               example: {}
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     delete:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Notification Rules'
-      summary: 'Delete Notification Rules'
+        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
+      summary: Delete Notification Rules
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /scheduled-notifications:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications'
-      summary: 'Get All Scheduled Notifications'
+        - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
+      summary: Get All Scheduled Notifications
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     post:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications'
-      summary: 'Create Scheduled Notifications'
+        - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
+      summary: Create Scheduled Notifications
       requestBody:
         content:
           application/json:
@@ -1801,38 +1756,36 @@ paths:
               type: object
               example: {}
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
-  '/scheduled-notifications/:id':
+  /scheduled-notifications/:id:
     get:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications'
-      summary: 'Get Scheduled Notifications By ID'
+        - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
+      summary: Get Scheduled Notifications By ID
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     patch:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications'
-      summary: 'Update Scheduled Notifications'
+        - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
+      summary: Update Scheduled Notifications
       requestBody:
         content:
           application/json:
@@ -1840,38 +1793,36 @@ paths:
               type: object
               example: {}
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
     delete:
       tags:
-        - '💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications'
-      summary: 'Delete Scheduled Notifications'
+        - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
+      summary: Delete Scheduled Notifications
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/stripe/webhook:
     post:
       tags:
-        - '🔌 Webhooks > Stripe'
-      summary: 'Webhook Listener'
+        - 🔌 Webhooks > Stripe
+      summary: Webhook Listener
       requestBody:
         content:
           application/json:
@@ -1881,100 +1832,94 @@ paths:
                 id: evt_123
                 type: payment_intent.succeeded
       parameters:
-        -
-          name: Content-Type
+        - name: Content-Type
           in: header
           schema:
             type: string
           example: application/json
-        -
-          name: stripe-signature
+        - name: stripe-signature
           in: header
           schema:
             type: string
-          example: 't=123,v1=abc'
+          example: t=123,v1=abc
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
           content:
             application/json: {}
   /api/v1/user-notifications:
     get:
       tags:
-        - '📱 Mobile App (Customer)'
-      summary: 'Get My Notifications'
+        - 📱 Mobile App (Customer)
+      summary: Get My Notifications
       responses:
-        '200':
-          description: 'Successful response'
-  '/api/v1/user-notifications/{id}/read':
+        "200":
+          description: Successful response
+  /api/v1/user-notifications/{id}/read:
     patch:
       tags:
-        - '📱 Mobile App (Customer)'
-      summary: 'Mark Notification Read'
+        - 📱 Mobile App (Customer)
+      summary: Mark Notification Read
       parameters:
-        -
-          name: id
+        - name: id
           in: path
           required: true
           schema:
             type: string
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
   /api/v1/user-notifications/mark-all-read:
     post:
       tags:
-        - '📱 Mobile App (Customer)'
-      summary: 'Mark All Notifications Read'
+        - 📱 Mobile App (Customer)
+      summary: Mark All Notifications Read
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
   /api/v1/subscriptions/my-subscription:
     get:
       tags:
-        - '📱 Mobile App (Customer)'
-      summary: 'Get My Subscription'
+        - 📱 Mobile App (Customer)
+      summary: Get My Subscription
       responses:
-        '200':
-          description: 'Successful response'
-  '/api/v1/subscriptions/{id}/skip':
+        "200":
+          description: Successful response
+  /api/v1/subscriptions/{id}/skip:
     post:
       tags:
-        - '📱 Mobile App (Customer)'
-      summary: 'Skip Week'
+        - 📱 Mobile App (Customer)
+      summary: Skip Week
       parameters:
-        -
-          name: id
+        - name: id
           in: path
           required: true
           schema:
             type: string
       responses:
-        '200':
-          description: 'Successful response'
-  '/api/v1/subscriptions/{id}/cancel':
+        "200":
+          description: Successful response
+  /api/v1/subscriptions/{id}/cancel:
     post:
       tags:
-        - '📱 Mobile App (Customer)'
-      summary: 'Cancel Subscription'
+        - 📱 Mobile App (Customer)
+      summary: Cancel Subscription
       parameters:
-        -
-          name: id
+        - name: id
           in: path
           required: true
           schema:
             type: string
       responses:
-        '200':
-          description: 'Successful response'
-  '/api/v1/subscriptions/{id}/items':
+        "200":
+          description: Successful response
+  /api/v1/subscriptions/{id}/items:
     patch:
       tags:
-        - '📱 Mobile App (Customer)'
-      summary: 'Update Subscription Items'
+        - 📱 Mobile App (Customer)
+      summary: Update Subscription Items
       parameters:
-        -
-          name: id
+        - name: id
           in: path
           required: true
           schema:
@@ -1987,545 +1932,590 @@ paths:
               properties:
                 items:
                   type: array
-                  items: {type: object, properties: {productId: {type: string}, quantity: {type: number}}}
+                  items:
+                    type: object
+                    properties:
+                      productId:
+                        type: string
+                      quantity:
+                        type: number
       responses:
-        '200':
-          description: 'Successful response'
+        "200":
+          description: Successful response
   /api/v1/users/me/payment-methods/setup-intent:
     post:
       tags:
-        - '📱 Mobile App (Customer) > Payment Methods'
-      summary: 'Start adding a card'
+        - 📱 Mobile App (Customer) > Payment Methods
+      summary: Start adding a card
       security:
-        -
-          bearerAuth: []
+        - bearerAuth: []
       responses:
-        '200':
-          description: 'Returns SetupIntent client secret'
+        "200":
+          description: Returns SetupIntent client secret
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  status: {type: string, example: success}
-                  data: {type: object, properties: {clientSecret: {type: string}}}
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    properties:
+                      clientSecret:
+                        type: string
   /api/v1/users/me/payment-methods:
     get:
       tags:
-        - '📱 Mobile App (Customer) > Payment Methods'
-      summary: 'List saved cards'
+        - 📱 Mobile App (Customer) > Payment Methods
+      summary: List saved cards
       security:
-        -
-          bearerAuth: []
+        - bearerAuth: []
       responses:
-        '200':
-          description: 'Returns list of payment methods'
+        "200":
+          description: Returns list of payment methods
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  status: {type: string, example: success}
-                  data: {type: object, properties: {paymentMethods: {type: array, items: {type: object, properties: {id: {type: string}, brand: {type: string}, last4: {type: string}, expMonth: {type: number}, expYear: {type: number}, cardholderName: {type: string}, isDefault: {type: boolean}}}}}}
-  '/api/v1/users/me/payment-methods/{id}/default':
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    properties:
+                      paymentMethods:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            brand:
+                              type: string
+                            last4:
+                              type: string
+                            expMonth:
+                              type: number
+                            expYear:
+                              type: number
+                            cardholderName:
+                              type: string
+                            isDefault:
+                              type: boolean
+  /api/v1/users/me/payment-methods/{id}/default:
     patch:
       tags:
-        - '📱 Mobile App (Customer) > Payment Methods'
-      summary: 'Set default card'
+        - 📱 Mobile App (Customer) > Payment Methods
+      summary: Set default card
       security:
-        -
-          bearerAuth: []
+        - bearerAuth: []
       parameters:
-        -
-          name: id
+        - name: id
           in: path
           required: true
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: Success
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  status: {type: string, example: success}
-                  message: {type: string, example: 'Default card updated'}
-  '/api/v1/users/me/payment-methods/{id}':
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Default card updated
+  /api/v1/users/me/payment-methods/{id}:
     delete:
       tags:
-        - '📱 Mobile App (Customer) > Payment Methods'
-      summary: 'Remove a card'
+        - 📱 Mobile App (Customer) > Payment Methods
+      summary: Remove a card
       security:
-        -
-          bearerAuth: []
+        - bearerAuth: []
       parameters:
-        -
-          name: id
+        - name: id
           in: path
           required: true
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: Success
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  status: {type: string, example: success}
-                  message: {type: string, example: 'Card removed'}
-
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Card removed
   /api/v1/orders/{id}:
     get:
       summary: Get Order Details
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     patch:
       summary: Edit Order
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/orders/{id}/status:
     patch:
       summary: Update Order Status
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/products/{id}/suppliers:
     get:
       summary: Get Product Suppliers
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/subcategories/{id}:
     patch:
       summary: Update Subcategory
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     delete:
       summary: Delete Subcategory
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/orders/{id}/assign:
     patch:
       summary: Assign Order
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/orders/{id}/assign-packer:
     post:
       summary: Assign Packer
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/orders/{id}/assign-cooler:
     post:
       summary: Assign Cooler
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/orders/{id}/start-packing:
     post:
       summary: Start Packing
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/orders/{id}/cooler-ready:
     post:
       summary: Set Cooler Ready
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/orders/{id}/loaded:
     post:
       summary: Set Order Loaded
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/users/{id}:
     get:
       summary: Get User Details
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     patch:
       summary: Update User
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/users/{id}/block:
     post:
       summary: Block User
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/users/{id}/unblock:
     post:
       summary: Unblock User
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/roles/{id}:
     get:
       summary: Get Role Details
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     put:
       summary: Update Role
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     delete:
       summary: Delete Role
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/items:
     get:
       summary: Get All Items
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/items/{id}:
     get:
       summary: Get Items By ID
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     post:
       summary: Create Items
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     patch:
       summary: Update Items
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     delete:
       summary: Delete Items
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/distributors:
     get:
       summary: Get All Distributors
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/distributors/{id}:
     get:
       summary: Get Distributors By ID
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     post:
       summary: Create Distributors
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     patch:
       summary: Update Distributors
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     delete:
       summary: Delete Distributors
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/sources:
     get:
       summary: Get All Sources
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/sources/{id}:
     get:
       summary: Get Sources By ID
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     post:
       summary: Create Sources
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     patch:
       summary: Update Sources
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     delete:
       summary: Delete Sources
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/inventory:
     get:
       summary: Get All Inventory
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    category:
+                      type: string
+                    items:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          OrderCode:
+                            type: string
+                            nullable: true
+                          Distributor name:
+                            type: string
+                            nullable: true
+                          source name:
+                            type: string
+                          Delivery Date:
+                            type: string
+                            format: date-time
+                            nullable: true
+                          purchased:
+                            type: integer
+                          quantity:
+                            type: integer
+                          unit:
+                            type: string
+                          location:
+                            type: string
+                            nullable: true
+                          address:
+                            type: string
+                            nullable: true
   /api/v1/inventory/{id}:
     get:
       summary: Get Inventory By ID
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     post:
       summary: Create Inventory
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     patch:
       summary: Update Inventory
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     delete:
       summary: Delete Inventory
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/receiving/deliveries:
     get:
       summary: Get Deliveries
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/receiving/{orderId}/validate:
     post:
       summary: Validate Delivery
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/coolers:
     get:
       summary: Get All Coolers
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/coolers/{id}:
     get:
       summary: Get Coolers By ID
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     post:
       summary: Create Coolers
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     patch:
       summary: Update Coolers
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     delete:
       summary: Delete Coolers
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/notification-rules:
     get:
       summary: Get All Notification Rules
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/notification-rules/{id}:
     get:
       summary: Get Notification Rules By ID
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     post:
       summary: Create Notification Rules
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     patch:
       summary: Update Notification Rules
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     delete:
       summary: Delete Notification Rules
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/scheduled-notifications:
     get:
       summary: Get All Scheduled Notifications
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
-
   /api/v1/scheduled-notifications/{id}:
     get:
       summary: Get Scheduled Notifications By ID
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     post:
       summary: Create Scheduled Notifications
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     patch:
       summary: Update Scheduled Notifications
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
     delete:
       summary: Delete Scheduled Notifications
       tags:
         - New Endpoints
       responses:
-        '200':
+        "200":
           description: Successful response
