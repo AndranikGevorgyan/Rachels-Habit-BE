@@ -3,6 +3,7 @@ import { users } from './user.entity';
 
 export const coolers = pgTable('coolers', {
   id: uuid('id').defaultRandom().primaryKey(),
+  coolerCode: varchar('cooler_code', { length: 50 }).notNull().unique(),
   status: varchar('status', { length: 50 })
     .$type<'IN_USE' | 'READY_TO_PICK_UP' | 'PICKED_UP'>()
     .default('IN_USE')

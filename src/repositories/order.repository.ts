@@ -82,6 +82,8 @@ export class OrderRepository implements IOrderRepository {
       with: {
         items: { with: { product: true } },
         users: { with: { user: true, role: true } },
+        packer: true,
+        cooler: true,
       },
     });
 
@@ -194,6 +196,8 @@ export class OrderRepository implements IOrderRepository {
         users: {
           with: { user: true, role: true },
         },
+        packer: true,
+        cooler: true,
       },
     });
 
@@ -216,6 +220,8 @@ export class OrderRepository implements IOrderRepository {
         users: {
           with: { user: true, role: true },
         },
+        packer: true,
+        cooler: true,
       },
     });
 
@@ -284,6 +290,8 @@ export class OrderRepository implements IOrderRepository {
       with: {
         items: { with: { product: true } },
         users: { with: { user: true, role: true } },
+        packer: true,
+        cooler: true,
       },
     });
 
@@ -395,6 +403,8 @@ export class OrderRepository implements IOrderRepository {
       with: {
         items: { with: { product: true } },
         users: { with: { user: true, role: true } },
+        packer: true,
+        cooler: true,
       },
     });
 

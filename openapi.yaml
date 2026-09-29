@@ -1343,6 +1343,48 @@ paths:
                               type: integer
                             totalAmount:
                               type: integer
+                            address:
+                              type: string
+                              nullable: true
+                              example: 123 Main St
+                            aptUnit:
+                              type: string
+                              nullable: true
+                              example: Apt 4B
+                            city:
+                              type: string
+                              nullable: true
+                              example: New York
+                            state:
+                              type: string
+                              nullable: true
+                              example: NY
+                            zipCode:
+                              type: string
+                              nullable: true
+                              example: "10001"
+                      packer:
+                        type: object
+                        nullable: true
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                            example: d290f1ee-6c54-4b01-90e6-d701748f0851
+                          name:
+                            type: string
+                            example: John Packer
+                      cooler:
+                        type: object
+                        nullable: true
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                            example: c190f1ee-6c54-4b01-90e6-d701748f0851
+                          coolerCode:
+                            type: string
+                            example: CLR-123
               example:
                 success: true
                 data:

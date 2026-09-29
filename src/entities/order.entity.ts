@@ -132,5 +132,18 @@ export interface OrderWithDetails extends Order {
     email: string;
     customerCode?: string | null;
     role: string;
+    address?: string | null;
+    aptUnit?: string | null;
+    city?: string | null;
+    state?: string | null;
+    zipCode?: string | null;
   }[];
+  packer?: {
+    id: string;
+    name: string;
+  } | null;
+  cooler?: {
+    id: string;
+    coolerCode: string;
+  } | null;
 }

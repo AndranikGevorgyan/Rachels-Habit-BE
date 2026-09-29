@@ -11,9 +11,21 @@ export function mapRelationalOrderToDetails(
       product: { merchandisingName?: string | null };
     }[];
     users: {
-      user: { id: string; name: string; email: string; customerCode?: string | null };
+      user: {
+        id: string;
+        name: string;
+        email: string;
+        customerCode?: string | null;
+        address?: string | null;
+        aptUnit?: string | null;
+        city?: string | null;
+        state?: string | null;
+        zipCode?: string | null;
+      };
       role: { name: string };
     }[];
+    packer?: { id: string; name: string } | null;
+    cooler?: { id: string; coolerCode: string } | null;
   },
 ): OrderWithDetails {
   return {
@@ -40,6 +52,8 @@ export function mapRelationalOrderToDetails(
     loadedAt: order.loadedAt,
     receivedAt: order.receivedAt,
     validatedAt: order.validatedAt,
+    packer: order.packer ? { id: order.packer.id, name: order.packer.name } : null,
+    cooler: order.cooler ? { id: order.cooler.id, coolerCode: order.cooler.coolerCode } : null,
     items: (order.items || []).map((item) => ({
       productId: item.productId,
       name: item.product?.merchandisingName || '',
@@ -54,6 +68,11 @@ export function mapRelationalOrderToDetails(
       email: userLink.user?.email || '',
       customerCode: userLink.user?.customerCode || null,
       role: userLink.role?.name || '',
+      address: userLink.user?.address || null,
+      aptUnit: userLink.user?.aptUnit || null,
+      city: userLink.user?.city || null,
+      state: userLink.user?.state || null,
+      zipCode: userLink.user?.zipCode || null,
     })),
   };
 }
