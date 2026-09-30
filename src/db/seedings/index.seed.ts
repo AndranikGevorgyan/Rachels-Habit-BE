@@ -9,10 +9,15 @@ import {
   distributors,
   sources,
   items,
+  coolers,
+  inventory,
+  orders,
+  orderItems,
 } from '../../entities';
 import { eq } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
+import { PRODUCT_CATEGORIES } from '../../shared/constants';
 
 const defaultRoles = [
   {
@@ -100,6 +105,7 @@ export async function seed() {
       roleId: getRole('admin').id,
       password,
       status: 'regular' as const,
+      customerCode: null,
     },
     {
       email: 'warehouse@example.com',
@@ -109,6 +115,7 @@ export async function seed() {
       roleId: getRole('warehouse').id,
       password,
       status: 'regular' as const,
+      customerCode: null,
     },
     {
       email: 'driver@example.com',
@@ -118,6 +125,7 @@ export async function seed() {
       roleId: getRole('driver').id,
       password,
       status: 'regular' as const,
+      customerCode: null,
     },
     {
       email: 'distributor@example.com',
@@ -127,6 +135,7 @@ export async function seed() {
       roleId: getRole('distributor').id,
       password,
       status: 'regular' as const,
+      customerCode: null,
     },
     {
       email: 'customer@example.com',
@@ -135,12 +144,14 @@ export async function seed() {
       lastName: 'User',
       phoneNumber: '+1234567890',
       address: '123 Test St',
+      aptUnit: 'Apt 4B',
       city: 'Test City',
       state: 'TS',
       zipCode: '12345',
       roleId: getRole('customer').id,
       password,
       status: 'regular' as const,
+      customerCode: 'CUST-REAL-001',
     },
   ];
 
@@ -148,13 +159,14 @@ export async function seed() {
     const [existing] = await db.select().from(users).where(eq(users.email, u.email)).limit(1);
     if (!existing) {
       await db.insert(users).values(u);
+    } else {
+      await db.update(users).set(u).where(eq(users.id, existing.id));
     }
   }
 
   // 3. Categories
   logger.info('Seeding categories...');
-  const defaultCategories = ['Protein', 'Produce', 'Dairy', 'Snacks'];
-  for (const c of defaultCategories) {
+  for (const c of PRODUCT_CATEGORIES) {
     const [existing] = await db.select().from(categories).where(eq(categories.name, c)).limit(1);
     if (!existing) {
       await db.insert(categories).values({ name: c });
@@ -162,6 +174,24 @@ export async function seed() {
   }
 
   const allCategories = await db.select().from(categories);
+
+  logger.info('Seeding coolers...');
+  const customerUser = await db.select().from(users).where(eq(users.email, 'customer@example.com')).limit(1);
+  if (customerUser.length > 0) {
+    const defaultCoolers = [
+      { coolerCode: 'CLR-A01', status: 'READY_TO_PICK_UP' as const, customerId: customerUser[0].id },
+      { coolerCode: 'CLR-A02', status: 'IN_USE' as const, customerId: customerUser[0].id },
+      { coolerCode: 'CLR-B01', status: 'IN_USE' as const, customerId: customerUser[0].id },
+      { coolerCode: 'CLR-B02', status: 'READY_TO_PICK_UP' as const, customerId: customerUser[0].id }
+    ];
+
+    for (const c of defaultCoolers) {
+      const [existing] = await db.select().from(coolers).where(eq(coolers.coolerCode, c.coolerCode)).limit(1);
+      if (!existing) {
+        await db.insert(coolers).values(c);
+      }
+    }
+  }
 
   logger.info('Seeding distributors, sources, items, and products...');
 
@@ -223,7 +253,7 @@ export async function seed() {
     {
       itemCode: 'IT-002',
       name: 'Organic Apples (Wholesale)',
-      categoryId: allCategories.find((c) => c.name === 'Produce')!.id,
+      categoryId: allCategories.find((c) => c.name === 'Vegetables')!.id,
       distributorId: distributor.id,
       sourceId: source.id,
       buyingPrice: 200, // 2.00
@@ -232,7 +262,7 @@ export async function seed() {
     {
       itemCode: 'IT-003',
       name: 'Whole Milk (Wholesale)',
-      categoryId: allCategories.find((c) => c.name === 'Dairy')!.id,
+      categoryId: allCategories.find((c) => c.name === 'Pantry')!.id,
       distributorId: distributor.id,
       sourceId: source.id,
       buyingPrice: 150, // 1.50
@@ -270,6 +300,46 @@ export async function seed() {
     await db.insert(productCategories).values({
       productId: insertedProduct.id,
       categoryId: it.categoryId,
+    });
+
+    // Create Inventory for the item (will be linked to distributor order below)
+  }
+
+  // Create Distributor Order
+  const [distributorOrder] = await db
+    .insert(orders)
+    .values({
+      orderCode: `ORD-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+      type: 'distributor',
+      distributorId: distributor.id,
+      status: 'delivered',
+      totalPrice: 15000,
+      deliveryDate: new Date(),
+    })
+    .returning();
+
+  // Create Order Items and Inventory for each dummy item
+  for (const it of dummyItems) {
+    const item = await db.select().from(items).where(eq(items.itemCode, it.itemCode)).limit(1).then(r => r[0]);
+    if (!item) continue;
+    
+    const product = await db.select().from(products).where(eq(products.itemId, item.id)).limit(1).then(r => r[0]);
+    if (!product) continue;
+
+    await db.insert(orderItems).values({
+      orderId: distributorOrder.id,
+      productId: product.id,
+      quantity: 100,
+      price: it.buyingPrice,
+      cost: it.buyingPrice,
+    });
+
+    await db.insert(inventory).values({
+      itemId: item.id,
+      distributorOrderId: distributorOrder.id,
+      quantity: 100,
+      location: 'Main Warehouse',
+      status: 'in_stock',
     });
   }
 
