@@ -8,7 +8,7 @@ export function mapRelationalOrderToDetails(
       price: number;
       cost: number;
       frequency?: 'one_time' | 'weekly';
-      product: { 
+      product: {
         merchandisingName?: string | null;
         item?: {
           source?: { name: string } | null;

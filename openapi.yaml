@@ -300,12 +300,6 @@ paths:
                 success: true
                 data:
                   dates: ["Wed, Jul 14", "Wed, Jul 20"]
-                  items:
-                    - itemName: "Angus Chuck Ground Beef"
-                      customerOrderTotal: 3
-                      inStock: 0
-                      qtyNeeded: 3
-                      qtyReceiving: 0
                   distributors:
                     - id: "123"
                       name: "Rancho Protein LLC"
@@ -3650,7 +3644,7 @@ paths:
     get:
       summary: Get Order Details
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
       responses:
         "200":
           description: Successful response
@@ -3685,7 +3679,7 @@ paths:
     patch:
       summary: Edit Order
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
       responses:
         "200":
           description: Successful response
@@ -3721,7 +3715,7 @@ paths:
     patch:
       summary: Update Order Status
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
       responses:
         "200":
           description: Successful response
@@ -3765,7 +3759,7 @@ paths:
     get:
       summary: Get Product Suppliers
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Products
       responses:
         "200":
           description: Successful response
@@ -3791,7 +3785,7 @@ paths:
     patch:
       summary: Update Subcategory
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Subcategories
       responses:
         "200":
           description: Successful response
@@ -3808,7 +3802,7 @@ paths:
     delete:
       summary: Delete Subcategory
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Subcategories
       responses:
         "200":
           description: Successful response
@@ -3826,7 +3820,7 @@ paths:
     patch:
       summary: Assign Order
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
       responses:
         "200":
           description: Successful response
@@ -3869,7 +3863,7 @@ paths:
     post:
       summary: Assign Packer
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
       responses:
         "200":
           description: Successful response
@@ -3905,7 +3899,7 @@ paths:
     post:
       summary: Assign Cooler
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
       responses:
         "200":
           description: Successful response
@@ -3941,7 +3935,7 @@ paths:
     post:
       summary: Start Packing
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
       responses:
         "200":
           description: Successful response
@@ -3977,7 +3971,7 @@ paths:
     post:
       summary: Set Cooler Ready
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
       responses:
         "200":
           description: Successful response
@@ -4013,7 +4007,7 @@ paths:
     post:
       summary: Set Order Loaded
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
       responses:
         "200":
           description: Successful response
@@ -4049,7 +4043,7 @@ paths:
     get:
       summary: Get User Details
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Users
       responses:
         "200":
           description: Successful response
@@ -4087,7 +4081,7 @@ paths:
     patch:
       summary: Update User
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Users
       responses:
         "200":
           description: Successful response
@@ -4147,7 +4141,7 @@ paths:
     post:
       summary: Block User
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Users
       responses:
         "200":
           description: Successful response
@@ -4186,7 +4180,7 @@ paths:
     post:
       summary: Unblock User
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Users
       responses:
         "200":
           description: Successful response
@@ -4225,7 +4219,7 @@ paths:
     get:
       summary: Get Role Details
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Roles
       responses:
         "200":
           description: Successful response
@@ -4244,7 +4238,7 @@ paths:
     put:
       summary: Update Role
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Roles
       responses:
         "200":
           description: Successful response
@@ -4263,7 +4257,7 @@ paths:
     delete:
       summary: Delete Role
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Roles
       responses:
         "200":
           description: Successful response
@@ -4283,7 +4277,7 @@ paths:
     get:
       summary: Get All Items
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Items
       responses:
         "200":
           description: Successful response
@@ -4312,7 +4306,7 @@ paths:
     post:
       summary: Endpoint
       tags:
-        - Other Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Items
       responses:
         "200":
           description: Successful response
@@ -4360,7 +4354,7 @@ paths:
     get:
       summary: Get Items By ID
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Items
       responses:
         "200":
           description: Successful response
@@ -4389,7 +4383,7 @@ paths:
     post:
       summary: Create Items
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Items
       responses:
         "200":
           description: Successful response
@@ -4418,7 +4412,7 @@ paths:
     patch:
       summary: Update Items
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Items
       responses:
         "200":
           description: Successful response
@@ -4465,7 +4459,7 @@ paths:
     delete:
       summary: Delete Items
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Items
       responses:
         "200":
           description: Successful response
@@ -4495,7 +4489,7 @@ paths:
     get:
       summary: Get All Distributors
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Distributors
       responses:
         "200":
           description: Successful response
@@ -4524,7 +4518,7 @@ paths:
     post:
       summary: Endpoint
       tags:
-        - Other Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Distributors
       responses:
         "200":
           description: Successful response
@@ -4572,7 +4566,7 @@ paths:
     get:
       summary: Get Distributors By ID
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Distributors
       responses:
         "200":
           description: Successful response
@@ -4601,7 +4595,7 @@ paths:
     post:
       summary: Create Distributors
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Distributors
       responses:
         "200":
           description: Successful response
@@ -4630,7 +4624,7 @@ paths:
     patch:
       summary: Update Distributors
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Distributors
       responses:
         "200":
           description: Successful response
@@ -4659,7 +4653,7 @@ paths:
     delete:
       summary: Delete Distributors
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Distributors
       responses:
         "200":
           description: Successful response
@@ -4689,7 +4683,7 @@ paths:
     get:
       summary: Get All Sources
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Sources
       responses:
         "200":
           description: Successful response
@@ -4713,7 +4707,7 @@ paths:
     post:
       summary: Endpoint
       tags:
-        - Other Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Sources
       responses:
         "200":
           description: Successful response
@@ -4752,7 +4746,7 @@ paths:
     get:
       summary: Get Sources By ID
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Sources
       responses:
         "200":
           description: Successful response
@@ -4776,7 +4770,7 @@ paths:
     post:
       summary: Create Sources
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Sources
       responses:
         "200":
           description: Successful response
@@ -4800,7 +4794,7 @@ paths:
     patch:
       summary: Update Sources
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Sources
       responses:
         "200":
           description: Successful response
@@ -4824,7 +4818,7 @@ paths:
     delete:
       summary: Delete Sources
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Sources
       responses:
         "200":
           description: Successful response
@@ -4849,7 +4843,7 @@ paths:
     get:
       summary: Get All Inventory
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Inventory
       responses:
         "200":
           description: Successful response
@@ -4925,7 +4919,7 @@ paths:
     post:
       summary: Endpoint
       tags:
-        - Other Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Inventory
       responses:
         "200":
           description: Successful response
@@ -4959,7 +4953,7 @@ paths:
     get:
       summary: Get Inventory By ID
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Inventory
       responses:
         "200":
           description: Successful response
@@ -4980,7 +4974,7 @@ paths:
     post:
       summary: Create Inventory
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Inventory
       responses:
         "200":
           description: Successful response
@@ -5001,7 +4995,7 @@ paths:
     patch:
       summary: Update Inventory
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Inventory
       responses:
         "200":
           description: Successful response
@@ -5022,7 +5016,7 @@ paths:
     delete:
       summary: Delete Inventory
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Inventory
       responses:
         "200":
           description: Successful response
@@ -5044,7 +5038,7 @@ paths:
     get:
       summary: Get Deliveries
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Receiving
       responses:
         "200":
           description: Successful response
@@ -5062,7 +5056,7 @@ paths:
     post:
       summary: Validate Delivery
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Receiving
       responses:
         "200":
           description: Successful response
@@ -5075,7 +5069,7 @@ paths:
     get:
       summary: Get All Coolers
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Coolers
       responses:
         "200":
           description: Successful response
@@ -5093,7 +5087,7 @@ paths:
     get:
       summary: Get Coolers By ID
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Coolers
       responses:
         "200":
           description: Successful response
@@ -5110,7 +5104,7 @@ paths:
     post:
       summary: Create Coolers
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Coolers
       responses:
         "200":
           description: Successful response
@@ -5127,7 +5121,7 @@ paths:
     patch:
       summary: Update Coolers
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Coolers
       responses:
         "200":
           description: Successful response
@@ -5144,7 +5138,7 @@ paths:
     delete:
       summary: Delete Coolers
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Coolers
       responses:
         "200":
           description: Successful response
@@ -5162,7 +5156,7 @@ paths:
     get:
       summary: Get All Notification Rules
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
       responses:
         "200":
           description: Successful response
@@ -5180,7 +5174,7 @@ paths:
     get:
       summary: Get Notification Rules By ID
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
       responses:
         "200":
           description: Successful response
@@ -5192,7 +5186,7 @@ paths:
     post:
       summary: Create Notification Rules
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
       responses:
         "200":
           description: Successful response
@@ -5204,7 +5198,7 @@ paths:
     patch:
       summary: Update Notification Rules
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
       responses:
         "200":
           description: Successful response
@@ -5216,7 +5210,7 @@ paths:
     delete:
       summary: Delete Notification Rules
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
       responses:
         "200":
           description: Successful response
@@ -5229,7 +5223,7 @@ paths:
     get:
       summary: Get All Scheduled Notifications
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
       responses:
         "200":
           description: Successful response
@@ -5247,7 +5241,7 @@ paths:
     get:
       summary: Get Scheduled Notifications By ID
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
       responses:
         "200":
           description: Successful response
@@ -5259,7 +5253,7 @@ paths:
     post:
       summary: Create Scheduled Notifications
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
       responses:
         "200":
           description: Successful response
@@ -5271,7 +5265,7 @@ paths:
     patch:
       summary: Update Scheduled Notifications
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
       responses:
         "200":
           description: Successful response
@@ -5283,7 +5277,7 @@ paths:
     delete:
       summary: Delete Scheduled Notifications
       tags:
-        - New Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
       responses:
         "200":
           description: Successful response
@@ -5357,7 +5351,7 @@ paths:
     patch:
       summary: Endpoint
       tags:
-        - Other Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Products
       responses:
         "200":
           description: Successful response
@@ -5397,7 +5391,7 @@ paths:
     post:
       summary: Endpoint
       tags:
-        - Other Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Inventory
       responses:
         "200":
           description: Successful response
@@ -5431,7 +5425,7 @@ paths:
     post:
       summary: Endpoint
       tags:
-        - Other Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Inventory
       responses:
         "200":
           description: Successful response
@@ -5462,7 +5456,7 @@ paths:
     patch:
       summary: Endpoint
       tags:
-        - Other Endpoints
+        - 💻 Web App (Admin/Staff/Distributor) > Categories
       responses:
         "200":
           description: Successful response

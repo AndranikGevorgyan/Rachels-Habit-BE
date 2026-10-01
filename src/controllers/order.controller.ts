@@ -222,7 +222,6 @@ export class OrderController {
         dates,
         distributors: result.distributors,
         grandTotal: result.grandTotal,
-        items: result.items,
       },
     });
   };

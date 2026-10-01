@@ -340,6 +340,8 @@ export class OrderService {
       const distName = item.distributorName || 'Unassigned';
       const sourceId = item.sourceId || 'unassigned';
       const sourceName = item.sourceName || 'Unknown Source';
+      const categoryId = item.categoryId || 'unassigned';
+      const categoryName = item.categoryName || 'Uncategorized';
 
       const missingRetailQty = Math.max(
         0,
@@ -355,8 +357,8 @@ export class OrderService {
 
       if (!distributorsMap.has(distId)) {
         distributorsMap.set(distId, {
-          distributorId: distId,
-          distributorName: distName,
+          id: distId,
+          name: distName,
           subtotal: 0,
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           sourcesMap: new Map<string, any>(),
@@ -368,32 +370,48 @@ export class OrderService {
 
       if (!distObj.sourcesMap.has(sourceId)) {
         distObj.sourcesMap.set(sourceId, {
-          sourceId,
-          sourceName,
+          id: sourceId,
+          name: sourceName,
           subtotal: 0,
-          items: [],
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          categoriesMap: new Map<string, any>(),
         });
       }
 
       const sourceObj = distObj.sourcesMap.get(sourceId);
       sourceObj.subtotal += lineSubtotal;
-      sourceObj.items.push(item);
+
+      if (!sourceObj.categoriesMap.has(categoryId)) {
+        sourceObj.categoriesMap.set(categoryId, {
+          id: categoryId,
+          name: categoryName,
+          items: [],
+        });
+      }
+
+      const categoryObj = sourceObj.categoriesMap.get(categoryId);
+      categoryObj.items.push(item);
     }
 
     const distributors = Array.from(distributorsMap.values()).map((dist) => ({
-      distributorId: dist.distributorId,
-      distributorName: dist.distributorName,
+      id: dist.id,
+      name: dist.name,
       subtotal: dist.subtotal,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       sources: Array.from(dist.sourcesMap.values()).map((src: any) => ({
-        sourceId: src.sourceId,
-        sourceName: src.sourceName,
+        id: src.id,
+        name: src.name,
         subtotal: src.subtotal,
-        items: src.items,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        categories: Array.from(src.categoriesMap.values()).map((cat: any) => ({
+          id: cat.id,
+          name: cat.name,
+          items: cat.items,
+        })),
       })),
     }));
 
-    return { distributors, grandTotal, items: flatItems };
+    return { distributors, grandTotal };
   }
 
   async getDemandDates() {

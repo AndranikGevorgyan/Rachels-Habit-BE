@@ -194,14 +194,14 @@ export class OrderRepository implements IOrderRepository {
       orderBy: [sql`${orders.createdAt} DESC`],
       with: {
         items: {
-          with: { 
+          with: {
             product: {
               with: {
                 item: {
-                  with: { source: true, category: true }
-                }
-              }
-            } 
+                  with: { source: true, category: true },
+                },
+              },
+            },
           },
         },
         users: {
@@ -226,14 +226,14 @@ export class OrderRepository implements IOrderRepository {
       where: eq(orders.id, orderId),
       with: {
         items: {
-          with: { 
+          with: {
             product: {
               with: {
                 item: {
-                  with: { source: true, category: true }
-                }
-              }
-            } 
+                  with: { source: true, category: true },
+                },
+              },
+            },
           },
         },
         users: {
