@@ -1,6 +1,6 @@
 import { Transaction } from '../db/connection';
-import { eq, sum } from 'drizzle-orm';
-import { products, items, inventory } from '../entities';
+import { eq } from 'drizzle-orm';
+import { products, items } from '../entities';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { BUSINESS_RULES } from '../shared/constants';
 
@@ -8,7 +8,7 @@ export async function verifyAndProcessOrderItems(
   tx: Transaction,
   orderItemsInput: { productId: string; quantity: number; frequency?: 'one_time' | 'weekly' }[],
   orderType: 'standard' | 'distributor',
-  deductStock: boolean,
+  _deductStock: boolean,
 ) {
   let totalPrice = 0;
   const verifiedItems = [];
@@ -30,32 +30,7 @@ export async function verifyAndProcessOrderItems(
 
     const { product, item } = productWithItem;
 
-    // Calculate current stock from inventory table
-    const [stockResult] = await tx
-      .select({ totalStock: sum(inventory.quantity) })
-      .from(inventory)
-      .where(eq(inventory.itemId, item.id));
 
-    const currentStock = parseInt(stockResult?.totalStock || '0', 10);
-    const inStock = currentStock > 0;
-
-    if (orderType === 'standard' && deductStock) {
-      if (!inStock) {
-        throw new BadRequestError(`Product ${product.merchandisingName} is out of stock`);
-      }
-      if (currentStock < oi.quantity) {
-        throw new BadRequestError(
-          `Insufficient stock for product ${product.merchandisingName}. Available: ${currentStock}, Requested: ${oi.quantity}`,
-        );
-      }
-
-      // Basic FIFO stock deduction from inventory could go here,
-      // but for now we'll just insert a negative inventory record to represent the sale
-      await tx.insert(inventory).values({
-        itemId: item.id,
-        quantity: -oi.quantity,
-      });
-    }
 
     const priceToUse = orderType === 'distributor' ? item.buyingPrice : product.sellingPrice;
     const itemTotal = Math.round(priceToUse * oi.quantity);

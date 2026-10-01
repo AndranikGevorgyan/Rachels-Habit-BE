@@ -76,10 +76,14 @@ export async function adjustStockForStatusChange(
   orderId?: string,
 ) {
   if (orderType === 'standard') {
-    if (newStatus === 'cancelled') {
-      await returnItemsStock(tx, itemsList);
-    } else if (oldStatus === 'cancelled') {
+    const postWarehouse = ['on_route', 'delivered', 'cooler_pickup', 'return', 'archived'];
+    const wasPost = postWarehouse.includes(oldStatus);
+    const isPost = postWarehouse.includes(newStatus);
+
+    if (!wasPost && isPost) {
       await deductItemsStock(tx, itemsList);
+    } else if (wasPost && !isPost) {
+      await returnItemsStock(tx, itemsList);
     }
   } else if (orderType === 'distributor') {
     if (newStatus === 'delivered') {
