@@ -326,4 +326,77 @@ export class OrderService {
   async archiveOldOrders(daysOld: number = 7): Promise<number> {
     return this.orderRepository.archiveOldOrders(daysOld);
   }
+
+  async aggregateDistributorDemand(deliveryDate?: string) {
+    const dateObj = deliveryDate ? new Date(deliveryDate) : undefined;
+    const flatItems = await this.orderRepository.aggregateDistributorDemand(dateObj);
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const distributorsMap = new Map<string, any>();
+    let grandTotal = 0;
+
+    for (const item of flatItems) {
+      const distId = item.distributorId || 'unassigned';
+      const distName = item.distributorName || 'Unassigned';
+      const sourceId = item.sourceId || 'unassigned';
+      const sourceName = item.sourceName || 'Unknown Source';
+
+      const missingRetailQty = Math.max(
+        0,
+        item.customerOrderTotal - item.inStock - item.quantityReceiving,
+      );
+      const qtyNeeded = Math.ceil(missingRetailQty / (item.qtyPerUnit || 1));
+      const lineSubtotal = qtyNeeded * (item.buyingPrice || 0);
+
+      item.qtyNeeded = qtyNeeded;
+      item.lineSubtotal = lineSubtotal;
+
+      grandTotal += lineSubtotal;
+
+      if (!distributorsMap.has(distId)) {
+        distributorsMap.set(distId, {
+          distributorId: distId,
+          distributorName: distName,
+          subtotal: 0,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          sourcesMap: new Map<string, any>(),
+        });
+      }
+
+      const distObj = distributorsMap.get(distId);
+      distObj.subtotal += lineSubtotal;
+
+      if (!distObj.sourcesMap.has(sourceId)) {
+        distObj.sourcesMap.set(sourceId, {
+          sourceId,
+          sourceName,
+          subtotal: 0,
+          items: [],
+        });
+      }
+
+      const sourceObj = distObj.sourcesMap.get(sourceId);
+      sourceObj.subtotal += lineSubtotal;
+      sourceObj.items.push(item);
+    }
+
+    const distributors = Array.from(distributorsMap.values()).map((dist) => ({
+      distributorId: dist.distributorId,
+      distributorName: dist.distributorName,
+      subtotal: dist.subtotal,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      sources: Array.from(dist.sourcesMap.values()).map((src: any) => ({
+        sourceId: src.sourceId,
+        sourceName: src.sourceName,
+        subtotal: src.subtotal,
+        items: src.items,
+      })),
+    }));
+
+    return { distributors, grandTotal, items: flatItems };
+  }
+
+  async getDemandDates() {
+    return this.orderRepository.getDemandDates();
+  }
 }

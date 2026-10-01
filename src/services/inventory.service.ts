@@ -19,22 +19,43 @@ export class InventoryService {
   async getInventory(filters: GetInventoryQueryInput): Promise<Record<string, unknown>[]> {
     const rawInventory = await this.inventoryRepository.findAll(filters);
 
-    const grouped = rawInventory.reduce(
-      (acc, item) => {
-        const cat = (item.category as string) || 'Uncategorized';
-        if (!acc[cat]) {
-          acc[cat] = [];
-        }
-        (acc[cat] as unknown[]).push(item);
-        return acc;
-      },
-      {} as Record<string, unknown[]>,
-    );
+    // Grouping by Category -> Subcategory -> Item Name
+    const categoryMap = new Map<string, Map<string, Map<string, unknown[]>>>();
 
-    return Object.keys(grouped).map((category) => ({
+    for (const record of rawInventory) {
+      const categoryName = (record.category as string) || 'Uncategorized';
+      const subcategoryName = (record.subcategory as string) || 'General';
+      const itemName = (record.itemName as string) || 'Unknown Item';
+
+      if (!categoryMap.has(categoryName)) {
+        categoryMap.set(categoryName, new Map<string, Map<string, unknown[]>>());
+      }
+      const subcategoryMap = categoryMap.get(categoryName)!;
+
+      if (!subcategoryMap.has(subcategoryName)) {
+        subcategoryMap.set(subcategoryName, new Map<string, unknown[]>());
+      }
+      const itemMap = subcategoryMap.get(subcategoryName)!;
+
+      if (!itemMap.has(itemName)) {
+        itemMap.set(itemName, []);
+      }
+      itemMap.get(itemName)!.push(record);
+    }
+
+    // Convert Map structure to Arrays for JSON response
+    const groupedInventory = Array.from(categoryMap.entries()).map(([category, subMap]) => ({
       category,
-      items: grouped[category],
+      subcategories: Array.from(subMap.entries()).map(([subcategory, itemMap]) => ({
+        subcategory,
+        items: Array.from(itemMap.entries()).map(([itemName, records]) => ({
+          itemName,
+          records,
+        })),
+      })),
     }));
+
+    return groupedInventory;
   }
 
   async getInventoryById(id: string): Promise<Inventory> {

@@ -75,6 +75,14 @@ export class OrderCreationService {
         throw new NotFoundError(`Distributor with ID ${orderData.distributorId} not found`);
       }
 
+      // Link any users associated with this distributor
+      const distUsersResult = await this.userRepository.findAll(1, 100, {
+        distributorId: orderData.distributorId,
+      });
+      for (const du of distUsersResult.data) {
+        orderUserLinks.push({ userId: du.id, roleId: du.roleId });
+      }
+
       const deliveryDate = this.calculateDeliveryDate(orderData.deliveryDate);
 
       const created = await db.transaction(async (tx) => {

@@ -33,6 +33,11 @@ router.use(authenticate);
 
 router.post('/', validate(createOrderSchema), catchAsync(orderController.createOrder));
 router.get('/', validate(getOrdersQuerySchema), catchAsync(orderController.getOrders));
+router.get(
+  '/distributor/aggregate-demand',
+  requirePermission('manage:orders'),
+  catchAsync(orderController.aggregateDemand),
+);
 router.get('/:id', catchAsync(orderController.getOrderDetails));
 router.get('/:id/users', catchAsync(orderController.getOrderUsers));
 router.patch(

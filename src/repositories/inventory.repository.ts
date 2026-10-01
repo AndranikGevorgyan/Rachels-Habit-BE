@@ -43,6 +43,7 @@ export class InventoryRepository implements IInventoryRepository {
       id: inv.id,
       distributorOrderId: inv.distributorOrderId || null,
       OrderCode: inv.distributorOrder?.orderCode || null,
+      itemName: inv.item?.name || null,
       'Distributor name': inv.item?.distributor?.name || null,
       'source name': inv.item?.source?.name || null,
       category: inv.item?.category?.name || null,

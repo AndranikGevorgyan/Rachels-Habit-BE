@@ -87,4 +87,27 @@ export interface IOrderRepository {
     }[]
   >;
   countDeliveredOrdersByUserId(userId: string): Promise<number>;
+  aggregateDistributorDemand(deliveryDate?: Date): Promise<DistributorDemandItem[]>;
+  getDemandDates(): Promise<{ deliveryDate: Date; orderCount: number }[]>;
+}
+
+export interface DistributorDemandItem {
+  itemId: string;
+  itemCode: string;
+  itemName: string;
+  categoryId: string;
+  categoryName: string;
+  customerOrderTotal: number;
+  inStock: number;
+  quantityReceiving: number;
+  dateReceivingBy: Date | null;
+  distributorId: string;
+  distributorName: string;
+  sourceId: string | null;
+  sourceName: string | null;
+  buyingPrice: number;
+  buyingUnit: string | null;
+  qtyPerUnit: number;
+  qtyNeeded?: number;
+  lineSubtotal?: number;
 }

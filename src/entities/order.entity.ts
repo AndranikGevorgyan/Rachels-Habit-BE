@@ -125,6 +125,8 @@ export interface OrderWithDetails extends Order {
     price: number;
     cost: number;
     frequency: 'one_time' | 'weekly';
+    sourceName?: string | null;
+    categoryName?: string | null;
   }[];
   users: {
     id: string;

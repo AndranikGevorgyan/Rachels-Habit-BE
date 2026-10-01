@@ -10,7 +10,10 @@ import {
 import { eq, and, sql, inArray } from 'drizzle-orm';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 
-import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
+import {
+  IOrderRepository,
+  DistributorDemandItem,
+} from '../interfaces/repositories/order.repository.interface';
 
 import { mapRelationalOrderToDetails } from '../mappers/order.mapper';
 import { OrderStatus } from '../shared/constants';
@@ -191,7 +194,15 @@ export class OrderRepository implements IOrderRepository {
       orderBy: [sql`${orders.createdAt} DESC`],
       with: {
         items: {
-          with: { product: true },
+          with: { 
+            product: {
+              with: {
+                item: {
+                  with: { source: true, category: true }
+                }
+              }
+            } 
+          },
         },
         users: {
           with: { user: true, role: true },
@@ -215,7 +226,15 @@ export class OrderRepository implements IOrderRepository {
       where: eq(orders.id, orderId),
       with: {
         items: {
-          with: { product: true },
+          with: { 
+            product: {
+              with: {
+                item: {
+                  with: { source: true, category: true }
+                }
+              }
+            } 
+          },
         },
         users: {
           with: { user: true, role: true },
@@ -524,5 +543,100 @@ export class OrderRepository implements IOrderRepository {
         ),
       );
     return Number(result[0]?.count || 0);
+  }
+
+  async getDemandDates(): Promise<{ deliveryDate: Date; orderCount: number }[]> {
+    const result = await db.execute(sql`
+      SELECT o.delivery_date as "deliveryDate", COUNT(DISTINCT o.id) as "orderCount"
+      FROM orders o
+      WHERE o.type = 'standard' AND o.status != 'cancelled'
+      GROUP BY o.delivery_date
+      ORDER BY o.delivery_date ASC
+    `);
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return result.rows.map((r: any) => ({
+      deliveryDate: r.deliveryDate,
+      orderCount: Number(r.orderCount) || 0,
+    }));
+  }
+
+  async aggregateDistributorDemand(deliveryDate?: Date): Promise<DistributorDemandItem[]> {
+    const conditions = ["o.type = 'standard'", "o.status != 'cancelled'"];
+    if (deliveryDate) {
+      conditions.push(`o.delivery_date = '${deliveryDate.toISOString()}'`);
+    }
+
+    const query = sql.raw(`
+      SELECT 
+          i.id as "itemId",
+          i.item_code as "itemCode",
+          i.name as "itemName",
+          c.id as "categoryId",
+          c.name as "categoryName",
+          d.id as "distributorId",
+          d.name as "distributorName",
+          s.id as "sourceId",
+          s.name as "sourceName",
+          i.buying_price as "buyingPrice",
+          i.buying_unit as "buyingUnit",
+          i.contents as "qtyPerUnit",
+          COALESCE(demand.total, 0) as "customerOrderTotal",
+          COALESCE(stock.total, 0) as "inStock",
+          COALESCE(receiving.total, 0) as "quantityReceiving",
+          receiving.date_receiving_by as "dateReceivingBy"
+      FROM items i
+      JOIN categories c ON c.id = i.category_id
+      LEFT JOIN distributors d ON d.id = i.distributor_id
+      LEFT JOIN sources s ON s.id = i.source_id
+      LEFT JOIN (
+          SELECT 
+              p.item_id, 
+              SUM(oi.quantity) as total
+          FROM order_items oi
+          JOIN orders o ON o.id = oi.order_id
+          JOIN products p ON p.id = oi.product_id
+          WHERE ${conditions.join(' AND ')}
+          GROUP BY p.item_id
+      ) demand ON demand.item_id = i.id
+      LEFT JOIN (
+          SELECT item_id, SUM(quantity) as total
+          FROM inventory
+          WHERE status = 'in_stock'
+          GROUP BY item_id
+      ) stock ON stock.item_id = i.id
+      LEFT JOIN (
+          SELECT p.item_id, SUM(oi.quantity) as total, MIN(o.delivery_date) as date_receiving_by
+          FROM order_items oi
+          JOIN orders o ON o.id = oi.order_id
+          JOIN products p ON p.id = oi.product_id
+          WHERE o.type = 'distributor' 
+            AND o.status IN ('requested', 'packing', 'on_route')
+          GROUP BY p.item_id
+      ) receiving ON receiving.item_id = i.id
+      WHERE demand.total > 0
+    `);
+
+    const result = await db.execute(query);
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return result.rows.map((r: any) => ({
+      itemId: r.itemId,
+      itemCode: r.itemCode,
+      itemName: r.itemName,
+      categoryId: r.categoryId,
+      categoryName: r.categoryName,
+      customerOrderTotal: Number(r.customerOrderTotal) || 0,
+      inStock: Number(r.inStock) || 0,
+      quantityReceiving: Number(r.quantityReceiving) || 0,
+      dateReceivingBy: r.dateReceivingBy ? new Date(r.dateReceivingBy) : null,
+      distributorId: r.distributorId,
+      distributorName: r.distributorName,
+      sourceId: r.sourceId || null,
+      sourceName: r.sourceName || null,
+      buyingPrice: Number(r.buyingPrice) || 0,
+      buyingUnit: r.buyingUnit || null,
+      qtyPerUnit: Number(r.qtyPerUnit) || 1,
+    }));
   }
 }

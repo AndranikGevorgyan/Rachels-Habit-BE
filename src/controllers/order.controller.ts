@@ -209,4 +209,21 @@ export class OrderController {
       data: { order: result },
     });
   };
+
+  aggregateDemand = async (req: Request, res: Response): Promise<void> => {
+    const deliveryDate = req.query.deliveryDate as string | undefined;
+
+    const dates = await this.orderService.getDemandDates();
+    const result = await this.orderService.aggregateDistributorDemand(deliveryDate);
+
+    res.status(200).json({
+      status: 'success',
+      data: {
+        dates,
+        distributors: result.distributors,
+        grandTotal: result.grandTotal,
+        items: result.items,
+      },
+    });
+  };
 }

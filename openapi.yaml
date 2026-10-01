@@ -280,6 +280,50 @@ paths:
                   isArchived: true
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
+  /api/v1/orders/distributor/aggregate-demand:
+    get:
+      summary: Aggregate Distributor Demand
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
+      parameters:
+        - name: deliveryDate
+          in: query
+          description: Optional date string to filter by
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  dates: ["Wed, Jul 14", "Wed, Jul 20"]
+                  items:
+                    - itemName: "Angus Chuck Ground Beef"
+                      customerOrderTotal: 3
+                      inStock: 0
+                      qtyNeeded: 3
+                      qtyReceiving: 0
+                  distributors:
+                    - id: "123"
+                      name: "Rancho Protein LLC"
+                      sources:
+                        - id: "456"
+                          name: "MeatFactory Co"
+                          categories:
+                            - id: "789"
+                              name: "Meat"
+                              items:
+                                - itemName: "Angus Chuck Ground Beef"
+                                  productId: "abc"
+                                  customerOrderTotal: 3
+                                  inStock: 0
+                                  qtyNeeded: 3
+                                  qtyReceiving: 0
+                                  qtyPerUnit: 6
+                                  buyingPrice: 12500
   /api/v1/orders:
     post:
       tags:
@@ -4818,51 +4862,66 @@ paths:
                   properties:
                     category:
                       type: string
-                    items:
+                    subcategories:
                       type: array
                       items:
                         type: object
                         properties:
-                          distributorOrderId:
+                          subcategory:
                             type: string
-                            format: uuid
-                            nullable: true
-                          OrderCode:
-                            type: string
-                            nullable: true
-                          Distributor name:
-                            type: string
-                            nullable: true
-                          source name:
-                            type: string
-                          Delivery Date:
-                            type: string
-                            format: date-time
-                            nullable: true
-                          purchased:
-                            type: integer
-                          quantity:
-                            type: integer
-                          unit:
-                            type: string
-                          location:
-                            type: string
-                            nullable: true
-                          address:
-                            type: string
-                            nullable: true
+                          items:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                itemName:
+                                  type: string
+                                records:
+                                  type: array
+                                  items:
+                                    type: object
+                                    properties:
+                                      distributorOrderId:
+                                        type: string
+                                        format: uuid
+                                        nullable: true
+                                      OrderCode:
+                                        type: string
+                                        nullable: true
+                                      Distributor name:
+                                        type: string
+                                        nullable: true
+                                      source name:
+                                        type: string
+                                      Delivery Date:
+                                        type: string
+                                        format: date-time
+                                        nullable: true
+                                      purchased:
+                                        type: string
+                                      quantity:
+                                        type: integer
+                                      unit:
+                                        type: string
+                                      location:
+                                        type: string
+                                        nullable: true
+                                      address:
+                                        type: string
+                                        nullable: true
               example:
                 success: true
                 data:
-                  - id: string_value
-                    itemId: string_value
-                    distributorOrderId: string_value
-                    quantity: 123
-                    location: string_value
-                    expirationDate: 2026-09-29T12:00:00.000Z
-                    status: string_value
-                    createdAt: 2026-09-29T12:00:00.000Z
-                    updatedAt: 2026-09-29T12:00:00.000Z
+                  inventory:
+                    - category: "Protein"
+                      subcategories:
+                        - subcategory: "Meat"
+                          items:
+                            - itemName: "Angus Chuck Ground Beef"
+                              records:
+                                - id: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+                                  quantity: 4
+                                  location: "Freezer 1"
     post:
       summary: Endpoint
       tags:

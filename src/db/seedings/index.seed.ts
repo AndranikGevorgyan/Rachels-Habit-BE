@@ -13,6 +13,7 @@ import {
   inventory,
   orders,
   orderItems,
+  orderUsers,
 } from '../../entities';
 import { eq } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
@@ -22,6 +23,7 @@ import { PRODUCT_CATEGORIES } from '../../shared/constants';
 const defaultRoles = [
   {
     name: 'admin',
+    roleCode: 'RL-ADMIN',
     description: 'System administrator',
     permissions: [
       'manage:users',
@@ -46,6 +48,7 @@ const defaultRoles = [
   },
   {
     name: 'warehouse',
+    roleCode: 'RL-WHSE',
     description: 'Warehouse staff',
     permissions: [
       'manage:orders',
@@ -57,16 +60,19 @@ const defaultRoles = [
   },
   {
     name: 'driver',
+    roleCode: 'RL-DRVR',
     description: 'Delivery driver',
     permissions: ['update:order_status', 'view:all_coolers'],
   },
   {
     name: 'distributor',
+    roleCode: 'RL-DIST',
     description: 'Distributor user',
     permissions: ['view:assigned_orders', 'update:assigned_orders'],
   },
   {
     name: 'customer',
+    roleCode: 'RL-CUST',
     description: 'End customer',
     permissions: ['view:own_orders', 'create:orders'],
   },
@@ -84,7 +90,7 @@ export async function seed() {
     } else {
       await db
         .update(roles)
-        .set({ permissions: roleData.permissions })
+        .set({ permissions: roleData.permissions, roleCode: roleData.roleCode })
         .where(eq(roles.id, existing.id));
     }
   }
@@ -176,17 +182,33 @@ export async function seed() {
   const allCategories = await db.select().from(categories);
 
   logger.info('Seeding coolers...');
-  const customerUser = await db.select().from(users).where(eq(users.email, 'customer@example.com')).limit(1);
+  const customerUser = await db
+    .select()
+    .from(users)
+    .where(eq(users.email, 'customer@example.com'))
+    .limit(1);
   if (customerUser.length > 0) {
     const defaultCoolers = [
-      { coolerCode: 'CLR-A01', status: 'READY_TO_PICK_UP' as const, customerId: customerUser[0].id },
+      {
+        coolerCode: 'CLR-A01',
+        status: 'READY_TO_PICK_UP' as const,
+        customerId: customerUser[0].id,
+      },
       { coolerCode: 'CLR-A02', status: 'IN_USE' as const, customerId: customerUser[0].id },
       { coolerCode: 'CLR-B01', status: 'IN_USE' as const, customerId: customerUser[0].id },
-      { coolerCode: 'CLR-B02', status: 'READY_TO_PICK_UP' as const, customerId: customerUser[0].id }
+      {
+        coolerCode: 'CLR-B02',
+        status: 'READY_TO_PICK_UP' as const,
+        customerId: customerUser[0].id,
+      },
     ];
 
     for (const c of defaultCoolers) {
-      const [existing] = await db.select().from(coolers).where(eq(coolers.coolerCode, c.coolerCode)).limit(1);
+      const [existing] = await db
+        .select()
+        .from(coolers)
+        .where(eq(coolers.coolerCode, c.coolerCode))
+        .limit(1);
       if (!existing) {
         await db.insert(coolers).values(c);
       }
@@ -314,16 +336,70 @@ export async function seed() {
       distributorId: distributor.id,
       status: 'delivered',
       totalPrice: 15000,
-      deliveryDate: new Date(),
+      deliveryCode: `DEL-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+      deliveryDate: new Date(new Date().setHours(0, 0, 0, 0)),
     })
     .returning();
 
+  // Link Distributor Order to Admin and Distributor user
+  const adminUser = dummyUsers.find((u) => u.email === 'admin@example.com');
+  const distUser = dummyUsers.find((u) => u.email === 'distributor@example.com');
+
+  if (adminUser) {
+    const adminDbUser = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, adminUser.email))
+      .limit(1)
+      .then((r) => r[0]);
+    if (adminDbUser) {
+      await db
+        .insert(orderUsers)
+        .values({
+          orderId: distributorOrder.id,
+          userId: adminDbUser.id,
+          roleId: adminDbUser.roleId,
+        })
+        .onConflictDoNothing();
+    }
+  }
+
+  if (distUser) {
+    const distDbUser = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, distUser.email))
+      .limit(1)
+      .then((r) => r[0]);
+    if (distDbUser) {
+      // Also update the distributor user's distributorId!
+      await db
+        .update(users)
+        .set({ distributorId: distributor.id })
+        .where(eq(users.id, distDbUser.id));
+      await db
+        .insert(orderUsers)
+        .values({ orderId: distributorOrder.id, userId: distDbUser.id, roleId: distDbUser.roleId })
+        .onConflictDoNothing();
+    }
+  }
+
   // Create Order Items and Inventory for each dummy item
   for (const it of dummyItems) {
-    const item = await db.select().from(items).where(eq(items.itemCode, it.itemCode)).limit(1).then(r => r[0]);
+    const item = await db
+      .select()
+      .from(items)
+      .where(eq(items.itemCode, it.itemCode))
+      .limit(1)
+      .then((r) => r[0]);
     if (!item) continue;
-    
-    const product = await db.select().from(products).where(eq(products.itemId, item.id)).limit(1).then(r => r[0]);
+
+    const product = await db
+      .select()
+      .from(products)
+      .where(eq(products.itemId, item.id))
+      .limit(1)
+      .then((r) => r[0]);
     if (!product) continue;
 
     await db.insert(orderItems).values({
