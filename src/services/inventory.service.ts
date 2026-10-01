@@ -1,5 +1,4 @@
 import { IInventoryRepository } from '../interfaces/repositories/inventory.repository.interface';
-import { IProductRepository } from '../interfaces/repositories/product.repository.interface';
 import {
   CreateInventoryInput,
   UpdateInventoryInput,
@@ -13,7 +12,6 @@ import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 export class InventoryService {
   constructor(
     private readonly inventoryRepository: IInventoryRepository,
-    private readonly productRepository: IProductRepository,
   ) {}
 
   async getInventory(filters: GetInventoryQueryInput): Promise<Record<string, unknown>[]> {
