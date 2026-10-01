@@ -286,6 +286,8 @@ export class OrderRepository implements IOrderRepository {
       totalPrice?: number;
       deliveryFee?: number;
       deliveryCode?: string;
+      receivedAt?: Date;
+      validatedAt?: Date;
     },
     updatedById?: string,
     updatedByRoleId?: string,
@@ -613,7 +615,7 @@ export class OrderRepository implements IOrderRepository {
       LEFT JOIN (
           SELECT 
               p.item_id, 
-              MAX(p.id) as product_id,
+              MAX(p.id::text)::uuid as product_id,
               SUM(oi.quantity) as total
           FROM order_items oi
           JOIN orders o ON o.id = oi.order_id

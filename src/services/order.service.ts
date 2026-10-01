@@ -184,6 +184,9 @@ export class OrderService {
     const updated = await db.transaction(async (tx) => {
       let deliveryCode: string | undefined;
 
+      let receivedAt: Date | undefined;
+      let validatedAt: Date | undefined;
+
       if (order.status !== status) {
         const itemsList = order.items.map((i) => ({
           productId: i.productId,
@@ -194,11 +197,13 @@ export class OrderService {
         if (status === 'delivered') {
           // Generate a 6-character alphanumeric delivery code
           deliveryCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+          receivedAt = new Date();
+          validatedAt = new Date();
         }
       }
       return await this.orderRepository.update(
         orderId,
-        { status, deliveryCode },
+        { status, deliveryCode, receivedAt, validatedAt },
         user.id,
         roleRecord.id,
         tx,

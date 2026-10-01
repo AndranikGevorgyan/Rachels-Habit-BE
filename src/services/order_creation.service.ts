@@ -187,6 +187,11 @@ export class OrderCreationService {
           created.deliveryDate,
         );
 
+        // Simulate Quickbooks sync for standard order invoice as well (for QA testing)
+        const fakeQbId = `QB-INV-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+        await this.orderRepository.updateQuickbooksInvoiceId(created.id, fakeQbId);
+        created.quickbooksInvoiceId = fakeQbId;
+
         return {
           ...created,
           clientSecret,

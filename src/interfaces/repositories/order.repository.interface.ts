@@ -50,6 +50,8 @@ export interface IOrderRepository {
       totalPrice?: number;
       deliveryFee?: number;
       deliveryCode?: string;
+      receivedAt?: Date;
+      validatedAt?: Date;
     },
     updatedById?: string,
     updatedByRoleId?: string,

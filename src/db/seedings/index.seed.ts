@@ -338,6 +338,9 @@ export async function seed() {
       totalPrice: 15000,
       deliveryCode: `DEL-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
       deliveryDate: new Date(new Date().setHours(0, 0, 0, 0)),
+      receivedAt: new Date(),
+      validatedAt: new Date(),
+      quickbooksInvoiceId: `QB-PO-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
     })
     .returning();
 
