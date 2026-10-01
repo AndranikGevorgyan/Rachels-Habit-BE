@@ -1,7 +1,7 @@
 import { db } from '../db/connection';
 import { orders, distributors, orderItems, rejectedItems } from '../entities';
 import { receiveItemsStock } from '../helpers/stock.helper';
-import { eq, inArray, desc } from 'drizzle-orm';
+import { eq, inArray, desc, and } from 'drizzle-orm';
 import {
   ExpectedDelivery,
   IReceivingRepository,
@@ -12,11 +12,23 @@ export class ReceivingRepository implements IReceivingRepository {
     // Fetch all pending distributor orders
     const pendingOrders = await db.query.orders.findMany({
       where: (orders, { eq, inArray, and }) =>
-        and(eq(orders.type, 'distributor'), inArray(orders.status, ['requested', 'on_route'])),
+        and(
+          eq(orders.type, 'distributor'),
+          inArray(orders.status, ['requested', 'on_route', 'delivered']),
+        ),
       with: {
         items: {
           with: {
-            product: true,
+            product: {
+              with: {
+                item: {
+                  with: {
+                    source: true,
+                    category: true,
+                  },
+                },
+              },
+            },
           },
         },
       },
@@ -52,7 +64,14 @@ export class ReceivingRepository implements IReceivingRepository {
         distributor: dist,
         items: order.items.map((i) => ({
           ...i,
-          product: { name: i.product.merchandisingName },
+          product: {
+            name: i.product?.merchandisingName || '',
+          },
+          unit: i.product?.item?.singleItemUnit || null,
+          sourceName: i.product?.item?.source?.name || null,
+          sourceId: i.product?.item?.source?.id || null,
+          categoryName: i.product?.item?.category?.name || null,
+          itemCode: i.product?.item?.itemCode || null,
         })),
       });
     }
@@ -62,12 +81,12 @@ export class ReceivingRepository implements IReceivingRepository {
 
   async markOrderReceived(
     orderId: string,
-    acceptedProductIds: string[],
-    rejectedItemsData: {
+    itemsData: {
       productId: string;
-      quantity: number;
-      reason: string;
+      status: 'accepted' | 'rejected';
+      reason?: string;
       evidenceUrl?: string;
+      expirationDate?: string;
     }[],
   ): Promise<void> {
     await db.transaction(async (tx) => {
@@ -82,33 +101,67 @@ export class ReceivingRepository implements IReceivingRepository {
         })
         .where(eq(orders.id, orderId));
 
-      // Add accepted items to inventory
-      if (acceptedProductIds.length > 0) {
-        const acceptedOrderItems = await tx
-          .select({ productId: orderItems.productId, quantity: orderItems.quantity })
-          .from(orderItems)
-          .where(eq(orderItems.orderId, orderId));
+      const acceptedItemsForStock: {
+        productId: string;
+        quantity: number;
+        expirationDate?: string;
+      }[] = [];
+      const rejectedItemsDataToInsert: {
+        orderId: string;
+        productId: string;
+        quantity: number;
+        reason: string;
+        evidenceUrl?: string;
+      }[] = [];
 
-        const acceptedItems = acceptedOrderItems.filter((oi) =>
-          acceptedProductIds.includes(oi.productId),
-        );
+      // Fetch all order items for this order to get their quantities
+      const existingOrderItems = await tx
+        .select({ productId: orderItems.productId, quantity: orderItems.quantity })
+        .from(orderItems)
+        .where(eq(orderItems.orderId, orderId));
 
-        if (acceptedItems.length > 0) {
-          await receiveItemsStock(tx, acceptedItems);
+      for (const itemData of itemsData) {
+        const orderItem = existingOrderItems.find((oi) => oi.productId === itemData.productId);
+        if (!orderItem) continue;
+
+        // Update the order_items table with validation fields
+        await tx
+          .update(orderItems)
+          .set({
+            status: itemData.status,
+            reason: itemData.reason,
+            evidenceUrl: itemData.evidenceUrl,
+            expirationDate: itemData.expirationDate ? new Date(itemData.expirationDate) : null,
+          })
+          .where(
+            and(eq(orderItems.orderId, orderId), eq(orderItems.productId, itemData.productId)),
+          );
+
+        if (itemData.status === 'accepted') {
+          acceptedItemsForStock.push({
+            productId: itemData.productId,
+            quantity: orderItem.quantity,
+            expirationDate: itemData.expirationDate,
+          });
+        } else {
+          rejectedItemsDataToInsert.push({
+            orderId,
+            productId: itemData.productId,
+            quantity: orderItem.quantity,
+            reason: itemData.reason || '',
+            evidenceUrl: itemData.evidenceUrl,
+          });
         }
       }
 
-      // If any rejections, insert them
-      if (rejectedItemsData.length > 0) {
-        await tx.insert(rejectedItems).values(
-          rejectedItemsData.map((ri) => ({
-            orderId,
-            productId: ri.productId,
-            quantity: ri.quantity,
-            reason: ri.reason,
-            evidenceUrl: ri.evidenceUrl,
-          })),
-        );
+      // Add accepted items to inventory
+      if (acceptedItemsForStock.length > 0) {
+        await receiveItemsStock(tx, acceptedItemsForStock, orderId);
+      }
+
+      // If any rejections, insert them into rejected_items table as well (for backward compatibility if needed)
+      if (rejectedItemsDataToInsert.length > 0) {
+        await tx.insert(rejectedItems).values(rejectedItemsDataToInsert);
       }
     });
   }

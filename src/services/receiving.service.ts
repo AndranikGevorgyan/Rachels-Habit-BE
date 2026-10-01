@@ -29,14 +29,6 @@ export class ReceivingService {
       throw new BadRequestError('This order has already been received');
     }
 
-    const acceptedProductIds: string[] = [];
-    const rejectedItemsData: {
-      productId: string;
-      quantity: number;
-      reason: string;
-      evidenceUrl?: string;
-    }[] = [];
-
     // Ensure all items in the order are accounted for in the input
     const orderItemIds = order.items.map((i) => i.productId);
     const inputItemIds = input.items.map((i) => i.productId);
@@ -52,26 +44,8 @@ export class ReceivingService {
       if (!orderItem) {
         throw new BadRequestError(`Product ${item.productId} is not part of this order`);
       }
-
-      if (item.status === 'accepted') {
-        acceptedProductIds.push(item.productId);
-      } else {
-        if (!item.reason) {
-          throw new BadRequestError(`A rejection reason is required for rejected items`);
-        }
-        rejectedItemsData.push({
-          productId: item.productId,
-          quantity: orderItem.quantity,
-          reason: item.reason,
-          evidenceUrl: item.evidenceUrl,
-        });
-      }
     }
 
-    await this.receivingRepository.markOrderReceived(
-      orderId,
-      acceptedProductIds,
-      rejectedItemsData,
-    );
+    await this.receivingRepository.markOrderReceived(orderId, input.items);
   }
 }

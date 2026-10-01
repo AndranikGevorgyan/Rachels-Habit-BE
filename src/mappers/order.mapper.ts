@@ -8,6 +8,10 @@ export function mapRelationalOrderToDetails(
       price: number;
       cost: number;
       frequency?: 'one_time' | 'weekly';
+      status?: 'accepted' | 'rejected' | null;
+      reason?: string | null;
+      evidenceUrl?: string | null;
+      expirationDate?: Date | null;
       product: {
         merchandisingName?: string | null;
         item?: {
@@ -86,6 +90,10 @@ export function mapRelationalOrderToDetails(
       sourceId: item.product?.item?.source?.id || null,
       categoryName: item.product?.item?.category?.name || null,
       itemCode: item.product?.item?.itemCode || null,
+      status: item.status || null,
+      reason: item.reason || null,
+      evidenceUrl: item.evidenceUrl || null,
+      expirationDate: item.expirationDate || null,
     })),
     users: (order.users || []).map((userLink) => ({
       id: userLink.user?.id || '',

@@ -8,6 +8,7 @@ import {
   doublePrecision,
   serial,
   index,
+  text,
 } from 'drizzle-orm/pg-core';
 import { users } from './user.entity';
 import { products } from './product.entity';
@@ -88,6 +89,12 @@ export const orderItems = pgTable(
       .$type<'one_time' | 'weekly'>()
       .default('one_time')
       .notNull(),
+
+    // Validation fields for distributor receiving
+    status: varchar('status', { length: 50 }).$type<'accepted' | 'rejected'>(),
+    reason: varchar('reason', { length: 255 }),
+    evidenceUrl: text('evidence_url'),
+    expirationDate: timestamp('expiration_date'),
   },
   (t) => ({
     pk: primaryKey({ columns: [t.orderId, t.productId] }),
@@ -138,6 +145,10 @@ export interface OrderWithDetails extends Order {
     sourceId?: string | null;
     categoryName?: string | null;
     itemCode?: string | null;
+    status?: 'accepted' | 'rejected' | null;
+    reason?: string | null;
+    evidenceUrl?: string | null;
+    expirationDate?: Date | null;
   }[];
   users: {
     id: string;

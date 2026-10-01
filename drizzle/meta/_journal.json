@@ -15,6 +15,20 @@
       "when": 1790866435909,
       "tag": "0001_eminent_saracen",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1790873664261,
+      "tag": "0002_pretty_senator_kelly",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1790874004917,
+      "tag": "0003_empty_puma",
+      "breakpoints": true
     }
   ]
 }

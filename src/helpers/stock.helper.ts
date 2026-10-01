@@ -25,7 +25,7 @@ export async function returnItemsStock(
 
 export async function receiveItemsStock(
   tx: Transaction,
-  itemsList: { productId: string; quantity: number }[],
+  itemsList: { productId: string; quantity: number; expirationDate?: string }[],
   distributorOrderId?: string,
 ) {
   for (const item of itemsList) {
@@ -41,6 +41,7 @@ export async function receiveItemsStock(
         status: 'in_stock',
         location: 'Warehouse',
         distributorOrderId,
+        expirationDate: item.expirationDate ? new Date(item.expirationDate) : undefined,
       });
     }
   }

@@ -4798,6 +4798,112 @@ paths:
                   distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
+  /api/v1/receiving/deliveries:
+    get:
+      summary: Get Expected Deliveries
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Receiving
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  deliveries:
+                    - date: "2026-10-19T04:00:00.000Z"
+                      orders:
+                        - id: string_value
+                          orderCode: DEL-123
+                          type: distributor
+                          status: requested
+                          distributor:
+                            name: Distributor 1
+                            zipCode: "12345"
+                          items:
+                            - productId: string_value
+                              name: Item A
+                              quantity: 10
+                              price: 500
+                              cost: 250
+                              unit: pcs
+                              sourceName: Source A
+                              sourceId: string_value
+                              categoryName: Category A
+                              itemCode: CODE123
+                              status: accepted
+                              reason: null
+                              evidenceUrl: null
+                              expirationDate: "2027-10-19T04:00:00.000Z"
+  /api/v1/receiving/deliveries/{orderId}/validate:
+    post:
+      summary: Validate a Distributor Delivery
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Receiving
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - items
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required:
+                      - productId
+                      - status
+                    properties:
+                      productId:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                        enum:
+                          - accepted
+                          - rejected
+                      reason:
+                        type: string
+                        enum:
+                          - Wrong Item
+                          - Damaged
+                          - Not Fresh
+                          - Missing Exp Date
+                      evidenceUrl:
+                        type: string
+                        format: uri
+                      expirationDate:
+                        type: string
+                        format: date-time
+            example:
+              items:
+                - productId: "uuid-123"
+                  status: "accepted"
+                  expirationDate: "2027-10-19T04:00:00.000Z"
+                - productId: "uuid-456"
+                  status: "rejected"
+                  reason: "Damaged"
+                  evidenceUrl: "https://example.com/photo.jpg"
+      responses:
+        "200":
+          description: Delivery validated successfully
+          content:
+            application/json:
+              example:
+                success: true
+                data: null
     patch:
       summary: Update Sources
       tags:
