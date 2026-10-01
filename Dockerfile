@@ -6,7 +6,7 @@ WORKDIR /app
 COPY package*.json ./
 # Force IPv4 to prevent ECONNRESET during npm install in Docker
 ENV NODE_OPTIONS="--dns-result-order=ipv4first"
-RUN npm install --include=dev --no-audit --no-fund
+RUN npm install --include=dev --no-audit --no-fund --fetch-retries=5 --fetch-retry-maxtimeout=120000
 
 # Copy source code and build
 COPY . .
