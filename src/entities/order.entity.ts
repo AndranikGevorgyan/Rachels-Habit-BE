@@ -126,7 +126,9 @@ export interface OrderWithDetails extends Order {
     cost: number;
     frequency: 'one_time' | 'weekly';
     sourceName?: string | null;
+    sourceId?: string | null;
     categoryName?: string | null;
+    itemCode?: string | null;
   }[];
   users: {
     id: string;
@@ -147,5 +149,9 @@ export interface OrderWithDetails extends Order {
   cooler?: {
     id: string;
     coolerCode: string;
+  } | null;
+  distributor?: {
+    name: string;
+    zipCode?: string | null;
   } | null;
 }

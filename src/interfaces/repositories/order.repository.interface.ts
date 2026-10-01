@@ -96,6 +96,7 @@ export interface IOrderRepository {
 
 export interface DistributorDemandItem {
   itemId: string;
+  productId: string;
   itemCode: string;
   itemName: string;
   categoryId: string;
@@ -110,6 +111,7 @@ export interface DistributorDemandItem {
   sourceName: string | null;
   buyingPrice: number;
   buyingUnit: string | null;
+  singleItemUnit: string | null;
   qtyPerUnit: number;
   qtyNeeded?: number;
   lineSubtotal?: number;

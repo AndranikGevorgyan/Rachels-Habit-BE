@@ -114,6 +114,11 @@ export class OrderCreationService {
 
       this.notificationService.sendOrderToDistributor(created);
 
+      // Simulate Quickbooks sync for distributor PO
+      const fakeQbId = `QB-PO-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+      await this.orderRepository.updateQuickbooksInvoiceId(created.id, fakeQbId);
+      created.quickbooksInvoiceId = fakeQbId;
+
       return created;
     } else {
       const customerId = orderData.customerId || user.id;

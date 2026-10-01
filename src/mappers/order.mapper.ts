@@ -11,7 +11,8 @@ export function mapRelationalOrderToDetails(
       product: {
         merchandisingName?: string | null;
         item?: {
-          source?: { name: string } | null;
+          itemCode?: string | null;
+          source?: { id: string; name: string } | null;
           category?: { name: string } | null;
         } | null;
       };
@@ -32,6 +33,7 @@ export function mapRelationalOrderToDetails(
     }[];
     packer?: { id: string; name: string } | null;
     cooler?: { id: string; coolerCode: string } | null;
+    distributor?: { name: string; zipCode?: string | null } | null;
   },
 ): OrderWithDetails {
   return {
@@ -60,6 +62,9 @@ export function mapRelationalOrderToDetails(
     validatedAt: order.validatedAt,
     packer: order.packer ? { id: order.packer.id, name: order.packer.name } : null,
     cooler: order.cooler ? { id: order.cooler.id, coolerCode: order.cooler.coolerCode } : null,
+    distributor: order.distributor
+      ? { name: order.distributor.name, zipCode: order.distributor.zipCode }
+      : null,
     items: (order.items || []).map((item) => ({
       productId: item.productId,
       name: item.product?.merchandisingName || '',
@@ -68,7 +73,9 @@ export function mapRelationalOrderToDetails(
       cost: item.cost,
       frequency: item.frequency || 'one_time',
       sourceName: item.product?.item?.source?.name || null,
+      sourceId: item.product?.item?.source?.id || null,
       categoryName: item.product?.item?.category?.name || null,
+      itemCode: item.product?.item?.itemCode || null,
     })),
     users: (order.users || []).map((userLink) => ({
       id: userLink.user?.id || '',

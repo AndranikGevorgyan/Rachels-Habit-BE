@@ -346,7 +346,7 @@ export class OrderService {
 
       const missingRetailQty = Math.max(
         0,
-        item.customerOrderTotal - item.inStock - item.quantityReceiving,
+        item.customerOrderTotal - (item.inStock * (item.qtyPerUnit || 1)) - (item.quantityReceiving * (item.qtyPerUnit || 1)),
       );
       const qtyNeeded = Math.ceil(missingRetailQty / (item.qtyPerUnit || 1));
       const lineSubtotal = qtyNeeded * (item.buyingPrice || 0);

@@ -226,6 +226,7 @@ export class OrderRepository implements IOrderRepository {
         },
         packer: true,
         cooler: true,
+        distributor: true,
       },
     });
 
@@ -258,6 +259,7 @@ export class OrderRepository implements IOrderRepository {
         },
         packer: true,
         cooler: true,
+        distributor: true,
       },
     });
 
@@ -564,16 +566,16 @@ export class OrderRepository implements IOrderRepository {
 
   async getDemandDates(): Promise<{ deliveryDate: Date; orderCount: number }[]> {
     const result = await db.execute(sql`
-      SELECT o.delivery_date as "deliveryDate", COUNT(DISTINCT o.id) as "orderCount"
+      SELECT DATE(o.delivery_date) as "deliveryDate", COUNT(DISTINCT o.id) as "orderCount"
       FROM orders o
       WHERE o.type = 'standard' AND o.status != 'cancelled'
-      GROUP BY o.delivery_date
-      ORDER BY o.delivery_date ASC
+      GROUP BY DATE(o.delivery_date)
+      ORDER BY DATE(o.delivery_date) ASC
     `);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return result.rows.map((r: any) => ({
-      deliveryDate: r.deliveryDate,
+      deliveryDate: new Date(r.deliveryDate),
       orderCount: Number(r.orderCount) || 0,
     }));
   }
@@ -581,12 +583,13 @@ export class OrderRepository implements IOrderRepository {
   async aggregateDistributorDemand(deliveryDate?: Date): Promise<DistributorDemandItem[]> {
     const conditions = ["o.type = 'standard'", "o.status != 'cancelled'"];
     if (deliveryDate) {
-      conditions.push(`o.delivery_date = '${deliveryDate.toISOString()}'`);
+      conditions.push(`DATE(o.delivery_date) = '${deliveryDate.toISOString().split('T')[0]}'`);
     }
 
     const query = sql.raw(`
       SELECT 
           i.id as "itemId",
+          demand.product_id as "productId",
           i.item_code as "itemCode",
           i.name as "itemName",
           c.id as "categoryId",
@@ -597,6 +600,7 @@ export class OrderRepository implements IOrderRepository {
           s.name as "sourceName",
           i.buying_price as "buyingPrice",
           i.buying_unit as "buyingUnit",
+          i.single_item_unit as "singleItemUnit",
           i.contents as "qtyPerUnit",
           COALESCE(demand.total, 0) as "customerOrderTotal",
           COALESCE(stock.total, 0) as "inStock",
@@ -609,6 +613,7 @@ export class OrderRepository implements IOrderRepository {
       LEFT JOIN (
           SELECT 
               p.item_id, 
+              MAX(p.id) as product_id,
               SUM(oi.quantity) as total
           FROM order_items oi
           JOIN orders o ON o.id = oi.order_id
@@ -639,6 +644,7 @@ export class OrderRepository implements IOrderRepository {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return result.rows.map((r: any) => ({
       itemId: r.itemId,
+      productId: r.productId,
       itemCode: r.itemCode,
       itemName: r.itemName,
       categoryId: r.categoryId,
@@ -653,6 +659,7 @@ export class OrderRepository implements IOrderRepository {
       sourceName: r.sourceName || null,
       buyingPrice: Number(r.buyingPrice) || 0,
       buyingUnit: r.buyingUnit || null,
+      singleItemUnit: r.singleItemUnit || null,
       qtyPerUnit: Number(r.qtyPerUnit) || 1,
     }));
   }
