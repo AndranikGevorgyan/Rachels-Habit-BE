@@ -12,6 +12,7 @@ export interface IOrderRepository {
       stripePaymentIntentId?: string;
       totalPrice?: number;
       deliveryFee?: number;
+      orderCode: string;
       deliveryCode?: string;
     },
     items: {

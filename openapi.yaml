@@ -301,23 +301,29 @@ paths:
                 data:
                   dates: ["Wed, Jul 14", "Wed, Jul 20"]
                   distributors:
-                    - id: "123"
+                    - id: "123e4567-e89b-12d3-a456-426614174011"
                       name: "Rancho Protein LLC"
+                      subtotal: 37500
                       sources:
-                        - id: "456"
+                        - id: "123e4567-e89b-12d3-a456-426614174022"
                           name: "MeatFactory Co"
+                          subtotal: 37500
                           categories:
-                            - id: "789"
+                            - id: "123e4567-e89b-12d3-a456-426614174033"
                               name: "Meat"
                               items:
-                                - itemName: "Angus Chuck Ground Beef"
-                                  productId: "abc"
+                                - itemId: "123e4567-e89b-12d3-a456-426614174044"
+                                  itemCode: "ANG-CHK"
+                                  itemName: "Angus Chuck Ground Beef"
+                                  categoryId: "123e4567-e89b-12d3-a456-426614174033"
+                                  categoryName: "Meat"
                                   customerOrderTotal: 3
                                   inStock: 0
                                   qtyNeeded: 3
                                   qtyReceiving: 0
                                   qtyPerUnit: 6
                                   buyingPrice: 12500
+                                  lineSubtotal: 37500
   /api/v1/orders:
     post:
       tags:
@@ -2676,7 +2682,7 @@ paths:
                 data:
                   - id: string_value
                     itemId: string_value
-                    distributorOrderId: string_value
+                    distributorOrderId: 123e4567-e89b-12d3-a456-426614174999
                     quantity: 123
                     location: string_value
                     expirationDate: 2026-09-29T12:00:00.000Z
@@ -2713,15 +2719,15 @@ paths:
               example:
                 success: true
                 data:
-                  id: string_value
-                  itemId: string_value
-                  distributorOrderId: string_value
-                  quantity: 123
-                  location: string_value
-                  expirationDate: 2026-09-29T12:00:00.000Z
-                  status: string_value
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
+                  - id: 550e8400-e29b-41d4-a716-446655440000
+                    itemId: 123e4567-e89b-12d3-a456-426614174044
+                    distributorOrderId: 123e4567-e89b-12d3-a456-426614174999
+                    quantity: 123
+                    location: string_value
+                    expirationDate: 2026-09-29T12:00:00.000Z
+                    status: string_value
+                    createdAt: 2026-09-29T12:00:00.000Z
+                    updatedAt: 2026-09-29T12:00:00.000Z
   /inventory/:id:
     get:
       tags:
@@ -2774,15 +2780,16 @@ paths:
               example:
                 success: true
                 data:
-                  id: string_value
-                  itemId: string_value
-                  distributorOrderId: string_value
-                  quantity: 123
-                  location: string_value
-                  expirationDate: 2026-09-29T12:00:00.000Z
-                  status: string_value
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
+                  - id: 123e4567-e89b-12d3-a456-426614174000
+                    itemId: 123e4567-e89b-12d3-a456-426614174044
+                    quantity: 50
+                    location: string_value
+                    status: string_value
+                  - id: 987e6543-e21b-34d5-c678-426614174001
+                    itemId: 123e4567-e89b-12d3-a456-426614174044
+                    quantity: 50
+                    location: string_value
+                    status: string_value
     delete:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Inventory
@@ -5417,7 +5424,7 @@ paths:
             example:
               distributorOrderId: string_value
               items:
-                - productId: string_value
+                - itemId: 123e4567-e89b-12d3-a456-426614174044
                   quantity: 123
                   location: string_value
                   expirationDate: string_value

@@ -1,4 +1,5 @@
 import { db } from '../db/connection';
+import crypto from 'crypto';
 import { verifyAndProcessOrderItems } from '../helpers/order.helper';
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
@@ -98,7 +99,10 @@ export class OrderCreationService {
             distributorId: orderData.distributorId,
             communicationChannel: orderData.communicationChannel,
             deliveryDate,
-            deliveryCode: orderData.deliveryCode,
+            orderCode: `ORD-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+            deliveryCode:
+              orderData.deliveryCode ||
+              `DEL-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
             totalPrice,
             deliveryFee,
           },
@@ -152,7 +156,10 @@ export class OrderCreationService {
           {
             type: 'standard',
             deliveryDate,
-            deliveryCode: orderData.deliveryCode,
+            orderCode: `ORD-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+            deliveryCode:
+              orderData.deliveryCode ||
+              `DEL-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
             totalPrice,
             deliveryFee,
           },

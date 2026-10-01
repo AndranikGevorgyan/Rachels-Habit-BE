@@ -97,19 +97,10 @@ export class InventoryService {
   async storeInventory(input: StoreInventoryInput): Promise<Inventory[]> {
     const itemsToCreate = [];
 
-    const productIds = input.items.map((i) => i.productId);
-    const products = await this.productRepository.findByIds(productIds);
-    const productMap = new Map(products.map((p) => [p.id, p]));
-
     for (const i of input.items) {
-      const product = productMap.get(i.productId);
-      if (!product) {
-        throw new NotFoundError(`Product with ID ${i.productId} not found`);
-      }
-
       itemsToCreate.push({
         distributorOrderId: input.distributorOrderId,
-        itemId: product.itemId,
+        itemId: i.itemId,
         quantity: i.quantity,
         location: i.location,
         status: 'in_stock' as const,

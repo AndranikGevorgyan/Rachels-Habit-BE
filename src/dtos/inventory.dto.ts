@@ -38,7 +38,7 @@ export const storeInventorySchema = z.object({
     items: z
       .array(
         z.object({
-          productId: z.string().uuid(),
+          itemId: z.string().uuid(),
           quantity: z.number().int().positive(),
           location: z.string(),
           expirationDate: z.string().datetime().optional(),

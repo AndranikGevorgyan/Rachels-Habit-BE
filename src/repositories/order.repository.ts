@@ -29,6 +29,7 @@ export class OrderRepository implements IOrderRepository {
       stripePaymentIntentId?: string;
       totalPrice?: number;
       deliveryFee?: number;
+      orderCode: string;
       deliveryCode?: string;
     },
     items: {
@@ -42,11 +43,10 @@ export class OrderRepository implements IOrderRepository {
     tx?: Transaction,
   ): Promise<OrderWithDetails> {
     const dbClient = tx || db;
-    const orderCode = `ORD-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
     const [newOrder] = await dbClient
       .insert(orders)
       .values({
-        orderCode,
+        orderCode: orderData.orderCode,
         type: orderData.type,
         distributorId: orderData.distributorId,
         communicationChannel: orderData.communicationChannel,
