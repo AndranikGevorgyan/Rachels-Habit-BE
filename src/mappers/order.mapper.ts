@@ -59,18 +59,18 @@ export function mapRelationalOrderToDetails(
     packingStartedAt: order.packingStartedAt,
     coolerReadyAt: order.coolerReadyAt,
     loadedAt: order.loadedAt,
+    onRouteAt: order.onRouteAt,
     receivedAt: order.receivedAt,
     validatedAt: order.validatedAt,
     packer: order.packer ? { id: order.packer.id, name: order.packer.name } : null,
     cooler: order.cooler ? { id: order.cooler.id, coolerCode: order.cooler.coolerCode } : null,
     coolers: order.cooler ? [{ id: order.cooler.id, coolerCode: order.cooler.coolerCode }] : [],
     code: order.orderCode || '',
-    deliveredAt: order.receivedAt,
-    coolerPickedUpAt:
-      order.status === 'cooler_pickup' || order.status === 'return' || order.status === 'archived'
-        ? order.updatedAt
-        : null,
-    returnedAt: order.status === 'return' || order.status === 'archived' ? order.updatedAt : null,
+    deliveredAt: order.deliveredAt || order.receivedAt, // fallback to receivedAt for backward compatibility
+    coolerPickedUpAt: order.coolerPickedUpAt,
+    returnedAt: order.returnedAt,
+    cancelledAt: order.cancelledAt,
+    archivedAt: order.archivedAt,
     distributor: order.distributor
       ? { name: order.distributor.name, zipCode: order.distributor.zipCode }
       : null,

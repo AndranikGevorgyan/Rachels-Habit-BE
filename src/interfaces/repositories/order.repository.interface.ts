@@ -47,6 +47,12 @@ export interface IOrderRepository {
       packingStartedAt?: Date;
       coolerReadyAt?: Date;
       loadedAt?: Date;
+      onRouteAt?: Date;
+      deliveredAt?: Date;
+      coolerPickedUpAt?: Date;
+      returnedAt?: Date;
+      cancelledAt?: Date;
+      archivedAt?: Date;
       totalPrice?: number;
       deliveryFee?: number;
       deliveryCode?: string;

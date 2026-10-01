@@ -30,8 +30,6 @@ export async function verifyAndProcessOrderItems(
 
     const { product, item } = productWithItem;
 
-
-
     const priceToUse = orderType === 'distributor' ? item.buyingPrice : product.sellingPrice;
     const itemTotal = Math.round(priceToUse * oi.quantity);
     totalPrice += itemTotal;

@@ -57,6 +57,12 @@ export const orders = pgTable('orders', {
   packingStartedAt: timestamp('packing_started_at'),
   coolerReadyAt: timestamp('cooler_ready_at'),
   loadedAt: timestamp('loaded_at'),
+  onRouteAt: timestamp('on_route_at'),
+  deliveredAt: timestamp('delivered_at'),
+  coolerPickedUpAt: timestamp('cooler_pickup_at'),
+  returnedAt: timestamp('returned_at'),
+  cancelledAt: timestamp('cancelled_at'),
+  archivedAt: timestamp('archived_at'),
 
   // Receiver tracking fields
   receivedAt: timestamp('received_at'),
@@ -158,9 +164,6 @@ export interface OrderWithDetails extends Order {
     zipCode?: string | null;
   } | null;
   code: string;
-  deliveredAt?: Date | null;
-  coolerPickedUpAt?: Date | null;
-  returnedAt?: Date | null;
   packer?: {
     id: string;
     name: string;

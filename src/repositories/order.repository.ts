@@ -292,6 +292,12 @@ export class OrderRepository implements IOrderRepository {
       deliveryCode?: string;
       receivedAt?: Date;
       validatedAt?: Date;
+      onRouteAt?: Date;
+      deliveredAt?: Date;
+      coolerPickedUpAt?: Date;
+      returnedAt?: Date;
+      cancelledAt?: Date;
+      archivedAt?: Date;
     },
     updatedById?: string,
     updatedByRoleId?: string,
@@ -463,7 +469,7 @@ export class OrderRepository implements IOrderRepository {
 
     const result = await db
       .update(orders)
-      .set({ status: 'archived', updatedAt: new Date() })
+      .set({ status: 'archived', updatedAt: new Date(), archivedAt: new Date() })
       .where(
         and(
           inArray(orders.status, ['delivered', 'cooler_pickup', 'return', 'cancelled']),

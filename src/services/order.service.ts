@@ -184,11 +184,10 @@ export class OrderService {
     const updated = await db.transaction(async (tx) => {
       let deliveryCode: string | undefined;
 
-      let receivedAt: Date | undefined;
-      let validatedAt: Date | undefined;
-      let packingStartedAt: Date | undefined;
-      let coolerReadyAt: Date | undefined;
-      let loadedAt: Date | undefined;
+      const updatePayload: Parameters<typeof this.orderRepository.update>[1] = {
+        status,
+        deliveryCode,
+      };
 
       if (order.status !== status) {
         const itemsList = order.items.map((i) => ({
@@ -199,32 +198,34 @@ export class OrderService {
 
         if (status === 'delivered') {
           // Generate a 6-character alphanumeric delivery code
-          deliveryCode = Math.random().toString(36).substring(2, 8).toUpperCase();
-          receivedAt = new Date();
-          validatedAt = new Date();
-        } else if (status === 'packing') {
-          packingStartedAt = new Date();
-        } else if (status === 'cooler_ready') {
-          coolerReadyAt = new Date();
-        } else if (status === 'loaded') {
-          loadedAt = new Date();
+          updatePayload.deliveryCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+          updatePayload.receivedAt = new Date();
+          updatePayload.validatedAt = new Date();
+        }
+
+        const statusDateFieldMap: Partial<
+          Record<OrderStatus, keyof Parameters<typeof this.orderRepository.update>[1]>
+        > = {
+          packing: 'packingStartedAt',
+          cooler_ready: 'coolerReadyAt',
+          loaded: 'loadedAt',
+          on_route: 'onRouteAt',
+          delivered: 'deliveredAt',
+          cooler_pickup: 'coolerPickedUpAt',
+          return: 'returnedAt',
+          cancelled: 'cancelledAt',
+          archived: 'archivedAt',
+        };
+
+        const fieldName = statusDateFieldMap[status];
+        if (fieldName) {
+          // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+          // @ts-ignore - dynamic assignment to strict type
+          updatePayload[fieldName] = new Date();
         }
       }
-      return await this.orderRepository.update(
-        orderId,
-        {
-          status,
-          deliveryCode,
-          receivedAt,
-          validatedAt,
-          packingStartedAt,
-          coolerReadyAt,
-          loadedAt,
-        },
-        user.id,
-        roleRecord.id,
-        tx,
-      );
+
+      return await this.orderRepository.update(orderId, updatePayload, user.id, roleRecord.id, tx);
     });
 
     try {
