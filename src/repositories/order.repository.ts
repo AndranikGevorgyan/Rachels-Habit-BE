@@ -6,8 +6,9 @@ import {
   productCategories,
   categories,
   OrderWithDetails,
+  inventory,
 } from '../entities';
-import { eq, and, sql, inArray } from 'drizzle-orm';
+import { eq, and, sql, inArray, notInArray, isNotNull } from 'drizzle-orm';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 
 import {
@@ -124,6 +125,7 @@ export class OrderRepository implements IOrderRepository {
     limit?: number;
     deliveryDate?: string;
     active?: boolean;
+    pendingStorage?: boolean;
   }): Promise<{ data: OrderWithDetails[]; total: number }> {
     const { page = 1, limit = 10 } = filter;
     const conditions = [];
@@ -142,6 +144,21 @@ export class OrderRepository implements IOrderRepository {
 
     if (filter.deliveryDate) {
       conditions.push(eq(orders.deliveryDate, new Date(filter.deliveryDate)));
+    }
+
+    if (filter.pendingStorage) {
+      const ordersWithInventory = await db
+        .select({ id: inventory.distributorOrderId })
+        .from(inventory)
+        .where(isNotNull(inventory.distributorOrderId));
+
+      const storedOrderIds = ordersWithInventory
+        .map((r) => r.id)
+        .filter((id): id is string => id !== null);
+
+      if (storedOrderIds.length > 0) {
+        conditions.push(notInArray(orders.id, storedOrderIds));
+      }
     }
 
     if (filter.category) {

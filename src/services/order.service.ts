@@ -34,6 +34,7 @@ export class OrderService {
       type?: 'standard' | 'distributor';
       deliveryDate?: string;
       active?: boolean;
+      pendingStorage?: boolean;
     },
   ): Promise<{ data: OrderWithDetails[]; total: number }> {
     if (!user.permissions?.includes('manage:orders')) {

@@ -31,6 +31,7 @@ export const getOrdersQuerySchema = z.object({
     deliveryCode: z.string().optional(),
     export: z.enum(['csv']).optional(),
     active: z.coerce.boolean().optional(),
+    pendingStorage: z.coerce.boolean().optional(),
   }),
 });
 
