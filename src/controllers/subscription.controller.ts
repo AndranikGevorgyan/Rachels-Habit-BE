@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { SubscriptionService } from '../services/subscription.service';
-import { UpdateSubscriptionItemsInput } from '../dtos/subscription.dto';
+import { UpdateSubscriptionItemsInput, CreateSubscriptionInput } from '../dtos/subscription.dto';
 import { NotFoundError } from '../shared/errors/app-error';
 
 export class SubscriptionController {
@@ -20,6 +20,22 @@ export class SubscriptionController {
     res.json({
       status: 'success',
       data: subscription,
+    });
+  };
+
+  createSubscription = async (
+    req: Request & { user?: { id: string } },
+    res: Response,
+  ): Promise<void> => {
+    const userId = req.user!.id;
+    const body = req.body as CreateSubscriptionInput;
+
+    const subscription = await this.subscriptionService.createSubscription(userId, body);
+
+    res.status(201).json({
+      status: 'success',
+      data: subscription,
+      message: 'Subscription created successfully',
     });
   };
 

@@ -4,6 +4,7 @@ import {
 } from '../interfaces/repositories/subscription.repository.interface';
 import { IProductRepository } from '../interfaces/repositories/product.repository.interface';
 import { OrderCreationService } from './order_creation.service';
+import { CreateSubscriptionInput } from '../dtos/subscription.dto';
 import { logger } from '../shared/logger';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 
@@ -13,6 +14,37 @@ export class SubscriptionService {
     private readonly productRepository: IProductRepository,
     private readonly orderCreationService: OrderCreationService,
   ) {}
+
+  async createSubscription(
+    userId: string,
+    input: CreateSubscriptionInput,
+  ): Promise<SubscriptionWithItems> {
+    const existing = await this.subscriptionRepository.findActiveByUserId(userId);
+    if (existing) {
+      throw new BadRequestError('User already has an active subscription');
+    }
+
+    const itemsToSave = await this.prepareSubscriptionItems(input.items, input.type);
+
+    const now = new Date();
+    const nextDeliveryDate = new Date();
+    const currentDay = nextDeliveryDate.getDay();
+    const daysUntilSaturday = (6 - currentDay + 7) % 7;
+    nextDeliveryDate.setDate(now.getDate() + (daysUntilSaturday === 0 ? 7 : daysUntilSaturday));
+    nextDeliveryDate.setHours(12, 0, 0, 0);
+
+    return this.subscriptionRepository.create(
+      {
+        userId,
+        distributorId: null,
+        type: input.type,
+        communicationChannel: null,
+        status: 'active',
+        nextDeliveryDate,
+      },
+      itemsToSave,
+    );
+  }
 
   async getUserActiveSubscription(userId: string): Promise<SubscriptionWithItems | null> {
     return this.subscriptionRepository.findActiveByUserId(userId);
@@ -69,31 +101,13 @@ export class SubscriptionService {
     }
 
     if (itemsInput.length === 0) {
-      throw new BadRequestError('Subscription must have at least one item');
+      await this.subscriptionRepository.updateStatus(subscriptionId, 'cancelled');
+      await this.subscriptionRepository.updateItems(subscriptionId, []);
+      return (await this.subscriptionRepository.findById(subscriptionId)) as SubscriptionWithItems;
     }
 
     // Verify products and fetch prices
-    const productIds = itemsInput.map((i) => i.productId);
-    const products = await this.productRepository.findByIds(productIds);
-    const productMap = new Map(products.map((p) => [p.id, p]));
-
-    const itemsToSave = [];
-    for (const inputItem of itemsInput) {
-      const product = productMap.get(inputItem.productId);
-      if (!product) {
-        throw new NotFoundError(`Product ${inputItem.productId} not found`);
-      }
-
-      // In a real app we might fetch the associated 'item' for accurate cost.
-      // For this rewrite, we will assume price from product and 0 cost if not available.
-      // Wait, in order creation we do this. Let's just use what we have in product.
-      itemsToSave.push({
-        productId: inputItem.productId,
-        quantity: inputItem.quantity,
-        price: sub.type === 'distributor' ? 0 : product.sellingPrice, // Simplification, in reality we might need item buyingPrice
-        cost: 0,
-      });
-    }
+    const itemsToSave = await this.prepareSubscriptionItems(itemsInput, sub.type);
 
     return this.subscriptionRepository.updateItems(subscriptionId, itemsToSave);
   }
@@ -148,5 +162,30 @@ export class SubscriptionService {
     }
 
     return createdCount;
+  }
+
+  private async prepareSubscriptionItems(
+    itemsInput: { productId: string; quantity: number }[],
+    subscriptionType: 'standard' | 'distributor',
+  ) {
+    const productIds = itemsInput.map((i) => i.productId);
+    const products = await this.productRepository.findByIds(productIds);
+    const productMap = new Map(products.map((p) => [p.id, p]));
+
+    const itemsToSave = [];
+    for (const inputItem of itemsInput) {
+      const product = productMap.get(inputItem.productId);
+      if (!product) {
+        throw new NotFoundError(`Product ${inputItem.productId} not found`);
+      }
+
+      itemsToSave.push({
+        productId: inputItem.productId,
+        quantity: inputItem.quantity,
+        price: subscriptionType === 'distributor' ? 0 : product.sellingPrice,
+        cost: 0,
+      });
+    }
+    return itemsToSave;
   }
 }
