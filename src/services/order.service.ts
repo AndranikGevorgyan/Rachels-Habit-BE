@@ -186,6 +186,9 @@ export class OrderService {
 
       let receivedAt: Date | undefined;
       let validatedAt: Date | undefined;
+      let packingStartedAt: Date | undefined;
+      let coolerReadyAt: Date | undefined;
+      let loadedAt: Date | undefined;
 
       if (order.status !== status) {
         const itemsList = order.items.map((i) => ({
@@ -199,11 +202,25 @@ export class OrderService {
           deliveryCode = Math.random().toString(36).substring(2, 8).toUpperCase();
           receivedAt = new Date();
           validatedAt = new Date();
+        } else if (status === 'packing') {
+          packingStartedAt = new Date();
+        } else if (status === 'cooler_ready') {
+          coolerReadyAt = new Date();
+        } else if (status === 'loaded') {
+          loadedAt = new Date();
         }
       }
       return await this.orderRepository.update(
         orderId,
-        { status, deliveryCode, receivedAt, validatedAt },
+        {
+          status,
+          deliveryCode,
+          receivedAt,
+          validatedAt,
+          packingStartedAt,
+          coolerReadyAt,
+          loadedAt,
+        },
         user.id,
         roleRecord.id,
         tx,
@@ -351,7 +368,9 @@ export class OrderService {
 
       const missingRetailQty = Math.max(
         0,
-        item.customerOrderTotal - (item.inStock * (item.qtyPerUnit || 1)) - (item.quantityReceiving * (item.qtyPerUnit || 1)),
+        item.customerOrderTotal -
+          item.inStock * (item.qtyPerUnit || 1) -
+          item.quantityReceiving * (item.qtyPerUnit || 1),
       );
       const qtyNeeded = Math.ceil(missingRetailQty / (item.qtyPerUnit || 1));
       const lineSubtotal = qtyNeeded * (item.buyingPrice || 0);

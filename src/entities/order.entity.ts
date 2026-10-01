@@ -29,6 +29,8 @@ export const orders = pgTable('orders', {
     .$type<
       | 'requested'
       | 'packing'
+      | 'cooler_ready'
+      | 'loaded'
       | 'on_route'
       | 'delivered'
       | 'cooler_pickup'
@@ -125,6 +127,7 @@ export interface OrderWithDetails extends Order {
     price: number;
     cost: number;
     frequency: 'one_time' | 'weekly';
+    unit?: string | null;
     sourceName?: string | null;
     sourceId?: string | null;
     categoryName?: string | null;
@@ -142,6 +145,22 @@ export interface OrderWithDetails extends Order {
     state?: string | null;
     zipCode?: string | null;
   }[];
+  customer?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    name: string;
+    email: string;
+    address?: string | null;
+    aptUnit?: string | null;
+    city?: string | null;
+    state?: string | null;
+    zipCode?: string | null;
+  } | null;
+  code: string;
+  deliveredAt?: Date | null;
+  coolerPickedUpAt?: Date | null;
+  returnedAt?: Date | null;
   packer?: {
     id: string;
     name: string;
@@ -150,6 +169,10 @@ export interface OrderWithDetails extends Order {
     id: string;
     coolerCode: string;
   } | null;
+  coolers?: {
+    id: string;
+    coolerCode: string;
+  }[];
   distributor?: {
     name: string;
     zipCode?: string | null;

@@ -10,6 +10,8 @@ const statusTransform = (val: unknown) => {
       return 'packing';
     case 'dispatched':
       return 'on_route';
+    case 'completed':
+      return 'archived';
     default:
       return val;
   }

@@ -10,9 +10,7 @@ import { Inventory, NewInventory } from '../entities';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 
 export class InventoryService {
-  constructor(
-    private readonly inventoryRepository: IInventoryRepository,
-  ) {}
+  constructor(private readonly inventoryRepository: IInventoryRepository) {}
 
   async getInventory(filters: GetInventoryQueryInput): Promise<Record<string, unknown>[]> {
     const rawInventory = await this.inventoryRepository.findAll(filters);

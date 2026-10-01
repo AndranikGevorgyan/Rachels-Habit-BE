@@ -4,6 +4,8 @@ export type SystemRole = (typeof SYSTEM_ROLES)[number];
 export const ORDER_STATUSES = [
   'requested',
   'packing',
+  'cooler_ready',
+  'loaded',
   'on_route',
   'delivered',
   'cooler_pickup',
@@ -26,7 +28,9 @@ export const BUSINESS_RULES = {
 
 export const STANDARD_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   requested: ['packing', 'cancelled'],
-  packing: ['on_route', 'cancelled'],
+  packing: ['cooler_ready', 'cancelled'],
+  cooler_ready: ['loaded', 'cancelled'],
+  loaded: ['on_route', 'cancelled'],
   on_route: ['delivered'],
   delivered: ['cooler_pickup', 'archived'],
   cooler_pickup: ['return', 'archived'],
@@ -38,6 +42,8 @@ export const STANDARD_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 export const DISTRIBUTOR_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   requested: ['on_route', 'cancelled'],
   packing: [],
+  cooler_ready: [],
+  loaded: [],
   on_route: ['delivered'],
   delivered: ['archived'],
   cooler_pickup: [],

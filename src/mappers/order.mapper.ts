@@ -12,6 +12,7 @@ export function mapRelationalOrderToDetails(
         merchandisingName?: string | null;
         item?: {
           itemCode?: string | null;
+          singleItemUnit?: string | null;
           source?: { id: string; name: string } | null;
           category?: { name: string } | null;
         } | null;
@@ -62,6 +63,14 @@ export function mapRelationalOrderToDetails(
     validatedAt: order.validatedAt,
     packer: order.packer ? { id: order.packer.id, name: order.packer.name } : null,
     cooler: order.cooler ? { id: order.cooler.id, coolerCode: order.cooler.coolerCode } : null,
+    coolers: order.cooler ? [{ id: order.cooler.id, coolerCode: order.cooler.coolerCode }] : [],
+    code: order.orderCode || '',
+    deliveredAt: order.receivedAt,
+    coolerPickedUpAt:
+      order.status === 'cooler_pickup' || order.status === 'return' || order.status === 'archived'
+        ? order.updatedAt
+        : null,
+    returnedAt: order.status === 'return' || order.status === 'archived' ? order.updatedAt : null,
     distributor: order.distributor
       ? { name: order.distributor.name, zipCode: order.distributor.zipCode }
       : null,
@@ -72,6 +81,7 @@ export function mapRelationalOrderToDetails(
       price: item.price,
       cost: item.cost,
       frequency: item.frequency || 'one_time',
+      unit: item.product?.item?.singleItemUnit || null,
       sourceName: item.product?.item?.source?.name || null,
       sourceId: item.product?.item?.source?.id || null,
       categoryName: item.product?.item?.category?.name || null,
@@ -89,5 +99,21 @@ export function mapRelationalOrderToDetails(
       state: userLink.user?.state || null,
       zipCode: userLink.user?.zipCode || null,
     })),
+    customer: (() => {
+      const customerLink = (order.users || []).find((u) => u.role?.name === 'customer');
+      if (!customerLink || !customerLink.user) return null;
+      return {
+        id: customerLink.user.id,
+        name: customerLink.user.name,
+        firstName: customerLink.user.name?.split(' ')[0] || '',
+        lastName: customerLink.user.name?.split(' ').slice(1).join(' ') || '',
+        email: customerLink.user.email,
+        address: customerLink.user.address,
+        aptUnit: customerLink.user.aptUnit,
+        city: customerLink.user.city,
+        state: customerLink.user.state,
+        zipCode: customerLink.user.zipCode,
+      };
+    })(),
   };
 }

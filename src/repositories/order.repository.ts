@@ -8,7 +8,7 @@ import {
   OrderWithDetails,
   inventory,
 } from '../entities';
-import { eq, and, sql, inArray, notInArray, isNotNull } from 'drizzle-orm';
+import { eq, and, sql, inArray, notInArray, isNotNull, gte, lt } from 'drizzle-orm';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 
 import {
@@ -143,7 +143,11 @@ export class OrderRepository implements IOrderRepository {
     }
 
     if (filter.deliveryDate) {
-      conditions.push(eq(orders.deliveryDate, new Date(filter.deliveryDate)));
+      const startDate = new Date(filter.deliveryDate);
+      startDate.setUTCHours(0, 0, 0, 0);
+      const endDate = new Date(startDate);
+      endDate.setUTCDate(endDate.getUTCDate() + 1);
+      conditions.push(and(gte(orders.deliveryDate, startDate), lt(orders.deliveryDate, endDate)));
     }
 
     if (filter.pendingStorage) {
