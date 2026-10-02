@@ -3,16 +3,21 @@ import {
   SubscriptionWithItems,
 } from '../interfaces/repositories/subscription.repository.interface';
 import { IProductRepository } from '../interfaces/repositories/product.repository.interface';
+import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { OrderCreationService } from './order_creation.service';
 import { CreateSubscriptionInput } from '../dtos/subscription.dto';
 import { logger } from '../shared/logger';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
+import { db } from '../db/connection';
+import { orderItems } from '../entities';
+import { eq, and, inArray } from 'drizzle-orm';
 
 export class SubscriptionService {
   constructor(
     private readonly subscriptionRepository: ISubscriptionRepository,
     private readonly productRepository: IProductRepository,
     private readonly orderCreationService: OrderCreationService,
+    private readonly orderRepository: IOrderRepository,
   ) {}
 
   async createSubscription(
@@ -33,7 +38,7 @@ export class SubscriptionService {
     nextDeliveryDate.setDate(now.getDate() + (daysUntilSaturday === 0 ? 7 : daysUntilSaturday));
     nextDeliveryDate.setHours(12, 0, 0, 0);
 
-    return this.subscriptionRepository.create(
+    const result = await this.subscriptionRepository.create(
       {
         userId,
         distributorId: null,
@@ -44,6 +49,10 @@ export class SubscriptionService {
       },
       itemsToSave,
     );
+
+    await this.syncActiveOrderFrequency(userId, input.items);
+
+    return result;
   }
 
   async getUserActiveSubscription(userId: string): Promise<SubscriptionWithItems | null> {
@@ -85,6 +94,7 @@ export class SubscriptionService {
     }
 
     await this.subscriptionRepository.updateStatus(subscriptionId, 'cancelled');
+    await this.syncActiveOrderFrequency(userId, []);
   }
 
   async updateSubscriptionItems(
@@ -103,13 +113,16 @@ export class SubscriptionService {
     if (itemsInput.length === 0) {
       await this.subscriptionRepository.updateStatus(subscriptionId, 'cancelled');
       await this.subscriptionRepository.updateItems(subscriptionId, []);
+      await this.syncActiveOrderFrequency(userId, []);
       return (await this.subscriptionRepository.findById(subscriptionId)) as SubscriptionWithItems;
     }
 
     // Verify products and fetch prices
     const itemsToSave = await this.prepareSubscriptionItems(itemsInput, sub.type);
 
-    return this.subscriptionRepository.updateItems(subscriptionId, itemsToSave);
+    const result = await this.subscriptionRepository.updateItems(subscriptionId, itemsToSave);
+    await this.syncActiveOrderFrequency(userId, itemsInput);
+    return result;
   }
 
   async processWeeklySubscriptions(): Promise<number> {
@@ -187,5 +200,33 @@ export class SubscriptionService {
       });
     }
     return itemsToSave;
+  }
+
+  private async syncActiveOrderFrequency(
+    userId: string,
+    subscriptionItems: { productId: string }[],
+  ) {
+    // Find active order
+    const activeOrders = await this.orderRepository.findAll({ userId, active: true, limit: 1 });
+    if (activeOrders.data.length === 0) return;
+
+    const activeOrder = activeOrders.data[0];
+    const subProductIds = subscriptionItems.map((i) => i.productId);
+
+    // Set all items in active order to one_time first
+    await db
+      .update(orderItems)
+      .set({ frequency: 'one_time' })
+      .where(eq(orderItems.orderId, activeOrder.id));
+
+    // Set matching items to weekly
+    if (subProductIds.length > 0) {
+      await db
+        .update(orderItems)
+        .set({ frequency: 'weekly' })
+        .where(
+          and(eq(orderItems.orderId, activeOrder.id), inArray(orderItems.productId, subProductIds)),
+        );
+    }
   }
 }

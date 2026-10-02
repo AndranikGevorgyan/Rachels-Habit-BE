@@ -130,6 +130,7 @@ export const subscriptionService = new SubscriptionService(
   subscriptionRepository,
   productRepository,
   orderCreationService,
+  orderRepository,
 );
 export const orderService = new OrderService(
   orderRepository,

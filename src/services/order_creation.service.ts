@@ -114,6 +114,14 @@ export class OrderCreationService {
 
       this.notificationService.sendOrderToDistributor(created);
 
+      await this.handleWeeklyItems(
+        user.id,
+        created.items,
+        'distributor',
+        orderData.distributorId,
+        created.deliveryDate,
+      );
+
       // Simulate Quickbooks sync for distributor PO
       const fakeQbId = `QB-PO-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
       await this.orderRepository.updateQuickbooksInvoiceId(created.id, fakeQbId);
@@ -181,7 +189,7 @@ export class OrderCreationService {
 
         await this.handleWeeklyItems(
           user.id,
-          orderData.items,
+          created.items,
           'standard',
           undefined,
           created.deliveryDate,
@@ -206,7 +214,13 @@ export class OrderCreationService {
 
   private async handleWeeklyItems(
     userId: string,
-    items: { productId: string; quantity: number; frequency?: 'one_time' | 'weekly' }[],
+    items: {
+      productId: string;
+      quantity: number;
+      frequency?: string;
+      price?: number;
+      cost?: number;
+    }[],
     type: 'standard' | 'distributor',
     distributorId?: string,
     deliveryDate?: Date,
@@ -234,8 +248,8 @@ export class OrderCreationService {
     const itemsForSub = weeklyItems.map((item) => ({
       productId: item.productId,
       quantity: item.quantity,
-      price: 0, // We should technically capture price from verification, but defaulting to 0 for simplicity here since we don't return it from verifyAndProcessOrderItems currently.
-      cost: 0,
+      price: item.price || 0,
+      cost: item.cost || 0,
     }));
 
     if (activeSub) {

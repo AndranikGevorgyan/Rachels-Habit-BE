@@ -248,7 +248,7 @@ export class OrderService {
       communicationChannel?: 'quickbooks';
       status?: OrderStatus;
       deliveryCode?: string;
-      items?: { productId: string; quantity: number }[];
+      items?: { productId: string; quantity: number; frequency?: 'one_time' | 'weekly' }[];
     },
     user: { id: string; role: string; permissions?: string[] },
   ): Promise<OrderWithDetails | null> {
