@@ -648,7 +648,7 @@ export class OrderRepository implements IOrderRepository {
             AND o.status IN ('requested', 'packing', 'on_route')
           GROUP BY p.item_id
       ) receiving ON receiving.item_id = i.id
-      WHERE demand.total > 0
+      WHERE COALESCE(demand.total, 0) > COALESCE(stock.total, 0) + COALESCE(receiving.total, 0)
     `);
 
     const result = await db.execute(query);
