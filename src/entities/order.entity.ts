@@ -9,12 +9,14 @@ import {
   serial,
   index,
   text,
+  boolean,
 } from 'drizzle-orm/pg-core';
 import { users } from './user.entity';
 import { products } from './product.entity';
 import { roles } from './role.entity';
 import { coolers } from './cooler.entity';
 import { distributors } from './distributor.entity';
+import { inventory } from './inventory.entity';
 
 export const orders = pgTable('orders', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -90,6 +92,13 @@ export const orderItems = pgTable(
       .default('one_time')
       .notNull(),
 
+    // Packing fields
+    coolerId: uuid('cooler_id').references(() => coolers.id, { onDelete: 'set null' }),
+    inventoryRecordId: uuid('inventory_record_id').references(() => inventory.id, {
+      onDelete: 'set null',
+    }),
+    packed: boolean('packed').default(false).notNull(),
+
     // Validation fields for distributor receiving
     status: varchar('status', { length: 50 }).$type<'accepted' | 'rejected'>(),
     reason: varchar('reason', { length: 255 }),
@@ -145,16 +154,20 @@ export interface OrderWithDetails extends Order {
     sourceId?: string | null;
     categoryName?: string | null;
     itemCode?: string | null;
+    itemId?: string | null;
     status?: 'accepted' | 'rejected' | null;
     reason?: string | null;
     evidenceUrl?: string | null;
     expirationDate?: Date | null;
+    coolerId?: string | null;
+    inventoryRecordId?: string | null;
+    packed?: boolean;
   }[];
   users: {
     id: string;
     name: string;
     email: string;
-    customerCode?: string | null;
+    userCode?: string | null;
     role: string;
     address?: string | null;
     aptUnit?: string | null;

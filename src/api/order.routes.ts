@@ -16,6 +16,7 @@ import {
   assignCoolerSchema,
   getOrdersQuerySchema,
   editOrderSchema,
+  packOrderItemSchema,
 } from '../dtos/order.dto';
 import { catchAsync } from '../middlewares/async.middleware';
 
@@ -31,15 +32,29 @@ const orderController = new OrderController(
 // Protect all order endpoints
 router.use(authenticate);
 
-router.post('/', validate(createOrderSchema), catchAsync(orderController.createOrder));
-router.get('/', validate(getOrdersQuerySchema), catchAsync(orderController.getOrders));
+router.post(
+  '/',
+  requirePermission('create:orders'),
+  validate(createOrderSchema),
+  catchAsync(orderController.createOrder),
+);
+router.get(
+  '/',
+  requirePermission('read:orders'),
+  validate(getOrdersQuerySchema),
+  catchAsync(orderController.getOrders),
+);
 router.get(
   '/distributor/aggregate-demand',
   requirePermission('manage:orders'),
   catchAsync(orderController.aggregateDemand),
 );
-router.get('/:id', catchAsync(orderController.getOrderDetails));
-router.get('/:id/users', catchAsync(orderController.getOrderUsers));
+router.get('/:id', requirePermission('read:orders'), catchAsync(orderController.getOrderDetails));
+router.get(
+  '/:id/users',
+  requirePermission('read:orders'),
+  catchAsync(orderController.getOrderUsers),
+);
 router.patch(
   '/:id/assign',
   requirePermission('manage:orders'),
@@ -48,37 +63,58 @@ router.patch(
 );
 router.patch(
   '/:id/packer',
-  requirePermission('manage:orders'),
+  requirePermission('update:order_status'),
   validate(assignPackerSchema),
   catchAsync(orderController.assignPacker),
 );
 router.patch(
   '/:id/cooler',
-  requirePermission('manage:orders'),
+  requirePermission('update:order_status'),
   validate(assignCoolerSchema),
   catchAsync(orderController.assignCooler),
 );
 router.patch(
+  '/:id/items/:itemId/pack',
+  requirePermission('update:order_status'),
+  validate(packOrderItemSchema),
+  catchAsync(orderController.packOrderItem),
+);
+router.patch(
+  '/:id/items/:itemId/unpack',
+  requirePermission('update:order_status'),
+  catchAsync(orderController.unpackOrderItem),
+);
+router.patch(
   '/:id/start-packing',
-  requirePermission('manage:orders'),
+  requirePermission('update:order_status'),
   catchAsync(orderController.startPacking),
 );
 router.patch(
   '/:id/ready',
-  requirePermission('manage:orders'),
+  requirePermission('update:order_status'),
   catchAsync(orderController.setCoolerReady),
 );
 router.patch(
   '/:id/load',
-  requirePermission('manage:orders'),
+  requirePermission('update:order_status'),
   catchAsync(orderController.setOrderLoaded),
 );
 router.patch(
   '/:id/status',
+  requirePermission('update:order_status'),
   validate(updateOrderStatusSchema),
   catchAsync(orderController.updateOrderStatus),
 );
-router.patch('/:id', validate(editOrderSchema), catchAsync(orderController.editOrder));
-router.get('/:id/invoice-pdf', catchAsync(orderController.downloadInvoicePdf));
+router.patch(
+  '/:id',
+  requirePermission('update:orders'),
+  validate(editOrderSchema),
+  catchAsync(orderController.editOrder),
+);
+router.get(
+  '/:id/invoice-pdf',
+  requirePermission('read:orders'),
+  catchAsync(orderController.downloadInvoicePdf),
+);
 
 export default router;

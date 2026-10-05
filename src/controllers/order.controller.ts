@@ -68,9 +68,9 @@ export class OrderController {
     res.status(200).json({
       status: 'success',
       results: result.data.length,
-      total: result.total,
       data: {
         orders: result.data,
+        total: result.total,
       },
     });
   };
@@ -139,6 +139,31 @@ export class OrderController {
     });
   };
 
+  packOrderItem = async (req: Request, res: Response): Promise<void> => {
+    const orderId = req.params.id;
+    const productId = req.params.itemId;
+    const updateData = req.body;
+
+    const result = await this.orderFulfillmentService.packOrderItem(orderId, productId, updateData);
+
+    res.status(200).json({
+      status: 'success',
+      data: { order: result },
+    });
+  };
+
+  unpackOrderItem = async (req: Request, res: Response): Promise<void> => {
+    const orderId = req.params.id;
+    const productId = req.params.itemId;
+
+    const result = await this.orderFulfillmentService.unpackOrderItem(orderId, productId);
+
+    res.status(200).json({
+      status: 'success',
+      data: { order: result },
+    });
+  };
+
   editOrder = async (req: Request, res: Response): Promise<void> => {
     const user = (req as AuthenticatedRequest).user!;
     const orderId = req.params.id;
@@ -171,8 +196,8 @@ export class OrderController {
 
   assignCooler = async (req: Request, res: Response): Promise<void> => {
     const orderId = req.params.id;
-    const { coolerId } = req.body;
-    const result = await this.orderFulfillmentService.assignCooler(orderId, coolerId);
+    const { coolers } = req.body;
+    const result = await this.orderFulfillmentService.assignCooler(orderId, coolers);
 
     res.status(200).json({
       status: 'success',

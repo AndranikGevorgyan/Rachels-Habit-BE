@@ -54,9 +54,11 @@ export class OrderService {
     try {
       const cachedOrder = await this.cacheService.get(cacheKey);
       if (cachedOrder) {
-        const dateReviver = (key: string, value: unknown) => {
-          const isDateKey = ['createdAt', 'updatedAt', 'deliveryDate'].includes(key);
-          if (isDateKey && typeof value === 'string') {
+        const dateReviver = (_key: string, value: unknown) => {
+          if (
+            typeof value === 'string' &&
+            /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(value)
+          ) {
             return new Date(value);
           }
           return value;
@@ -103,7 +105,7 @@ export class OrderService {
       throw new NotFoundError(`Order with ID ${orderId} not found`);
     }
 
-    const driverRole = await this.roleRepository.findByName('driver');
+    const driverRole = await this.roleRepository.findByCode('RL-DRVR');
     if (!driverRole) throw new BadRequestError('Driver role not found');
 
     const updated = await this.orderRepository.edit(

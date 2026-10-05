@@ -12,7 +12,7 @@ export class RoleController {
       search?: string;
       roleId?: string;
     };
-    const result = await this.roleService.getRoleUsers(page, limit, { search, roleId });
+    const result = await this.roleService.getRoles(page, limit, { search, roleId });
     res.status(200).json({ success: true, ...result });
   };
 

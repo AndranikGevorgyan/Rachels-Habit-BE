@@ -15,19 +15,25 @@ export function mapRelationalOrderToDetails(
       product: {
         merchandisingName?: string | null;
         item?: {
+          id?: string;
           itemCode?: string | null;
           singleItemUnit?: string | null;
           source?: { id: string; name: string } | null;
           category?: { name: string } | null;
         } | null;
       };
+      coolerId?: string | null;
+      inventoryRecordId?: string | null;
+      packed?: boolean;
+      cooler?: { id: string; coolerCode: string } | null;
+      inventoryRecord?: { id: string } | null;
     }[];
     users: {
       user: {
         id: string;
         name: string;
         email: string;
-        customerCode?: string | null;
+        userCode?: string | null;
         address?: string | null;
         aptUnit?: string | null;
         city?: string | null;
@@ -70,7 +76,16 @@ export function mapRelationalOrderToDetails(
       ? { id: order.packer.id, name: order.packer.name, packerCode: order.packer.packerCode }
       : null,
     cooler: order.cooler ? { id: order.cooler.id, coolerCode: order.cooler.coolerCode } : null,
-    coolers: order.cooler ? [{ id: order.cooler.id, coolerCode: order.cooler.coolerCode }] : [],
+    coolers: Array.from(
+      new Map(
+        (order.items || [])
+          .filter((item) => item.cooler)
+          .map((item) => [
+            item.cooler!.id,
+            { id: item.cooler!.id, coolerCode: item.cooler!.coolerCode },
+          ]),
+      ).values(),
+    ),
     code: order.orderCode || '',
     deliveredAt: order.deliveredAt || order.receivedAt, // fallback to receivedAt for backward compatibility
     coolerPickedUpAt: order.coolerPickedUpAt,
@@ -92,16 +107,20 @@ export function mapRelationalOrderToDetails(
       sourceId: item.product?.item?.source?.id || null,
       categoryName: item.product?.item?.category?.name || null,
       itemCode: item.product?.item?.itemCode || null,
+      itemId: item.product?.item?.id || null,
       status: item.status || null,
       reason: item.reason || null,
       evidenceUrl: item.evidenceUrl || null,
       expirationDate: item.expirationDate || null,
+      coolerId: item.coolerId || null,
+      inventoryRecordId: item.inventoryRecordId || null,
+      packed: item.packed || false,
     })),
     users: (order.users || []).map((userLink) => ({
       id: userLink.user?.id || '',
       name: userLink.user?.name || '',
       email: userLink.user?.email || '',
-      customerCode: userLink.user?.customerCode || null,
+      userCode: userLink.user?.userCode || null,
       role: userLink.role?.name || '',
       address: userLink.user?.address || null,
       aptUnit: userLink.user?.aptUnit || null,

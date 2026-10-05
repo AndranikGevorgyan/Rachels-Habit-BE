@@ -9,7 +9,12 @@ import { authenticate, requirePermission } from '../middlewares/auth.middleware'
 const router = Router();
 const subcategoryController = new SubcategoryController(subcategoryService);
 
-router.get('/', catchAsync(subcategoryController.getSubcategories));
+router.get(
+  '/',
+  authenticate,
+  requirePermission('read:categories'),
+  catchAsync(subcategoryController.getSubcategories),
+);
 router.post(
   '/',
   authenticate,

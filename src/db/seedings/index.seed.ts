@@ -18,63 +18,54 @@ import {
 import { eq } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
-import { PRODUCT_CATEGORIES } from '../../shared/constants';
+import { PRODUCT_CATEGORIES, VALID_PERMISSIONS } from '../../shared/constants';
 
 const defaultRoles = [
   {
     name: 'admin',
     roleCode: 'RL-ADMIN',
     description: 'System administrator',
-    permissions: [
-      'manage:users',
-      'add:users',
-      'manage:orders',
-      'manage:products',
-      'manage:inventory',
-      'manage:roles',
-      'manage:receiving',
-      'manage:coolers',
-      'view:all_coolers',
-      'manage:uploads',
-      'manage:notifications',
-      'view:dashboard',
-      'manage:categories',
-      'update:order_status',
-      'view:assigned_orders',
-      'update:assigned_orders',
-      'view:own_orders',
-      'create:orders',
-    ],
+    permissions: [...VALID_PERMISSIONS],
   },
   {
     name: 'warehouse',
     roleCode: 'RL-WHSE',
     description: 'Warehouse staff',
     permissions: [
-      'manage:orders',
+      'read:orders',
+      'update:orders',
+      'update:order_status',
+      'read:inventory',
       'manage:inventory',
+      'read:receiving',
       'manage:receiving',
-      'manage:coolers',
-      'view:all_coolers',
+      'read:users',
+      'read:coolers',
     ],
   },
   {
     name: 'driver',
     roleCode: 'RL-DRVR',
     description: 'Delivery driver',
-    permissions: ['update:order_status', 'view:all_coolers'],
+    permissions: ['read:orders', 'update:order_status'],
   },
   {
     name: 'distributor',
     roleCode: 'RL-DIST',
     description: 'Distributor user',
-    permissions: ['view:assigned_orders', 'update:assigned_orders'],
+    permissions: ['read:distributors', 'read:orders', 'update:order_status'],
   },
   {
     name: 'customer',
     roleCode: 'RL-CUST',
     description: 'End customer',
-    permissions: ['view:own_orders', 'create:orders'],
+    permissions: ['create:orders', 'read:products'],
+  },
+  {
+    name: 'packer',
+    roleCode: 'RL-PACK',
+    description: 'Packing staff',
+    permissions: ['read:orders', 'update:order_status', 'read:coolers'],
   },
 ];
 
@@ -111,7 +102,7 @@ export async function seed() {
       roleId: getRole('admin').id,
       password,
       status: 'regular' as const,
-      customerCode: null,
+      userCode: null,
     },
     {
       email: 'warehouse@example.com',
@@ -121,7 +112,7 @@ export async function seed() {
       roleId: getRole('warehouse').id,
       password,
       status: 'regular' as const,
-      customerCode: null,
+      userCode: null,
     },
     {
       email: 'driver@example.com',
@@ -131,7 +122,7 @@ export async function seed() {
       roleId: getRole('driver').id,
       password,
       status: 'regular' as const,
-      customerCode: null,
+      userCode: null,
     },
     {
       email: 'distributor@example.com',
@@ -141,7 +132,7 @@ export async function seed() {
       roleId: getRole('distributor').id,
       password,
       status: 'regular' as const,
-      customerCode: null,
+      userCode: null,
     },
     {
       email: 'customer@example.com',
@@ -157,7 +148,7 @@ export async function seed() {
       roleId: getRole('customer').id,
       password,
       status: 'regular' as const,
-      customerCode: 'CUST-REAL-001',
+      userCode: 'CUS-REAL-001',
     },
   ];
 

@@ -62,7 +62,7 @@ export class AuthService {
     if (!roleRecord) throw new BadRequestError('Customer role not found');
 
     const createdUser = await this.authRepository.create({
-      customerCode: `CUST-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+      userCode: `CUS-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
       email: input.email,
       password: hashedPassword,
       name: `${input.firstName} ${input.lastName}`,

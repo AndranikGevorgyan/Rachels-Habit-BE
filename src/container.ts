@@ -139,7 +139,10 @@ export const orderService = new OrderService(
   roleRepository,
   cacheService,
 );
-export const orderFulfillmentService = new OrderFulfillmentService(orderRepository);
+export const orderFulfillmentService = new OrderFulfillmentService(
+  orderRepository,
+  inventoryRepository,
+);
 export const itemService = new ItemService(itemRepository);
 export const distributorService = new DistributorService(distributorRepository);
 export const sourceService = new SourceService(sourceRepository);

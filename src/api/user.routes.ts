@@ -39,37 +39,61 @@ router.delete('/me/payment-methods/:id', catchAsync(paymentMethodController.dele
 // Endpoint for admins (or designated roles) to add users without passwords
 router.post(
   '/admin-add',
-  requirePermission('add:users'),
+  requirePermission('manage:users'),
   validate(adminAddUserSchema),
   catchAsync(userController.adminAddUser),
 );
 
-// All other user routes are restricted to Admins
-router.use(requirePermission('manage:users'));
-
-router.get('/', validate(getUsersQuerySchema), catchAsync(userController.getUsers));
-router.post('/', validate(createUserSchema), catchAsync(userController.createUser));
-router.get('/:id', catchAsync(userController.getUserById));
-router.patch('/:id', validate(updateUserSchema), catchAsync(userController.updateUser));
-router.delete('/:id', catchAsync(userController.deleteUser));
+// All other user routes are restricted to Admins / authorized staff
+router.get(
+  '/',
+  requirePermission('read:users'),
+  validate(getUsersQuerySchema),
+  catchAsync(userController.getUsers),
+);
+router.post(
+  '/',
+  requirePermission('manage:users'),
+  validate(createUserSchema),
+  catchAsync(userController.createUser),
+);
+router.get('/:id', requirePermission('read:users'), catchAsync(userController.getUserById));
+router.patch(
+  '/:id',
+  requirePermission('manage:users'),
+  validate(updateUserSchema),
+  catchAsync(userController.updateUser),
+);
+router.delete('/:id', requirePermission('manage:users'), catchAsync(userController.deleteUser));
 
 // Role-based User Routes (Distributors, Sources, etc.)
 router.get(
   '/role/:roleName',
+  requirePermission('read:users'),
   validate(getUsersQuerySchema),
   catchAsync(userController.getUsersByRole),
 );
 router.post(
   '/role/:roleName',
+  requirePermission('manage:users'),
   validate(createUserSchema),
   catchAsync(userController.createUserByRole),
 );
-router.get('/role/:roleName/:id', catchAsync(userController.getUserByIdAndRole));
+router.get(
+  '/role/:roleName/:id',
+  requirePermission('read:users'),
+  catchAsync(userController.getUserByIdAndRole),
+);
 router.patch(
   '/role/:roleName/:id',
+  requirePermission('manage:users'),
   validate(updateUserSchema),
   catchAsync(userController.updateUserByRole),
 );
-router.delete('/role/:roleName/:id', catchAsync(userController.deleteUserByRole));
+router.delete(
+  '/role/:roleName/:id',
+  requirePermission('manage:users'),
+  catchAsync(userController.deleteUserByRole),
+);
 
 export default router;

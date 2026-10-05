@@ -52,7 +52,7 @@ export class UserService {
   }
 
   async createUser(
-    userData: Partial<User> & { role?: string },
+    userData: Partial<User> & { role?: string; roleId?: string },
   ): Promise<Omit<UserWithRole, 'password'>> {
     if (userData.role === 'customer') {
       throw new BadRequestError(
@@ -63,8 +63,8 @@ export class UserService {
       userData.password = await bcrypt.hash(userData.password, 10);
     }
 
-    let roleId = undefined;
-    if (userData.role) {
+    let roleId = userData.roleId;
+    if (!roleId && userData.role) {
       const roleRecord = await this.roleRepository.findByName(userData.role);
       if (!roleRecord) throw new BadRequestError('Invalid role');
       roleId = roleRecord.id;
@@ -80,25 +80,39 @@ export class UserService {
 
   async updateUser(
     userId: string,
-    updateData: Partial<User> & { role?: string },
+    updateData: Partial<User> & { role?: string; roleId?: string },
     expectedRole?: string,
   ): Promise<Omit<UserWithRole, 'password'>> {
     const user = await this.userRepository.findByIdOrThrow(userId);
     if (expectedRole && user.role !== expectedRole) {
       throw new NotFoundError(`User with role ${expectedRole} not found`);
     }
-    let roleId: string | undefined;
-    if (updateData.role) {
+
+    let roleId: string | undefined = updateData.roleId;
+    let roleName = user.role;
+
+    if (!roleId && updateData.role) {
       const roleRecord = await this.roleRepository.findByName(updateData.role);
       if (!roleRecord) throw new BadRequestError('Invalid role specified');
       roleId = roleRecord.id;
+      roleName = roleRecord.name;
+    } else if (roleId) {
+      const roleRecord = await this.roleRepository.findById(roleId);
+      if (!roleRecord) throw new BadRequestError('Invalid roleId specified');
+      roleName = roleRecord.name;
     }
 
     const dataToUpdate = { ...updateData };
     delete dataToUpdate.role;
-    delete dataToUpdate.password;
 
-    if (roleId) Object.assign(dataToUpdate, { roleId });
+    if (dataToUpdate.password) {
+      dataToUpdate.password = await bcrypt.hash(dataToUpdate.password, 10);
+    }
+
+    if (roleId && roleId !== user.roleId) {
+      dataToUpdate.roleId = roleId;
+      dataToUpdate.userCode = this.userRepository.generateUserCode(roleName);
+    }
 
     const updatedUser = await this.userRepository.update(userId, dataToUpdate);
     return sanitizeUser(updatedUser);

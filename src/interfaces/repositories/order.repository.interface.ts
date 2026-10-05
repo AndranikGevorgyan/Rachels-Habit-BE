@@ -97,6 +97,12 @@ export interface IOrderRepository {
       items: { productId: string; quantity: number }[];
     }[]
   >;
+  updateOrderItem(
+    orderId: string,
+    productId: string,
+    updateData: { coolerId?: string | null; inventoryRecordId?: string | null; packed?: boolean },
+    tx?: Transaction,
+  ): Promise<boolean>;
   countDeliveredOrdersByUserId(userId: string): Promise<number>;
   aggregateDistributorDemand(deliveryDate?: Date): Promise<DistributorDemandItem[]>;
   getDemandDates(): Promise<{ deliveryDate: Date; orderCount: number }[]>;

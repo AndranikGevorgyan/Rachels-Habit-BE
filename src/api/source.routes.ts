@@ -16,7 +16,7 @@ router.get('/:id', catchAsync(sourceController.getSourceById));
 router.post(
   '/',
   authenticate,
-  requirePermission('manage:inventory'),
+  requirePermission('manage:sources'),
   validate(createSourceSchema),
   catchAsync(sourceController.createSource),
 );
@@ -24,7 +24,7 @@ router.post(
 router.patch(
   '/:id',
   authenticate,
-  requirePermission('manage:inventory'),
+  requirePermission('manage:sources'),
   validate(updateSourceSchema),
   catchAsync(sourceController.updateSource),
 );
@@ -32,7 +32,7 @@ router.patch(
 router.delete(
   '/:id',
   authenticate,
-  requirePermission('manage:inventory'),
+  requirePermission('manage:sources'),
   catchAsync(sourceController.deleteSource),
 );
 

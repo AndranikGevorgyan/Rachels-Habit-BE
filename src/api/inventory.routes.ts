@@ -18,7 +18,7 @@ const inventoryController = new InventoryController(inventoryService);
 router.get(
   '/',
   authenticate,
-  requirePermission('manage:inventory'),
+  requirePermission('read:inventory'),
   validate(getInventoryQuerySchema),
   catchAsync(inventoryController.getInventory),
 );
@@ -26,7 +26,7 @@ router.get(
 router.get(
   '/:id',
   authenticate,
-  requirePermission('manage:inventory'),
+  requirePermission('read:inventory'),
   catchAsync(inventoryController.getInventoryById),
 );
 

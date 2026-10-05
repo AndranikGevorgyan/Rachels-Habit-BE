@@ -15,16 +15,27 @@ const router = Router();
 
 const productController = new ProductController(productService);
 
-router.get('/', validate(getProductsQuerySchema), catchAsync(productController.getProducts));
+router.get(
+  '/',
+  authenticate,
+  requirePermission('read:products'),
+  validate(getProductsQuerySchema),
+  catchAsync(productController.getProducts),
+);
 router.patch(
   '/reorder',
   authenticate,
-  requirePermission('manage:inventory'),
+  requirePermission('manage:products'),
   validate(reorderProductsSchema),
   catchAsync(productController.reorderProducts),
 );
 
-router.get('/:id', catchAsync(productController.getProductById));
+router.get(
+  '/:id',
+  authenticate,
+  requirePermission('read:products'),
+  catchAsync(productController.getProductById),
+);
 router.post(
   '/',
   authenticate,

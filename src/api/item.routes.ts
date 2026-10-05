@@ -9,8 +9,19 @@ import { authenticate, requirePermission } from '../middlewares/auth.middleware'
 const router = Router();
 const itemController = new ItemController(itemService);
 
-router.get('/', validate(getItemsQuerySchema), catchAsync(itemController.getItems));
-router.get('/:id', catchAsync(itemController.getItemById));
+router.get(
+  '/',
+  authenticate,
+  requirePermission('read:inventory'),
+  validate(getItemsQuerySchema),
+  catchAsync(itemController.getItems),
+);
+router.get(
+  '/:id',
+  authenticate,
+  requirePermission('read:inventory'),
+  catchAsync(itemController.getItemById),
+);
 
 router.post(
   '/',

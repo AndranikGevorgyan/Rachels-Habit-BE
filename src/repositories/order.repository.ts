@@ -223,6 +223,8 @@ export class OrderRepository implements IOrderRepository {
                 },
               },
             },
+            cooler: true,
+            inventoryRecord: true,
           },
         },
         users: {
@@ -256,6 +258,8 @@ export class OrderRepository implements IOrderRepository {
                 },
               },
             },
+            cooler: true,
+            inventoryRecord: true,
           },
         },
         users: {
@@ -567,12 +571,7 @@ export class OrderRepository implements IOrderRepository {
       .select({ count: sql<number>`COUNT(DISTINCT ${orders.id})` })
       .from(orders)
       .innerJoin(orderUsers, eq(orders.id, orderUsers.orderId))
-      .where(
-        and(
-          eq(orderUsers.userId, userId),
-          inArray(orders.status, ['delivered', 'cooler_pickup', 'return', 'archived']),
-        ),
-      );
+      .where(and(eq(orderUsers.userId, userId), eq(orders.status, 'delivered')));
     return Number(result[0]?.count || 0);
   }
 
@@ -674,5 +673,22 @@ export class OrderRepository implements IOrderRepository {
       singleItemUnit: r.singleItemUnit || null,
       qtyPerUnit: Number(r.qtyPerUnit) || 1,
     }));
+  }
+
+  async updateOrderItem(
+    orderId: string,
+    productId: string,
+    updateData: { coolerId?: string | null; inventoryRecordId?: string | null; packed?: boolean },
+    tx?: Transaction,
+  ): Promise<boolean> {
+    const execDb = tx || db;
+
+    const result = await execDb
+      .update(orderItems)
+      .set(updateData)
+      .where(and(eq(orderItems.orderId, orderId), eq(orderItems.productId, productId)))
+      .returning();
+
+    return result.length > 0;
   }
 }

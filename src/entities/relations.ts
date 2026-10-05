@@ -98,6 +98,11 @@ export const ordersRelations = relations(orders, ({ one, many }) => ({
 export const orderItemsRelations = relations(orderItems, ({ one }) => ({
   order: one(orders, { fields: [orderItems.orderId], references: [orders.id] }),
   product: one(products, { fields: [orderItems.productId], references: [products.id] }),
+  cooler: one(coolers, { fields: [orderItems.coolerId], references: [coolers.id] }),
+  inventoryRecord: one(inventory, {
+    fields: [orderItems.inventoryRecordId],
+    references: [inventory.id],
+  }),
 }));
 
 export const orderUsersRelations = relations(orderUsers, ({ one }) => ({

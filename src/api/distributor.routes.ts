@@ -16,7 +16,7 @@ const distributorController = new DistributorController(distributorService);
 router.get(
   '/',
   authenticate,
-  requirePermission('manage:inventory'),
+  requirePermission('read:distributors'),
   validate(getDistributorsQuerySchema),
   catchAsync(distributorController.getDistributors),
 );
@@ -24,14 +24,14 @@ router.get(
 router.get(
   '/:id',
   authenticate,
-  requirePermission('manage:inventory'),
+  requirePermission('read:distributors'),
   catchAsync(distributorController.getDistributorById),
 );
 
 router.post(
   '/',
   authenticate,
-  requirePermission('manage:inventory'),
+  requirePermission('manage:distributors'),
   validate(createDistributorSchema),
   catchAsync(distributorController.createDistributor),
 );
@@ -39,7 +39,7 @@ router.post(
 router.patch(
   '/:id',
   authenticate,
-  requirePermission('manage:inventory'),
+  requirePermission('manage:distributors'),
   validate(updateDistributorSchema),
   catchAsync(distributorController.updateDistributor),
 );
@@ -47,7 +47,7 @@ router.patch(
 router.delete(
   '/:id',
   authenticate,
-  requirePermission('manage:inventory'),
+  requirePermission('manage:distributors'),
   catchAsync(distributorController.deleteDistributor),
 );
 

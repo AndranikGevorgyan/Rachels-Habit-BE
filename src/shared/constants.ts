@@ -58,3 +58,38 @@ export const DISTRIBUTOR_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> =
   cancelled: ['archived'],
   archived: [],
 };
+
+export const VALID_PERMISSIONS = [
+  'manage:users',
+  'read:users',
+  'manage:orders',
+  'read:orders',
+  'create:orders',
+  'update:orders',
+  'update:order_status',
+  'manage:products',
+  'read:products',
+  'manage:inventory',
+  'read:inventory',
+  'manage:roles',
+  'read:roles',
+  'manage:coolers',
+  'read:coolers',
+  'manage:sources',
+  'manage:categories',
+  'read:categories',
+  'manage:distributors',
+  'read:distributors',
+  'manage:receiving',
+  'read:receiving',
+  'manage:notifications',
+  'read:notifications',
+  'manage:uploads',
+  'manage:subscriptions',
+  'read:subscriptions',
+  'manage:payments',
+  'read:payments',
+  'view:dashboard',
+] as const;
+
+export type Permission = (typeof VALID_PERMISSIONS)[number];

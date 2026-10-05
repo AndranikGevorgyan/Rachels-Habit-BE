@@ -20,7 +20,8 @@ export const createUserSchema = z.object({
     email: z.string().email('Please provide a valid email address'),
     password: z.string().min(8, 'Password must be at least 8 characters long'),
     name: z.string().min(2, 'Name must be at least 2 characters long'),
-    role: z.string().default('distributor'),
+    role: z.string().optional(),
+    roleId: z.string().uuid().optional(),
     status: z.string().optional(),
     isSubscribed: z.boolean().optional(),
 
@@ -43,8 +44,10 @@ export const createUserSchema = z.object({
 export const adminAddUserSchema = z.object({
   body: z.object({
     email: z.string().email('Please provide a valid email address').optional(),
+    password: z.string().min(8, 'Password must be at least 8 characters long').optional(),
     name: z.string().min(2, 'Name must be at least 2 characters long'),
-    role: z.string().min(1, 'Role is required'),
+    role: z.string().optional(),
+    roleId: z.string().uuid().optional(),
     status: z.string().optional(),
     isSubscribed: z.boolean().optional(),
     isBlocked: z.boolean().optional(),
@@ -67,6 +70,8 @@ export const adminAddUserSchema = z.object({
 
 export const updateUserSchema = z.object({
   body: z.object({
+    email: z.string().email('Please provide a valid email address').optional(),
+    password: z.string().min(8, 'Password must be at least 8 characters long').optional(),
     name: z.string().min(2).optional(),
     firstName: z.string().optional(),
     lastName: z.string().optional(),
@@ -78,6 +83,7 @@ export const updateUserSchema = z.object({
     zipCode: z.string().optional(),
     heardFrom: z.string().optional(),
     role: z.string().optional(),
+    roleId: z.string().uuid().optional(),
     status: z.string().optional(),
     isSubscribed: z.boolean().optional(),
     isBlocked: z.boolean().optional(),

@@ -1,10 +1,14 @@
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
+import { IInventoryRepository } from '../interfaces/repositories/inventory.repository.interface';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { OrderWithDetails } from '../entities';
 import { OrderStatus, STANDARD_ORDER_TRANSITIONS } from '../shared/constants';
 
 export class OrderFulfillmentService {
-  constructor(private readonly orderRepository: IOrderRepository) {}
+  constructor(
+    private readonly orderRepository: IOrderRepository,
+    private readonly inventoryRepository: IInventoryRepository,
+  ) {}
 
   async assignPacker(orderId: string, packerId: string): Promise<OrderWithDetails> {
     const updated = await this.orderRepository.update(orderId, { packerId });
@@ -12,15 +16,38 @@ export class OrderFulfillmentService {
     return updated;
   }
 
-  async assignCooler(orderId: string, coolerId: string): Promise<OrderWithDetails> {
-    const updated = await this.orderRepository.update(orderId, { coolerId });
-    if (!updated) throw new NotFoundError(`Order with ID ${orderId} not found`);
-    return updated;
+  async assignCooler(
+    orderId: string,
+    coolers: { coolerId: string; productIds: string[] }[],
+  ): Promise<OrderWithDetails> {
+    const order = await this.orderRepository.findById(orderId);
+    if (!order) throw new NotFoundError(`Order with ID ${orderId} not found`);
+
+    for (const assignment of coolers) {
+      for (const productId of assignment.productIds) {
+        await this.orderRepository.updateOrderItem(orderId, productId, {
+          coolerId: assignment.coolerId,
+        });
+      }
+    }
+
+    const updated = await this.orderRepository.findById(orderId);
+    return updated!;
   }
 
   async startPacking(orderId: string): Promise<OrderWithDetails> {
     const order = await this.orderRepository.findById(orderId);
     if (!order) throw new NotFoundError(`Order with ID ${orderId} not found`);
+
+    if (
+      order.status === 'packing' ||
+      order.status === 'cooler_ready' ||
+      order.status === 'loaded' ||
+      order.status === 'on_route' ||
+      order.status === 'delivered'
+    ) {
+      return order; // Idempotent success
+    }
 
     const allowedNextStatuses = STANDARD_ORDER_TRANSITIONS[order.status as OrderStatus] || [];
     if (!allowedNextStatuses.includes('packing')) {
@@ -40,8 +67,21 @@ export class OrderFulfillmentService {
   }
 
   async setCoolerReady(orderId: string): Promise<OrderWithDetails> {
+    const order = await this.orderRepository.findById(orderId);
+    if (!order) throw new NotFoundError(`Order with ID ${orderId} not found`);
+
+    if (
+      order.status === 'cooler_ready' ||
+      order.status === 'loaded' ||
+      order.status === 'on_route' ||
+      order.status === 'delivered'
+    ) {
+      return order; // Idempotent success
+    }
+
     const updated = await this.orderRepository.update(orderId, {
       coolerReadyAt: new Date(),
+      status: 'cooler_ready',
     });
     if (!updated) throw new NotFoundError(`Order with ID ${orderId} not found`);
     return updated;
@@ -51,6 +91,10 @@ export class OrderFulfillmentService {
     const order = await this.orderRepository.findById(orderId);
     if (!order) throw new NotFoundError(`Order with ID ${orderId} not found`);
 
+    if (order.status === 'loaded' || order.status === 'on_route' || order.status === 'delivered') {
+      return order; // Idempotent success
+    }
+
     const allowedNextStatuses = STANDARD_ORDER_TRANSITIONS[order.status as OrderStatus] || [];
     if (!allowedNextStatuses.includes('on_route')) {
       throw new BadRequestError(`Cannot transition order from '${order.status}' to 'on_route'`);
@@ -58,9 +102,55 @@ export class OrderFulfillmentService {
 
     const updated = await this.orderRepository.update(orderId, {
       loadedAt: new Date(),
-      status: 'on_route',
+      status: 'loaded',
     });
     if (!updated) throw new NotFoundError(`Order with ID ${orderId} not found`);
     return updated;
+  }
+
+  async packOrderItem(
+    orderId: string,
+    productId: string,
+    updateData: { coolerId?: string; inventoryRecordId?: string; packed?: boolean },
+  ): Promise<OrderWithDetails> {
+    const order = await this.orderRepository.findById(orderId);
+    if (!order) throw new NotFoundError(`Order with ID ${orderId} not found`);
+
+    const itemExists = order.items.some((i) => i.productId === productId);
+    if (!itemExists)
+      throw new NotFoundError(`Item with Product ID ${productId} not found in Order ${orderId}`);
+
+    const updatedItem = await this.orderRepository.updateOrderItem(orderId, productId, updateData);
+    if (!updatedItem) throw new BadRequestError('Failed to update order item');
+
+    if (updateData.inventoryRecordId) {
+      await this.inventoryRepository.update(updateData.inventoryRecordId, { status: 'picked' });
+    }
+
+    const updatedOrder = await this.orderRepository.findById(orderId);
+    return updatedOrder!;
+  }
+
+  async unpackOrderItem(orderId: string, productId: string): Promise<OrderWithDetails> {
+    const order = await this.orderRepository.findById(orderId);
+    if (!order) throw new NotFoundError(`Order with ID ${orderId} not found`);
+
+    const item = order.items.find((i) => i.productId === productId);
+    if (!item)
+      throw new NotFoundError(`Item with Product ID ${productId} not found in Order ${orderId}`);
+
+    if (item.inventoryRecordId) {
+      await this.inventoryRepository.update(item.inventoryRecordId, { status: 'in_stock' });
+    }
+
+    const updatedItem = await this.orderRepository.updateOrderItem(orderId, productId, {
+      coolerId: null,
+      inventoryRecordId: null,
+      packed: false,
+    });
+    if (!updatedItem) throw new BadRequestError('Failed to unpack order item');
+
+    const updatedOrder = await this.orderRepository.findById(orderId);
+    return updatedOrder!;
   }
 }

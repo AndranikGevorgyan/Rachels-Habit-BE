@@ -27,10 +27,10 @@ export class AuthRepository implements IAuthRepository {
   }
 
   async create(user: NewUser): Promise<UserWithRole> {
-    const customerCode = `CUS-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+    const userCode = `CUS-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
     const [newUser] = await db
       .insert(users)
-      .values({ ...user, customerCode })
+      .values({ ...user, userCode })
       .returning();
     const [role] = await db.select().from(roles).where(eq(roles.id, newUser.roleId)).limit(1);
     return { ...newUser, role: role.name, permissions: role.permissions };

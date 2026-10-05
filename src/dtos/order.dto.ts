@@ -77,7 +77,14 @@ export const assignPackerSchema = z.object({
 
 export const assignCoolerSchema = z.object({
   body: z.object({
-    coolerId: z.string().uuid('Cooler ID must be a valid UUID'),
+    coolers: z
+      .array(
+        z.object({
+          coolerId: z.string().uuid('Cooler ID must be a valid UUID'),
+          productIds: z.array(z.string().uuid('Product ID must be a valid UUID')),
+        }),
+      )
+      .min(1, 'At least one cooler assignment is required'),
   }),
 });
 
@@ -106,3 +113,13 @@ export type AssignOrderInput = z.infer<typeof assignOrderSchema>['body'];
 export type AssignPackerInput = z.infer<typeof assignPackerSchema>['body'];
 export type GetOrdersQueryInput = z.infer<typeof getOrdersQuerySchema>['query'];
 export type EditOrderInput = z.infer<typeof editOrderSchema>['body'];
+
+export const packOrderItemSchema = z.object({
+  body: z.object({
+    coolerId: z.string().uuid('Cooler ID must be a valid UUID').optional(),
+    inventoryRecordId: z.string().uuid('Inventory Record ID must be a valid UUID').optional(),
+    packed: z.boolean().optional(),
+  }),
+});
+
+export type PackOrderItemInput = z.infer<typeof packOrderItemSchema>['body'];

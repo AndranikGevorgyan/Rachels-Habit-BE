@@ -23,7 +23,11 @@ export class UserRepository implements IUserRepository {
     const conditions = [];
     if (filters.role) conditions.push(eq(roles.name, filters.role));
     if (filters.roleId) conditions.push(eq(users.roleId, filters.roleId));
-    if (filters.isBlocked !== undefined) conditions.push(eq(users.isBlocked, filters.isBlocked));
+    if (filters.isBlocked !== undefined) {
+      conditions.push(eq(users.isBlocked, filters.isBlocked));
+    } else {
+      conditions.push(eq(users.isBlocked, false)); // Exclude blocked users by default
+    }
     if (filters.status) conditions.push(eq(users.status, filters.status));
 
     // New filters for Module 2: Source Setup / Distributor Setup
@@ -153,21 +157,26 @@ export class UserRepository implements IUserRepository {
     return record;
   }
 
+  generateUserCode(roleName: string): string {
+    const randomHex = crypto.randomBytes(4).toString('hex').toUpperCase();
+    let prefix = 'USR';
+    if (roleName === 'customer') prefix = 'CUS';
+    else if (roleName === 'admin') prefix = 'ADM';
+    else if (roleName === 'packer') prefix = 'PCK';
+    else if (roleName === 'warehouse') prefix = 'WHS';
+    else if (roleName === 'driver') prefix = 'DRV';
+    else if (roleName === 'distributor') prefix = 'DST';
+    return `${prefix}-${randomHex}`;
+  }
+
   async create(userData: NewUser): Promise<UserWithRole> {
     const [role] = await db.select().from(roles).where(eq(roles.id, userData.roleId)).limit(1);
 
-    let customerCode = null;
-    let packerCode = null;
-
-    if (role && role.name === 'packer') {
-      packerCode = `PCK-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
-    } else {
-      customerCode = `CUS-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
-    }
+    const userCode = this.generateUserCode(role?.name || 'customer');
 
     const [newUser] = await db
       .insert(users)
-      .values({ ...userData, customerCode, packerCode })
+      .values({ ...userData, userCode })
       .returning();
 
     return { ...newUser, role: role.name, permissions: role.permissions };

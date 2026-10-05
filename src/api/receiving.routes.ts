@@ -13,7 +13,7 @@ router.use(authenticate);
 
 router.get(
   '/deliveries',
-  requirePermission('manage:receiving'),
+  requirePermission('read:receiving'),
   catchAsync(receivingController.getDeliveries),
 );
 

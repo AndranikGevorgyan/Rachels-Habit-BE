@@ -2,9 +2,10 @@ import { Role, NewRole } from '../../entities/role.entity';
 
 export interface IRoleRepository {
   findByName(name: string): Promise<Role | null>;
+  findByCode(code: string): Promise<Role | null>;
   findById(id: string): Promise<Role | null>;
   findByIdOrThrow(id: string): Promise<Role>;
-  findRoleUsers(
+  findAll(
     page: number,
     limit: number,
     filters: { search?: string; roleId?: string },

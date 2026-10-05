@@ -16,7 +16,12 @@ const controller = new CoolerController(coolerService);
 
 router.use(authenticate);
 
-router.get('/', validate(listCoolersQuerySchema), catchAsync(controller.listCoolers));
+router.get(
+  '/',
+  requirePermission('read:coolers'),
+  validate(listCoolersQuerySchema),
+  catchAsync(controller.listCoolers),
+);
 router.post(
   '/',
   requirePermission('manage:coolers'),

@@ -10,6 +10,11 @@ export class RoleRepository implements IRoleRepository {
     return role || null;
   }
 
+  async findByCode(code: string): Promise<Role | null> {
+    const [role] = await db.select().from(roles).where(eq(roles.roleCode, code)).limit(1);
+    return role || null;
+  }
+
   async findById(id: string): Promise<Role | null> {
     const [role] = await db.select().from(roles).where(eq(roles.id, id)).limit(1);
     return role || null;
@@ -20,52 +25,59 @@ export class RoleRepository implements IRoleRepository {
     return record;
   }
 
-  async findRoleUsers(
+  async findAll(
     page: number,
     limit: number,
     filters: { search?: string; roleId?: string },
   ): Promise<{ data: Record<string, unknown>[]; total: number }> {
     const { users } = await import('../entities/user.entity');
-    const { ilike, or, and, count } = await import('drizzle-orm');
+    const { ilike, eq, inArray, count } = await import('drizzle-orm');
 
-    const conditions = [];
+    let baseQuery = db.select().from(roles).$dynamic();
+    let countQuery = db.select({ count: count() }).from(roles).$dynamic();
 
     if (filters.roleId) {
-      conditions.push(eq(roles.id, filters.roleId));
-    }
-    if (filters.search) {
+      baseQuery = baseQuery.where(eq(roles.id, filters.roleId));
+      countQuery = countQuery.where(eq(roles.id, filters.roleId));
+    } else if (filters.search) {
       const searchPattern = `%${filters.search}%`;
-      conditions.push(or(ilike(users.name, searchPattern), ilike(users.email, searchPattern)));
+      baseQuery = baseQuery.where(ilike(roles.name, searchPattern));
+      countQuery = countQuery.where(ilike(roles.name, searchPattern));
     }
 
-    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    const [totalResult] = await countQuery;
+    const total = Number(totalResult?.count || 0);
 
-    const [totalCount] = await db
-      .select({ count: count() })
-      .from(users)
-      .innerJoin(roles, eq(users.roleId, roles.id))
-      .where(whereClause);
+    const rolesData = await baseQuery.limit(limit).offset((page - 1) * limit);
 
-    const data = await db
+    if (rolesData.length === 0) {
+      return { data: [], total: 0 };
+    }
+
+    const roleIds = rolesData.map((r) => r.id);
+    const assignedUsers = await db
       .select({
-        roleId: roles.id,
-        roleCode: roles.roleCode,
-        roleName: roles.name,
-        user: {
-          name: users.name,
-          email: users.email,
-          phone: users.phoneNumber,
-        },
+        id: users.id,
+        userCode: users.userCode,
+        name: users.name,
+        email: users.email,
+        phoneNumber: users.phoneNumber,
+        isBlocked: users.isBlocked,
+        roleId: users.roleId,
       })
       .from(users)
-      .innerJoin(roles, eq(users.roleId, roles.id))
-      .where(whereClause)
-      .limit(limit)
-      .offset((page - 1) * limit);
+      .where(inArray(users.roleId, roleIds));
+
+    const data = rolesData.map((role) => ({
+      ...role,
+      users: assignedUsers
+        .filter((u) => u.roleId === role.id)
+        .map(({ roleId: _roleId, ...rest }) => rest),
+    }));
 
     return {
       data,
-      total: Number(totalCount?.count || 0),
+      total,
     };
   }
 

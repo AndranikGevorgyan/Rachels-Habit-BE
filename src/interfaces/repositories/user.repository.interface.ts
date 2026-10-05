@@ -21,4 +21,5 @@ export interface IUserRepository {
   create(userData: Partial<User>): Promise<UserWithRole>;
   update(userId: string, updateData: Partial<User>): Promise<UserWithRole>;
   deactivate(userId: string): Promise<boolean>;
+  generateUserCode(roleName: string): string;
 }

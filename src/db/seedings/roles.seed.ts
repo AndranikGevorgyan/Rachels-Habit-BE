@@ -3,42 +3,48 @@ import { db } from '../connection';
 import { roles } from '../../entities/role.entity';
 import { eq } from 'drizzle-orm';
 
+import { VALID_PERMISSIONS } from '../../shared/constants';
+
 const defaultRoles = [
   {
     name: 'admin',
     description: 'System administrator',
-    permissions: [
-      'manage:users',
-      'manage:orders',
-      'manage:products',
-      'manage:inventory',
-      'manage:roles',
-      'manage:coolers',
-      'view:all_coolers',
-      'view:dashboard',
-      'manage:notifications',
-      'manage:uploads',
-    ],
+    permissions: [...VALID_PERMISSIONS],
   },
   {
     name: 'warehouse',
     description: 'Warehouse staff',
-    permissions: ['manage:orders', 'manage:inventory', 'manage:uploads'],
+    permissions: [
+      'read:orders',
+      'update:orders',
+      'update:order_status',
+      'read:inventory',
+      'manage:inventory',
+      'read:receiving',
+      'manage:receiving',
+      'read:users',
+      'read:coolers',
+    ],
   },
   {
     name: 'driver',
     description: 'Delivery driver',
-    permissions: ['update:order_status', 'view:all_coolers'],
+    permissions: ['read:orders', 'update:order_status'],
   },
   {
     name: 'distributor',
     description: 'Distributor user',
-    permissions: ['view:assigned_orders', 'update:assigned_orders'],
+    permissions: ['read:distributors', 'read:orders', 'update:order_status'],
   },
   {
     name: 'customer',
     description: 'End customer',
-    permissions: ['view:own_orders', 'create:orders'],
+    permissions: ['create:orders', 'read:products'],
+  },
+  {
+    name: 'packer',
+    description: 'Packing staff',
+    permissions: ['read:orders', 'update:order_status', 'read:coolers'],
   },
 ];
 
