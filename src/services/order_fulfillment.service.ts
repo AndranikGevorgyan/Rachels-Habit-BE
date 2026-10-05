@@ -27,6 +27,10 @@ export class OrderFulfillmentService {
       throw new BadRequestError(`Cannot transition order from '${order.status}' to 'packing'`);
     }
 
+    if (!order.packerId) {
+      throw new BadRequestError(`Cannot start packing an order without assigning a packer first`);
+    }
+
     const updated = await this.orderRepository.update(orderId, {
       packingStartedAt: new Date(),
       status: 'packing',

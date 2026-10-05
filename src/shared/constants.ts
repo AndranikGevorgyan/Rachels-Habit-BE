@@ -1,4 +1,11 @@
-export const SYSTEM_ROLES = ['admin', 'customer', 'distributor', 'warehouse', 'driver'] as const;
+export const SYSTEM_ROLES = [
+  'admin',
+  'customer',
+  'distributor',
+  'warehouse',
+  'driver',
+  'packer',
+] as const;
 export type SystemRole = (typeof SYSTEM_ROLES)[number];
 
 export const ORDER_STATUSES = [

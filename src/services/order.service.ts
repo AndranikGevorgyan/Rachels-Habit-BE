@@ -1,6 +1,6 @@
 import { db } from '../db/connection';
 import { adjustStockForStatusChange, returnItemsStock } from '../helpers/stock.helper';
-import { verifyAndProcessOrderItems } from '../helpers/order.helper';
+import { verifyAndProcessOrderItems, validateOrderEditable } from '../helpers/order.helper';
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { IDistributorRepository } from '../interfaces/repositories/distributor.repository.interface';
 import { ForbiddenError, NotFoundError, BadRequestError } from '../shared/errors/app-error';
@@ -174,6 +174,8 @@ export class OrderService {
           if (order.status !== 'requested') {
             throw new BadRequestError('Only requested orders can be cancelled');
           }
+
+          validateOrderEditable(order.deliveryDate, 'cancelled');
         }
       }
     }
@@ -195,6 +197,12 @@ export class OrderService {
           quantity: i.quantity,
         }));
         await adjustStockForStatusChange(tx, order.type, order.status, status, itemsList, orderId);
+
+        if (status === 'packing' && !order.packerId) {
+          throw new BadRequestError(
+            `Cannot transition order to 'packing' without assigning a packer first`,
+          );
+        }
 
         if (status === 'delivered') {
           // Generate a 6-character alphanumeric delivery code
@@ -271,6 +279,8 @@ export class OrderService {
         if (order.status !== 'requested') {
           throw new BadRequestError('Only requested standard orders can be edited by customers');
         }
+
+        validateOrderEditable(order.deliveryDate, 'edited');
       }
     }
     const orderUserLinks: { userId: string; roleId: string }[] | undefined = undefined;

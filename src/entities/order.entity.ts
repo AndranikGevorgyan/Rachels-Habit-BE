@@ -178,6 +178,7 @@ export interface OrderWithDetails extends Order {
   packer?: {
     id: string;
     name: string;
+    packerCode?: string | null;
   } | null;
   cooler?: {
     id: string;

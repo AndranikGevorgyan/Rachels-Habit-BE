@@ -57,3 +57,16 @@ export async function verifyAndProcessOrderItems(
 
   return { totalPrice, deliveryFee, verifiedItems };
 }
+
+export function validateOrderEditable(
+  deliveryDate: Date | null,
+  action: 'cancelled' | 'edited' = 'edited',
+) {
+  if (deliveryDate) {
+    const threeDaysFromNow = new Date();
+    threeDaysFromNow.setDate(threeDaysFromNow.getDate() + 3);
+    if (new Date(deliveryDate) <= threeDaysFromNow) {
+      throw new BadRequestError(`Orders cannot be ${action} within 3 days of delivery`);
+    }
+  }
+}

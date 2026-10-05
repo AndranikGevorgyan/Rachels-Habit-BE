@@ -109,15 +109,18 @@ export class UserRepository implements IUserRepository {
     }
 
     return {
-      data: data.map((d) => ({
-        ...d.user,
-        role: d.roleName,
-        permissions: d.permissions,
-        lastOrderDate: latestOrders[d.user.id]?.lastOrderDate || null,
-        deliveryDate: latestOrders[d.user.id]?.deliveryDate || null,
-        orderCount: latestOrders[d.user.id]?.orderCount || 0,
-        totalAmount: latestOrders[d.user.id]?.totalAmount || 0,
-      })),
+      data: data.map((d) => {
+        return {
+          ...d.user,
+          password: null,
+          role: d.roleName,
+          permissions: d.permissions,
+          lastOrderDate: latestOrders[d.user.id]?.lastOrderDate || null,
+          deliveryDate: latestOrders[d.user.id]?.deliveryDate || null,
+          orderCount: latestOrders[d.user.id]?.orderCount || 0,
+          totalAmount: latestOrders[d.user.id]?.totalAmount || 0,
+        };
+      }),
       total: totalCount.count,
     };
   }
@@ -151,12 +154,22 @@ export class UserRepository implements IUserRepository {
   }
 
   async create(userData: NewUser): Promise<UserWithRole> {
-    const customerCode = `CUS-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+    const [role] = await db.select().from(roles).where(eq(roles.id, userData.roleId)).limit(1);
+
+    let customerCode = null;
+    let packerCode = null;
+
+    if (role && role.name === 'packer') {
+      packerCode = `PCK-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+    } else {
+      customerCode = `CUS-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+    }
+
     const [newUser] = await db
       .insert(users)
-      .values({ ...userData, customerCode })
+      .values({ ...userData, customerCode, packerCode })
       .returning();
-    const [role] = await db.select().from(roles).where(eq(roles.id, newUser.roleId)).limit(1);
+
     return { ...newUser, role: role.name, permissions: role.permissions };
   }
 

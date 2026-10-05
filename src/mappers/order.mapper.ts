@@ -36,7 +36,7 @@ export function mapRelationalOrderToDetails(
       };
       role: { name: string };
     }[];
-    packer?: { id: string; name: string } | null;
+    packer?: { id: string; name: string; packerCode?: string | null } | null;
     cooler?: { id: string; coolerCode: string } | null;
     distributor?: { name: string; zipCode?: string | null } | null;
   },
@@ -66,7 +66,9 @@ export function mapRelationalOrderToDetails(
     onRouteAt: order.onRouteAt,
     receivedAt: order.receivedAt,
     validatedAt: order.validatedAt,
-    packer: order.packer ? { id: order.packer.id, name: order.packer.name } : null,
+    packer: order.packer
+      ? { id: order.packer.id, name: order.packer.name, packerCode: order.packer.packerCode }
+      : null,
     cooler: order.cooler ? { id: order.cooler.id, coolerCode: order.cooler.coolerCode } : null,
     coolers: order.cooler ? [{ id: order.cooler.id, coolerCode: order.cooler.coolerCode }] : [],
     code: order.orderCode || '',
