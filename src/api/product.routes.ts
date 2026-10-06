@@ -17,8 +17,6 @@ const productController = new ProductController(productService);
 
 router.get(
   '/',
-  authenticate,
-  requirePermission('read:products'),
   validate(getProductsQuerySchema),
   catchAsync(productController.getProducts),
 );
@@ -32,8 +30,6 @@ router.patch(
 
 router.get(
   '/:id',
-  authenticate,
-  requirePermission('read:products'),
   catchAsync(productController.getProductById),
 );
 router.post(

@@ -11,8 +11,6 @@ const subcategoryController = new SubcategoryController(subcategoryService);
 
 router.get(
   '/',
-  authenticate,
-  requirePermission('read:categories'),
   catchAsync(subcategoryController.getSubcategories),
 );
 router.post(

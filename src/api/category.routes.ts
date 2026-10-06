@@ -12,8 +12,6 @@ const categoryController = new CategoryController(categoryService);
 
 router.get(
   '/',
-  authenticate,
-  requirePermission('read:categories'),
   catchAsync(categoryController.getCategories),
 );
 router.post(

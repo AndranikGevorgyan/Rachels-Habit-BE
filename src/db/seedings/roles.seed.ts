@@ -39,7 +39,7 @@ const defaultRoles = [
   {
     name: 'customer',
     description: 'End customer',
-    permissions: ['create:orders', 'read:products'],
+    permissions: ['create:orders', 'read:products', 'read:categories'],
   },
   {
     name: 'packer',
