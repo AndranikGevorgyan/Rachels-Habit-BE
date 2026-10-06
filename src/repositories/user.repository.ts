@@ -116,6 +116,7 @@ export class UserRepository implements IUserRepository {
       data: data.map((d) => {
         return {
           ...d.user,
+          customerCode: d.user.userCode,
           password: null,
           role: d.roleName,
           permissions: d.permissions,
@@ -149,7 +150,7 @@ export class UserRepository implements IUserRepository {
       .limit(1);
 
     if (!record) return null;
-    return { ...record.user, role: record.roleName, permissions: record.permissions };
+    return { ...record.user, customerCode: record.user.userCode, role: record.roleName, permissions: record.permissions };
   }
   async findByIdOrThrow(userId: string): Promise<UserWithRole> {
     const record = await this.findById(userId);
@@ -179,7 +180,7 @@ export class UserRepository implements IUserRepository {
       .values({ ...userData, userCode })
       .returning();
 
-    return { ...newUser, role: role.name, permissions: role.permissions };
+    return { ...newUser, customerCode: newUser.userCode, role: role.name, permissions: role.permissions };
   }
 
   async update(userId: string, updateData: Partial<User>): Promise<UserWithRole> {
@@ -193,7 +194,7 @@ export class UserRepository implements IUserRepository {
       throw new NotFoundError(`User with ID ${userId} not found`);
     }
     const [role] = await db.select().from(roles).where(eq(roles.id, updatedUser.roleId)).limit(1);
-    return { ...updatedUser, role: role.name, permissions: role.permissions };
+    return { ...updatedUser, customerCode: updatedUser.userCode, role: role.name, permissions: role.permissions };
   }
 
   async deactivate(userId: string): Promise<boolean> {

@@ -177,6 +177,7 @@ export interface OrderWithDetails extends Order {
   }[];
   customer?: {
     id: string;
+    customerCode?: string | null;
     firstName: string;
     lastName: string;
     name: string;

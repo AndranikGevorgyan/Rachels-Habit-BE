@@ -53,6 +53,7 @@ export type NewUser = typeof users.$inferInsert;
 export interface UserWithRole extends User {
   role: string;
   permissions: string[];
+  customerCode?: string | null;
   lastOrderDate?: Date | null;
   deliveryDate?: Date | null;
   orderCount?: number;

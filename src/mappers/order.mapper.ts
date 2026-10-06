@@ -133,6 +133,7 @@ export function mapRelationalOrderToDetails(
       if (!customerLink || !customerLink.user) return null;
       return {
         id: customerLink.user.id,
+        customerCode: customerLink.user.userCode,
         name: customerLink.user.name,
         firstName: customerLink.user.name?.split(' ')[0] || '',
         lastName: customerLink.user.name?.split(' ').slice(1).join(' ') || '',
