@@ -34,6 +34,7 @@ export const getOrdersQuerySchema = z.object({
     export: z.enum(['csv']).optional(),
     active: z.coerce.boolean().optional(),
     pendingStorage: z.coerce.boolean().optional(),
+    packerId: z.string().uuid('Packer ID must be a valid UUID').optional(),
   }),
 });
 

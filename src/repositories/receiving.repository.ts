@@ -84,8 +84,8 @@ export class ReceivingRepository implements IReceivingRepository {
     itemsData: {
       productId: string;
       status: 'accepted' | 'rejected';
-      reason?: string;
-      evidenceUrl?: string;
+      reasons?: string[];
+      evidenceUrls?: string[];
       expirationDate?: string;
     }[],
   ): Promise<void> {
@@ -110,15 +110,21 @@ export class ReceivingRepository implements IReceivingRepository {
         orderId: string;
         productId: string;
         quantity: number;
-        reason: string;
-        evidenceUrl?: string;
+        reasons: string[];
+        evidenceUrls?: string[];
       }[] = [];
 
-      // Fetch all order items for this order to get their quantities
+      // Fetch all order items for this order to get their quantities and prices
       const existingOrderItems = await tx
-        .select({ productId: orderItems.productId, quantity: orderItems.quantity })
+        .select({
+          productId: orderItems.productId,
+          quantity: orderItems.quantity,
+          price: orderItems.price,
+        })
         .from(orderItems)
         .where(eq(orderItems.orderId, orderId));
+
+      let priceDeduction = 0;
 
       for (const itemData of itemsData) {
         const orderItem = existingOrderItems.find((oi) => oi.productId === itemData.productId);
@@ -129,8 +135,8 @@ export class ReceivingRepository implements IReceivingRepository {
           .update(orderItems)
           .set({
             status: itemData.status,
-            reason: itemData.reason,
-            evidenceUrl: itemData.evidenceUrl,
+            reasons: itemData.reasons || null,
+            evidenceUrls: itemData.evidenceUrls || null,
             expirationDate: itemData.expirationDate ? new Date(itemData.expirationDate) : null,
           })
           .where(
@@ -148,9 +154,23 @@ export class ReceivingRepository implements IReceivingRepository {
             orderId,
             productId: itemData.productId,
             quantity: orderItem.quantity,
-            reason: itemData.reason || '',
-            evidenceUrl: itemData.evidenceUrl,
+            reasons: itemData.reasons || [],
+            evidenceUrls: itemData.evidenceUrls || [],
           });
+
+          priceDeduction += orderItem.price * orderItem.quantity;
+        }
+      }
+
+      if (priceDeduction > 0) {
+        const [currentOrder] = await tx
+          .select({ totalPrice: orders.totalPrice })
+          .from(orders)
+          .where(eq(orders.id, orderId))
+          .limit(1);
+        if (currentOrder) {
+          const newTotal = Math.max(0, currentOrder.totalPrice - priceDeduction);
+          await tx.update(orders).set({ totalPrice: newTotal }).where(eq(orders.id, orderId));
         }
       }
 

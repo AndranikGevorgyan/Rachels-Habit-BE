@@ -30,12 +30,77 @@ export class OrderCreationService {
     const deliveryDate = new Date();
     const currentDay = deliveryDate.getDay();
     const daysUntilSaturday = (6 - currentDay + 7) % 7;
-    // Fix: If today is Saturday, we should probably target the NEXT Saturday's delivery cycle.
-    // If daysUntilSaturday is 0, we add 7 to get to next Saturday.
     const effectiveDaysUntilSaturday = daysUntilSaturday === 0 ? 7 : daysUntilSaturday;
     deliveryDate.setDate(deliveryDate.getDate() + effectiveDaysUntilSaturday + 4);
     deliveryDate.setHours(0, 0, 0, 0);
     return deliveryDate;
+  }
+
+  public calculateDistributorDeliveryDate(schedule: unknown, inputDate?: string): Date {
+    const daysOfWeek = [
+      'Sunday',
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+    ];
+
+    // Parse schedule
+    let parsedSchedule: { day: string; time: string }[] = [];
+    if (Array.isArray(schedule)) {
+      parsedSchedule = schedule as { day: string; time: string }[];
+    }
+
+    if (inputDate) {
+      const parsedDate = new Date(inputDate);
+      if (isNaN(parsedDate.getTime())) {
+        throw new BadRequestError('Invalid delivery date provided');
+      }
+
+      if (parsedSchedule.length > 0) {
+        const dayName = daysOfWeek[parsedDate.getDay()];
+        const isValidDay = parsedSchedule.some(
+          (s) => s.day.toLowerCase() === dayName.toLowerCase(),
+        );
+        if (!isValidDay) {
+          const allowedDays = Array.from(new Set(parsedSchedule.map((s) => s.day))).join(', ');
+          throw new BadRequestError(
+            `Delivery date must fall on a configured delivery day: ${allowedDays}`,
+          );
+        }
+      }
+      return parsedDate;
+    }
+
+    if (parsedSchedule.length === 0) {
+      // Fallback if no schedule is configured
+      return this.calculateDeliveryDate();
+    }
+
+    const now = new Date();
+    const currentDayIdx = now.getDay();
+
+    let daysToAdd = 7;
+
+    for (const slot of parsedSchedule) {
+      const slotDayIdx = daysOfWeek.findIndex((d) => d.toLowerCase() === slot.day.toLowerCase());
+      if (slotDayIdx !== -1) {
+        let diff = slotDayIdx - currentDayIdx;
+        if (diff <= 0) {
+          diff += 7; // next week
+        }
+        if (diff < daysToAdd) {
+          daysToAdd = diff;
+        }
+      }
+    }
+
+    const nextDelivery = new Date(now);
+    nextDelivery.setDate(now.getDate() + daysToAdd);
+    nextDelivery.setHours(0, 0, 0, 0);
+    return nextDelivery;
   }
 
   async createOrder(
@@ -84,14 +149,16 @@ export class OrderCreationService {
         orderUserLinks.push({ userId: du.id, roleId: du.roleId });
       }
 
-      const deliveryDate = this.calculateDeliveryDate(orderData.deliveryDate);
+      const deliveryDate = this.calculateDistributorDeliveryDate(
+        distributor.deliverySchedule,
+        orderData.deliveryDate,
+      );
 
       const created = await db.transaction(async (tx) => {
         const { totalPrice, deliveryFee, verifiedItems } = await verifyAndProcessOrderItems(
           tx,
           orderData.items,
           'distributor',
-          true,
         );
         return await this.orderRepository.create(
           {
@@ -163,7 +230,6 @@ export class OrderCreationService {
           tx,
           orderData.items,
           'standard',
-          true,
         );
         return await this.orderRepository.create(
           {

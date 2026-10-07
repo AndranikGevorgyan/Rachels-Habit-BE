@@ -77,6 +77,7 @@ export class UserRepository implements IUserRepository {
         deliveryDate: Date | null;
         orderCount: number;
         totalAmount: number;
+        packerActiveOrderCount: number;
       }
     > = {};
 
@@ -108,7 +109,35 @@ export class UserRepository implements IUserRepository {
           deliveryDate: row.deliveryDate as Date,
           orderCount: parseInt(row.orderCount as string, 10) || 0,
           totalAmount: parseInt(row.totalAmount as string, 10) || 0,
+          packerActiveOrderCount: 0,
         };
+      }
+    }
+
+    // New: Calculate active packer orders (not loaded yet)
+    if (userIds.length > 0) {
+      const { sql } = await import('drizzle-orm');
+      const packerRes = await db.execute(sql`
+        SELECT packer_id as "packerId", COUNT(id) as "activeCount"
+        FROM orders
+        WHERE packer_id IN ${sql`(${sql.join(userIds, sql`, `)})`}
+          AND status NOT IN ('loaded', 'on_route', 'delivered', 'archived', 'cancelled')
+        GROUP BY packer_id
+      `);
+
+      for (const row of packerRes.rows) {
+        if (latestOrders[row.packerId as string]) {
+          latestOrders[row.packerId as string].packerActiveOrderCount =
+            parseInt(row.activeCount as string, 10) || 0;
+        } else {
+          latestOrders[row.packerId as string] = {
+            lastOrderDate: null,
+            deliveryDate: null,
+            orderCount: 0,
+            totalAmount: 0,
+            packerActiveOrderCount: parseInt(row.activeCount as string, 10) || 0,
+          };
+        }
       }
     }
 
@@ -123,6 +152,7 @@ export class UserRepository implements IUserRepository {
           lastOrderDate: latestOrders[d.user.id]?.lastOrderDate || null,
           deliveryDate: latestOrders[d.user.id]?.deliveryDate || null,
           orderCount: latestOrders[d.user.id]?.orderCount || 0,
+          packerActiveOrderCount: latestOrders[d.user.id]?.packerActiveOrderCount || 0,
           totalAmount: latestOrders[d.user.id]?.totalAmount || 0,
         };
       }),

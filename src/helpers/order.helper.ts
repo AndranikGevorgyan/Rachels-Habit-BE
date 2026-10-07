@@ -8,7 +8,6 @@ export async function verifyAndProcessOrderItems(
   tx: Transaction,
   orderItemsInput: { productId: string; quantity: number; frequency?: 'one_time' | 'weekly' }[],
   orderType: 'standard' | 'distributor',
-  _deductStock: boolean,
 ) {
   let totalPrice = 0;
   const verifiedItems = [];

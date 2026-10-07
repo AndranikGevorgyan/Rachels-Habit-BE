@@ -1,6 +1,14 @@
 import { NotFoundError } from '../shared/errors/app-error';
 import { db } from '../db/connection';
-import { items, Item, NewItem, categories } from '../entities';
+import {
+  items,
+  Item,
+  NewItem,
+  categories,
+  subcategories,
+  distributors,
+  sources,
+} from '../entities';
 import { eq, ilike, and } from 'drizzle-orm';
 import { IItemRepository } from '../interfaces/repositories/item.repository.interface';
 
@@ -30,13 +38,19 @@ export class ItemRepository implements IItemRepository {
       conditions.push(eq(items.sourceId, filters.sourceId));
     }
 
-    let query = db.select({ items }).from(items);
-
-    if (filters?.category) {
-      // We must join with categories to filter by name
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      query = query.innerJoin(categories, eq(items.categoryId, categories.id)) as any;
-    }
+    const query = db
+      .select({
+        item: items,
+        category: categories,
+        subcategory: subcategories,
+        distributor: distributors,
+        source: sources,
+      })
+      .from(items)
+      .leftJoin(categories, eq(items.categoryId, categories.id))
+      .leftJoin(subcategories, eq(items.subcategoryId, subcategories.id))
+      .leftJoin(distributors, eq(items.distributorId, distributors.id))
+      .leftJoin(sources, eq(items.sourceId, sources.id));
 
     if (conditions.length > 0) {
       query.where(and(...conditions));
@@ -44,12 +58,27 @@ export class ItemRepository implements IItemRepository {
 
     const results = await query;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return results.map((r: any) => r.items);
+    return results.map((r: any) => ({
+      ...r.item,
+      category: r.category,
+      subcategory: r.subcategory,
+      distributor: r.distributor,
+      source: r.source,
+    }));
   }
 
   async findById(id: string): Promise<Item | null> {
-    const result = await db.select().from(items).where(eq(items.id, id)).limit(1);
-    return result[0] || null;
+    const result = await db.query.items.findFirst({
+      where: eq(items.id, id),
+      with: {
+        category: true,
+        subcategory: true,
+        distributor: true,
+        source: true,
+      },
+    });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return (result as any) || null;
   }
   async findByIdOrThrow(id: string): Promise<Item> {
     const record = await this.findById(id);

@@ -84,7 +84,19 @@ export class OrderRepository implements IOrderRepository {
     const order = await dbClient.query.orders.findFirst({
       where: eq(orders.id, newOrder.id),
       with: {
-        items: { with: { product: true } },
+        items: {
+          with: {
+            product: {
+              with: {
+                item: {
+                  with: { source: true, category: true },
+                },
+              },
+            },
+            cooler: true,
+            inventoryRecord: true,
+          },
+        },
         users: { with: { user: true, role: true } },
         packer: true,
         cooler: true,
@@ -126,6 +138,7 @@ export class OrderRepository implements IOrderRepository {
     deliveryDate?: string;
     active?: boolean;
     pendingStorage?: boolean;
+    packerId?: string;
   }): Promise<{ data: OrderWithDetails[]; total: number }> {
     const { page = 1, limit = 10 } = filter;
     const conditions = [];
@@ -136,6 +149,10 @@ export class OrderRepository implements IOrderRepository {
 
     if (filter.status) {
       conditions.push(eq(orders.status, filter.status as OrderStatus));
+    }
+
+    if (filter.packerId) {
+      conditions.push(eq(orders.packerId, filter.packerId));
     }
 
     if (filter.active) {
@@ -286,7 +303,7 @@ export class OrderRepository implements IOrderRepository {
     orderId: string,
     updateData: {
       status?: OrderStatus;
-      packerId?: string;
+      packerId?: string | null;
       coolerId?: string;
       packingStartedAt?: Date;
       coolerReadyAt?: Date;
@@ -455,7 +472,19 @@ export class OrderRepository implements IOrderRepository {
     const fetchOrder = await dbClient.query.orders.findFirst({
       where: eq(orders.id, orderId),
       with: {
-        items: { with: { product: true } },
+        items: {
+          with: {
+            product: {
+              with: {
+                item: {
+                  with: { source: true, category: true },
+                },
+              },
+            },
+            cooler: true,
+            inventoryRecord: true,
+          },
+        },
         users: { with: { user: true, role: true } },
         packer: true,
         cooler: true,

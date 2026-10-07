@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, integer, timestamp, index } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, integer, timestamp, index, jsonb } from 'drizzle-orm/pg-core';
 import { orders } from './order.entity';
 import { products } from './product.entity';
 
@@ -13,8 +13,8 @@ export const rejectedItems = pgTable(
       .references(() => products.id, { onDelete: 'cascade' })
       .notNull(),
     quantity: integer('quantity').notNull(),
-    reason: varchar('reason', { length: 255 }).notNull(),
-    evidenceUrl: varchar('evidence_url', { length: 512 }),
+    reasons: jsonb('reasons').$type<string[]>(),
+    evidenceUrls: jsonb('evidence_urls').$type<string[]>(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },

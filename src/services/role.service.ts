@@ -1,4 +1,5 @@
 import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
+import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
 import { Role } from '../entities/role.entity';
 import { CreateRoleInput, UpdateRoleInput } from '../dtos/role.dto';
 import { ConflictError, BadRequestError } from '../shared/errors/app-error';
@@ -6,7 +7,10 @@ import { SYSTEM_ROLES, SystemRole } from '../shared/constants';
 import crypto from 'crypto';
 
 export class RoleService {
-  constructor(private readonly roleRepository: IRoleRepository) {}
+  constructor(
+    private readonly roleRepository: IRoleRepository,
+    private readonly userRepository: IUserRepository,
+  ) {}
 
   async getRoles(
     page: number,
@@ -64,6 +68,13 @@ export class RoleService {
 
     if (SYSTEM_ROLES.includes(role.name as SystemRole)) {
       throw new BadRequestError(`Cannot delete the protected system role: '${role.name}'.`);
+    }
+
+    const { total } = await this.userRepository.findAll(1, 1, { roleId });
+    if (total > 0) {
+      throw new BadRequestError(
+        `Cannot delete role '${role.name}' because it is assigned to ${total} user(s).`,
+      );
     }
 
     await this.roleRepository.delete(roleId);

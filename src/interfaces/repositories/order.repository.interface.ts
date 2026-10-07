@@ -35,6 +35,7 @@ export interface IOrderRepository {
     deliveryDate?: string;
     active?: boolean;
     pendingStorage?: boolean;
+    packerId?: string;
   }): Promise<{ data: OrderWithDetails[]; total: number }>;
   findById(orderId: string): Promise<OrderWithDetails | null>;
   findByIdOrThrow(orderId: string): Promise<OrderWithDetails>;
@@ -42,7 +43,7 @@ export interface IOrderRepository {
     orderId: string,
     updateData: {
       status?: OrderStatus;
-      packerId?: string;
+      packerId?: string | null;
       coolerId?: string;
       packingStartedAt?: Date;
       coolerReadyAt?: Date;

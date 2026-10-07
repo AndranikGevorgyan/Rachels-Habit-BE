@@ -8,8 +8,8 @@ import {
   doublePrecision,
   serial,
   index,
-  text,
   boolean,
+  jsonb,
 } from 'drizzle-orm/pg-core';
 import { users } from './user.entity';
 import { products } from './product.entity';
@@ -101,8 +101,8 @@ export const orderItems = pgTable(
 
     // Validation fields for distributor receiving
     status: varchar('status', { length: 50 }).$type<'accepted' | 'rejected'>(),
-    reason: varchar('reason', { length: 255 }),
-    evidenceUrl: text('evidence_url'),
+    reasons: jsonb('reasons').$type<string[]>(),
+    evidenceUrls: jsonb('evidence_urls').$type<string[]>(),
     expirationDate: timestamp('expiration_date'),
   },
   (t) => ({
@@ -156,8 +156,8 @@ export interface OrderWithDetails extends Order {
     itemCode?: string | null;
     itemId?: string | null;
     status?: 'accepted' | 'rejected' | null;
-    reason?: string | null;
-    evidenceUrl?: string | null;
+    reasons?: string[] | null;
+    evidenceUrls?: string[] | null;
     expirationDate?: Date | null;
     coolerId?: string | null;
     inventoryRecordId?: string | null;

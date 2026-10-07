@@ -10,10 +10,16 @@ export class OrderFulfillmentService {
     private readonly inventoryRepository: IInventoryRepository,
   ) {}
 
-  async assignPacker(orderId: string, packerId: string): Promise<OrderWithDetails> {
+  async assignPacker(orderId: string, packerId: string | null): Promise<OrderWithDetails> {
+    const order = await this.orderRepository.findById(orderId);
+    if (!order) throw new NotFoundError(`Order with ID ${orderId} not found`);
+
+    if (order.packingStartedAt) {
+      throw new BadRequestError('Cannot change the assigned packer after packing has started.');
+    }
+
     const updated = await this.orderRepository.update(orderId, { packerId });
-    if (!updated) throw new NotFoundError(`Order with ID ${orderId} not found`);
-    return updated;
+    return updated!;
   }
 
   async assignCooler(

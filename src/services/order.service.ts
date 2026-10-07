@@ -35,6 +35,7 @@ export class OrderService {
       deliveryDate?: string;
       active?: boolean;
       pendingStorage?: boolean;
+      packerId?: string;
     },
   ): Promise<{ data: OrderWithDetails[]; total: number }> {
     if (!user.permissions?.includes('manage:orders')) {
@@ -311,13 +312,7 @@ export class OrderService {
         | undefined;
 
       if (updateData.items !== undefined) {
-        const deductStock = order.type === 'standard' && order.status !== 'cancelled';
-        const result = await verifyAndProcessOrderItems(
-          tx,
-          updateData.items,
-          order.type,
-          deductStock,
-        );
+        const result = await verifyAndProcessOrderItems(tx, updateData.items, order.type);
         totalPrice = result.totalPrice;
         deliveryFee = result.deliveryFee;
         finalItems = result.verifiedItems;

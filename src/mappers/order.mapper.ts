@@ -9,8 +9,8 @@ export function mapRelationalOrderToDetails(
       cost: number;
       frequency?: 'one_time' | 'weekly';
       status?: 'accepted' | 'rejected' | null;
-      reason?: string | null;
-      evidenceUrl?: string | null;
+      reasons?: string[] | null;
+      evidenceUrls?: string[] | null;
       expirationDate?: Date | null;
       product: {
         merchandisingName?: string | null;
@@ -109,8 +109,8 @@ export function mapRelationalOrderToDetails(
       itemCode: item.product?.item?.itemCode || null,
       itemId: item.product?.item?.id || null,
       status: item.status || null,
-      reason: item.reason || null,
-      evidenceUrl: item.evidenceUrl || null,
+      reasons: item.reasons || null,
+      evidenceUrls: item.evidenceUrls || null,
       expirationDate: item.expirationDate || null,
       coolerId: item.coolerId || null,
       inventoryRecordId: item.inventoryRecordId || null,

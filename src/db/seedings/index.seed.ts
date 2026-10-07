@@ -59,7 +59,13 @@ const defaultRoles = [
     name: 'customer',
     roleCode: 'RL-CUST',
     description: 'End customer',
-    permissions: ['create:orders', 'read:products', 'read:categories'],
+    permissions: [
+      'create:orders',
+      'read:orders',
+      'update:orders',
+      'read:products',
+      'read:categories',
+    ],
   },
   {
     name: 'packer',

@@ -148,7 +148,7 @@ export const distributorService = new DistributorService(distributorRepository);
 export const sourceService = new SourceService(sourceRepository);
 export const inventoryService = new InventoryService(inventoryRepository);
 export const productService = new ProductService(productRepository);
-export const roleService = new RoleService(roleRepository);
+export const roleService = new RoleService(roleRepository, userRepository);
 export const scheduledNotificationService = new ScheduledNotificationService(
   pushService,
   scheduledNotificationRepository,
