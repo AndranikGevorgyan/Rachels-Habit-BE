@@ -131,4 +131,27 @@ export class UserService {
     }
     return deactivated;
   }
+
+  async deleteMe(userId: string, password?: string): Promise<boolean> {
+    const user = await this.userRepository.findByIdOrThrow(userId);
+
+    if (user.authProvider === 'email') {
+      if (!password) {
+        throw new BadRequestError('Password is required to delete an email-registered account');
+      }
+      if (!user.password) {
+        throw new BadRequestError('Account does not have a password set');
+      }
+      const isMatch = await bcrypt.compare(password, user.password);
+      if (!isMatch) {
+        throw new BadRequestError('Invalid password');
+      }
+    }
+
+    const deactivated = await this.userRepository.deactivate(userId);
+    if (!deactivated) {
+      throw new NotFoundError(`User with ID ${userId} not found`);
+    }
+    return deactivated;
+  }
 }

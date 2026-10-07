@@ -63,4 +63,8 @@ export class AuthRepository implements IAuthRepository {
       .set({ password: hashedPassword, updatedAt: new Date() })
       .where(eq(users.id, userId));
   }
+
+  async updateStatus(userId: string, status: string): Promise<void> {
+    await db.update(users).set({ status, updatedAt: new Date() }).where(eq(users.id, userId));
+  }
 }

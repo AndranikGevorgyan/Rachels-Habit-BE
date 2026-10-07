@@ -113,9 +113,16 @@ export const updatePushTokenSchema = z.object({
   }),
 });
 
+export const deleteMeSchema = z.object({
+  body: z.object({
+    password: z.string().optional(),
+  }),
+});
+
 export type GetUsersQueryInput = z.infer<typeof getUsersQuerySchema>['query'];
 export type CreateUserInput = z.infer<typeof createUserSchema>['body'];
 export type AdminAddUserInput = z.infer<typeof adminAddUserSchema>['body'];
 export type UpdateUserInput = z.infer<typeof updateUserSchema>['body'];
 export type UpdateMeInput = z.infer<typeof updateMeSchema>['body'];
 export type UpdatePushTokenInput = z.infer<typeof updatePushTokenSchema>['body'];
+export type DeleteMeInput = z.infer<typeof deleteMeSchema>['body'];

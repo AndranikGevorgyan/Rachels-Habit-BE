@@ -6,6 +6,7 @@ import {
   UpdateUserInput,
   AdminAddUserInput,
   UpdateMeInput,
+  DeleteMeInput,
 } from '../dtos/user.dto';
 import { UnauthorizedError } from '../shared/errors/app-error';
 import { generateCsv } from '../utils/csv.util';
@@ -152,6 +153,23 @@ export class UserController {
     res.status(200).json({
       status: 'success',
       data: { user },
+    });
+  };
+
+  deleteMe = async (
+    req: Request<Record<string, never>, Record<string, never>, DeleteMeInput> & {
+      user?: { id: string };
+    },
+    res: Response,
+  ): Promise<void> => {
+    const userId = req.user?.id;
+    if (!userId) throw new UnauthorizedError('User not authenticated');
+
+    await this.userService.deleteMe(userId, req.body.password);
+
+    res.status(204).json({
+      status: 'success',
+      data: null,
     });
   };
 

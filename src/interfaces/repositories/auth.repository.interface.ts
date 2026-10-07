@@ -11,4 +11,5 @@ export interface IAuthRepository {
   findByIdOrThrow(userId: string): Promise<UserWithRole>;
   create(user: NewUser): Promise<UserWithRole>;
   updatePassword(userId: string, hashedPassword: string): Promise<void>;
+  updateStatus(userId: string, status: string): Promise<void>;
 }

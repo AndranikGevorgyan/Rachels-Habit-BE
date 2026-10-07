@@ -15,11 +15,7 @@ const router = Router();
 
 const productController = new ProductController(productService);
 
-router.get(
-  '/',
-  validate(getProductsQuerySchema),
-  catchAsync(productController.getProducts),
-);
+router.get('/', validate(getProductsQuerySchema), catchAsync(productController.getProducts));
 router.patch(
   '/reorder',
   authenticate,
@@ -28,10 +24,7 @@ router.patch(
   catchAsync(productController.reorderProducts),
 );
 
-router.get(
-  '/:id',
-  catchAsync(productController.getProductById),
-);
+router.get('/:id', catchAsync(productController.getProductById));
 router.post(
   '/',
   authenticate,

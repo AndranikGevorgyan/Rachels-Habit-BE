@@ -115,6 +115,11 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password');
     }
 
+    if (user.status === 'inactive') {
+      await this.authRepository.updateStatus(user.id, 'regular');
+      user.status = 'regular';
+    }
+
     const token = this.tokenService.generateToken(user);
     return {
       user: sanitizeUser(user),
@@ -157,6 +162,11 @@ export class AuthService {
         throw new ConflictError(
           `This email is already registered using ${existingUser.authProvider}. Please sign in using that method.`,
         );
+      }
+
+      if (existingUser.status === 'inactive') {
+        await this.authRepository.updateStatus(existingUser.id, 'regular');
+        existingUser.status = 'regular';
       }
 
       const token = this.tokenService.generateToken(existingUser);

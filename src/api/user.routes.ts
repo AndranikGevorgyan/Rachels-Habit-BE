@@ -9,6 +9,7 @@ import {
   updatePushTokenSchema,
   adminAddUserSchema,
   updateMeSchema,
+  deleteMeSchema,
 } from '../dtos/user.dto';
 import { catchAsync } from '../middlewares/async.middleware';
 import { authenticate, requirePermission } from '../middlewares/auth.middleware';
@@ -28,6 +29,7 @@ router.patch(
 );
 
 router.patch('/me', validate(updateMeSchema), catchAsync(userController.updateMe));
+router.delete('/me', validate(deleteMeSchema), catchAsync(userController.deleteMe));
 
 import { paymentMethodController } from '../container';
 
