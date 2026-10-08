@@ -1028,7 +1028,7 @@ paths:
                   validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
-  /api/v1/orders/:id/assign-packer:
+  /api/v1/orders/:id/packer:
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
@@ -1077,7 +1077,7 @@ paths:
                   validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
-  /api/v1/orders/:id/assign-cooler:
+  /api/v1/orders/:id/cooler:
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
@@ -1170,7 +1170,7 @@ paths:
                   validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
-  /api/v1/orders/:id/cooler-ready:
+  /api/v1/orders/:id/ready:
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
@@ -1214,7 +1214,7 @@ paths:
                   validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
-  /api/v1/orders/:id/loaded:
+  /api/v1/orders/:id/load:
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
@@ -3866,7 +3866,7 @@ paths:
               $ref: "#/components/schemas/assignOrderSchema"
             example:
               assignedStaffId: string_value
-  /api/v1/orders/{id}/assign-packer:
+  /api/v1/orders/{id}/packer:
     post:
       summary: Assign Packer
       tags:
@@ -3902,7 +3902,7 @@ paths:
                   validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
-  /api/v1/orders/{id}/assign-cooler:
+  /api/v1/orders/{id}/cooler:
     post:
       summary: Assign Cooler
       tags:
@@ -3974,7 +3974,7 @@ paths:
                   validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
-  /api/v1/orders/{id}/cooler-ready:
+  /api/v1/orders/{id}/ready:
     post:
       summary: Set Cooler Ready
       tags:
@@ -4010,7 +4010,7 @@ paths:
                   validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
-  /api/v1/orders/{id}/loaded:
+  /api/v1/orders/{id}/load:
     post:
       summary: Set Order Loaded
       tags:
