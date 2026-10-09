@@ -1,5 +1,5 @@
 import { db } from '../db/connection';
-import { adjustStockForStatusChange, returnItemsStock } from '../helpers/stock.helper';
+import { adjustStockForStatusChange } from '../helpers/stock.helper';
 import { verifyAndProcessOrderItems, validateOrderEditable } from '../helpers/order.helper';
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { IDistributorRepository } from '../interfaces/repositories/distributor.repository.interface';
@@ -332,10 +332,17 @@ export class OrderService {
         tx,
       );
 
-      if (updateData.status === 'delivered' && order.status !== 'delivered') {
-        const itemsToReturn =
+      if (updateData.status && updateData.status !== order.status) {
+        const itemsToAdjust =
           finalItems || order.items.map((i) => ({ productId: i.productId, quantity: i.quantity }));
-        await returnItemsStock(tx, itemsToReturn);
+        await adjustStockForStatusChange(
+          tx,
+          order.type,
+          order.status,
+          updateData.status,
+          itemsToAdjust,
+          orderId,
+        );
       }
 
       return res;

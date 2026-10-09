@@ -74,7 +74,7 @@ export async function adjustStockForStatusChange(
   oldStatus: string,
   newStatus: string,
   itemsList: { productId: string; quantity: number }[],
-  orderId?: string,
+  _orderId?: string,
 ) {
   if (orderType === 'standard') {
     const postWarehouse = ['on_route', 'delivered', 'cooler_pickup', 'return', 'archived'];
@@ -87,9 +87,10 @@ export async function adjustStockForStatusChange(
       await returnItemsStock(tx, itemsList);
     }
   } else if (orderType === 'distributor') {
-    if (newStatus === 'delivered') {
-      await receiveItemsStock(tx, itemsList, orderId);
-    } else if (oldStatus === 'delivered') {
+    // Distributor order stock is stored through the dedicated warehouse receiving workflow
+    // (POST /inventory/store) where items are inspected and assigned physical locations.
+    // Auto-inserting unlocated stock here on status 'delivered' causes double inventory allocation.
+    if (oldStatus === 'delivered' && newStatus === 'cancelled') {
       await deductItemsStock(tx, itemsList);
     }
   }

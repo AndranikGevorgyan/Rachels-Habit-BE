@@ -1,7 +1,7 @@
 import { db } from '../db/connection';
 import { users, User, UserWithRole, NewUser } from '../entities/user.entity';
 import { roles } from '../entities/role.entity';
-import { eq, and, or, ilike, desc, count } from 'drizzle-orm';
+import { eq, and, or, ilike, desc, count, sql } from 'drizzle-orm';
 import { NotFoundError } from '../shared/errors/app-error';
 import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
 import crypto from 'crypto';
@@ -82,8 +82,6 @@ export class UserRepository implements IUserRepository {
     > = {};
 
     if (userIds.length > 0) {
-      const { sql } = await import('drizzle-orm');
-
       const ordersRes = await db.execute(sql`
         SELECT 
           ou.user_id as "userId",
@@ -107,8 +105,8 @@ export class UserRepository implements IUserRepository {
         latestOrders[row.userId as string] = {
           lastOrderDate: row.lastOrderDate as Date,
           deliveryDate: row.deliveryDate as Date,
-          orderCount: parseInt(row.orderCount as string, 10) || 0,
-          totalAmount: parseInt(row.totalAmount as string, 10) || 0,
+          orderCount: Number(row.orderCount) || 0,
+          totalAmount: Number(row.totalAmount) || 0,
           packerActiveOrderCount: 0,
         };
       }
@@ -116,7 +114,6 @@ export class UserRepository implements IUserRepository {
 
     // New: Calculate active packer orders (not loaded yet)
     if (userIds.length > 0) {
-      const { sql } = await import('drizzle-orm');
       const packerRes = await db.execute(sql`
         SELECT packer_id as "packerId", COUNT(id) as "activeCount"
         FROM orders
@@ -128,14 +125,14 @@ export class UserRepository implements IUserRepository {
       for (const row of packerRes.rows) {
         if (latestOrders[row.packerId as string]) {
           latestOrders[row.packerId as string].packerActiveOrderCount =
-            parseInt(row.activeCount as string, 10) || 0;
+            Number(row.activeCount) || 0;
         } else {
           latestOrders[row.packerId as string] = {
             lastOrderDate: null,
             deliveryDate: null,
             orderCount: 0,
             totalAmount: 0,
-            packerActiveOrderCount: parseInt(row.activeCount as string, 10) || 0,
+            packerActiveOrderCount: Number(row.activeCount) || 0,
           };
         }
       }
