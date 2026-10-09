@@ -174,10 +174,8 @@ export class ReceivingRepository implements IReceivingRepository {
         }
       }
 
-      // Add accepted items to inventory
-      if (acceptedItemsForStock.length > 0) {
-        await receiveItemsStock(tx, acceptedItemsForStock, orderId);
-      }
+      // Note: We no longer add accepted items directly to inventory here.
+      // This is now handled when the user calls POST /inventory/store after picking locations.
 
       // If any rejections, insert them into rejected_items table as well (for backward compatibility if needed)
       if (rejectedItemsDataToInsert.length > 0) {

@@ -129,4 +129,8 @@ export class InventoryService {
 
     return this.inventoryRepository.replaceInventory(id, newRecords as NewInventory[]);
   }
+
+  async getLocations(): Promise<string[]> {
+    return this.inventoryRepository.getLocations();
+  }
 }

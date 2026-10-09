@@ -83,4 +83,14 @@ export class InventoryController {
       },
     });
   };
+
+  getLocations = async (_req: Request, res: Response): Promise<void> => {
+    const locations = await this.inventoryService.getLocations();
+    res.status(200).json({
+      status: 'success',
+      data: {
+        locations,
+      },
+    });
+  };
 }

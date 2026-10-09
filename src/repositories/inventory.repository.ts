@@ -100,4 +100,10 @@ export class InventoryRepository implements IInventoryRepository {
       return await tx.insert(inventory).values(newRecords).returning();
     });
   }
+
+  async getLocations(): Promise<string[]> {
+    // Note: The 'coolers' table represents customer delivery boxes, not warehouse storage locations.
+    // For now, return static warehouse locations. A dedicated 'locations' table can be added later if needed.
+    return ['Warehouse', 'Front Store', 'Walk-in Cooler', 'Freezer'];
+  }
 }

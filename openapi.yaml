@@ -4952,6 +4952,22 @@ paths:
                   distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
+  /api/v1/inventory/locations:
+    get:
+      summary: Get Locations
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Inventory
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  locations:
+                    - Warehouse
+                    - Cooler A
   /api/v1/inventory:
     get:
       summary: Get All Inventory

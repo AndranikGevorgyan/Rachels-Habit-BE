@@ -24,6 +24,13 @@ router.get(
 );
 
 router.get(
+  '/locations',
+  authenticate,
+  requirePermission('read:inventory'),
+  catchAsync(inventoryController.getLocations),
+);
+
+router.get(
   '/:id',
   authenticate,
   requirePermission('read:inventory'),
