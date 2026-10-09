@@ -138,10 +138,8 @@ export class AuthService {
         throw new UnauthorizedError('Invalid or expired ID token');
       }
     } else {
-      // In development/testing environments without Firebase configured, we might bypass or warn
-      // For production, we should throw if firebaseApp is not initialized
-      if (process.env.NODE_ENV === 'production') {
-        throw new InternalServerError('Firebase Admin is not initialized');
+      if (process.env.NODE_ENV !== 'development') {
+        throw new InternalServerError('Firebase Admin is not initialized in a non-development environment');
       }
     }
 

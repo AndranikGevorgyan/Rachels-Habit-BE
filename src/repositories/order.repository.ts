@@ -108,9 +108,14 @@ export class OrderRepository implements IOrderRepository {
   }
 
   async updatePaymentStatusByIntentId(intentId: string, status: 'paid' | 'failed'): Promise<void> {
+    const updatePayload: Partial<typeof orders.$inferInsert> = { paymentStatus: status, updatedAt: new Date() };
+    if (status === 'failed') {
+      updatePayload.status = 'cancelled';
+      updatePayload.cancelledAt = new Date();
+    }
     await db
       .update(orders)
-      .set({ paymentStatus: status, updatedAt: new Date() })
+      .set(updatePayload)
       .where(eq(orders.stripePaymentIntentId, intentId));
   }
 

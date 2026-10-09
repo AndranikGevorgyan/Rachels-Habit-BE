@@ -9,7 +9,7 @@ export interface IInventoryRepository {
   findById(id: string): Promise<Inventory | null>;
   findByIdOrThrow(id: string): Promise<Inventory>;
   create(data: NewInventory): Promise<Inventory>;
-  update(id: string, data: Partial<Inventory>): Promise<Inventory | null>;
+  update(id: string, data: Partial<Inventory>, tx?: any): Promise<Inventory | null>;
   delete(id: string): Promise<void>;
   bulkCreate(data: NewInventory[]): Promise<Inventory[]>;
   replaceInventory(deleteId: string, newRecords: NewInventory[]): Promise<Inventory[]>;

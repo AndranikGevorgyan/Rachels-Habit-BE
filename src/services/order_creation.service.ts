@@ -114,6 +114,7 @@ export class OrderCreationService {
       deliveryCode?: string;
       items: { productId: string; quantity: number }[];
     },
+    externalTx?: any,
   ): Promise<OrderWithDetails & { clientSecret?: string }> {
     const creatorRoleRecord = await this.roleRepository.findByName(user.role);
     if (!creatorRoleRecord) throw new BadRequestError('Invalid creator role');
@@ -154,7 +155,8 @@ export class OrderCreationService {
         orderData.deliveryDate,
       );
 
-      const created = await db.transaction(async (tx) => {
+      const exec = externalTx || db;
+      const created = await exec.transaction(async (tx: any) => {
         const { totalPrice, deliveryFee, verifiedItems } = await verifyAndProcessOrderItems(
           tx,
           orderData.items,
@@ -225,7 +227,8 @@ export class OrderCreationService {
 
       const deliveryDate = this.calculateDeliveryDate(orderData.deliveryDate);
 
-      const created = await db.transaction(async (tx) => {
+      const exec = externalTx || db;
+      const created = await exec.transaction(async (tx: any) => {
         const { totalPrice, deliveryFee, verifiedItems } = await verifyAndProcessOrderItems(
           tx,
           orderData.items,

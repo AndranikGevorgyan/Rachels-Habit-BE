@@ -3,6 +3,7 @@ import { IInventoryRepository } from '../interfaces/repositories/inventory.repos
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { OrderWithDetails } from '../entities';
 import { OrderStatus, STANDARD_ORDER_TRANSITIONS } from '../shared/constants';
+import { db } from '../db/connection';
 
 export class OrderFulfillmentService {
   constructor(
@@ -126,12 +127,14 @@ export class OrderFulfillmentService {
     if (!itemExists)
       throw new NotFoundError(`Item with Product ID ${productId} not found in Order ${orderId}`);
 
-    const updatedItem = await this.orderRepository.updateOrderItem(orderId, productId, updateData);
-    if (!updatedItem) throw new BadRequestError('Failed to update order item');
+    await db.transaction(async (tx) => {
+      const updatedItem = await this.orderRepository.updateOrderItem(orderId, productId, updateData, tx);
+      if (!updatedItem) throw new BadRequestError('Failed to update order item');
 
-    if (updateData.inventoryRecordId) {
-      await this.inventoryRepository.update(updateData.inventoryRecordId, { status: 'picked' });
-    }
+      if (updateData.inventoryRecordId) {
+        await this.inventoryRepository.update(updateData.inventoryRecordId, { status: 'picked' }, tx);
+      }
+    });
 
     const updatedOrder = await this.orderRepository.findById(orderId);
     return updatedOrder!;
@@ -145,16 +148,23 @@ export class OrderFulfillmentService {
     if (!item)
       throw new NotFoundError(`Item with Product ID ${productId} not found in Order ${orderId}`);
 
-    if (item.inventoryRecordId) {
-      await this.inventoryRepository.update(item.inventoryRecordId, { status: 'in_stock' });
-    }
+    await db.transaction(async (tx) => {
+      if (item.inventoryRecordId) {
+        await this.inventoryRepository.update(item.inventoryRecordId, { status: 'in_stock' }, tx);
+      }
 
-    const updatedItem = await this.orderRepository.updateOrderItem(orderId, productId, {
-      coolerId: null,
-      inventoryRecordId: null,
-      packed: false,
+      const updatedItem = await this.orderRepository.updateOrderItem(
+        orderId,
+        productId,
+        {
+          coolerId: null,
+          inventoryRecordId: null,
+          packed: false,
+        },
+        tx,
+      );
+      if (!updatedItem) throw new BadRequestError('Failed to unpack order item');
     });
-    if (!updatedItem) throw new BadRequestError('Failed to unpack order item');
 
     const updatedOrder = await this.orderRepository.findById(orderId);
     return updatedOrder!;

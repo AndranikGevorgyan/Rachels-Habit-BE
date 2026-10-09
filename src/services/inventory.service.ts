@@ -6,8 +6,10 @@ import {
   StoreInventoryInput,
   SplitInventoryInput,
 } from '../dtos/inventory.dto';
-import { Inventory, NewInventory } from '../entities';
+import { Inventory, NewInventory, orderItems, products, inventory } from '../entities';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
+import { db } from '../db/connection';
+import { eq, and } from 'drizzle-orm';
 
 export class InventoryService {
   constructor(private readonly inventoryRepository: IInventoryRepository) {}
@@ -91,9 +93,54 @@ export class InventoryService {
   }
 
   async storeInventory(input: StoreInventoryInput): Promise<Inventory[]> {
-    const itemsToCreate = [];
+    // 1. Fetch all accepted items for this order and group by itemId
+    const acceptedOrderItems = await db
+      .select({
+        itemId: products.itemId,
+        quantity: orderItems.quantity,
+      })
+      .from(orderItems)
+      .innerJoin(products, eq(orderItems.productId, products.id))
+      .where(
+        and(
+          eq(orderItems.orderId, input.distributorOrderId),
+          eq(orderItems.status, 'accepted'),
+        ),
+      );
 
+    const allowedQuantities = new Map<string, number>();
+    for (const oi of acceptedOrderItems) {
+      if (oi.itemId) {
+        allowedQuantities.set(oi.itemId, (allowedQuantities.get(oi.itemId) || 0) + oi.quantity);
+      }
+    }
+
+    // 2. Fetch already stored inventory for this order to prevent double-storing
+    const alreadyStored = await db
+      .select({ itemId: inventory.itemId, quantity: inventory.quantity })
+      .from(inventory)
+      .where(eq(inventory.distributorOrderId, input.distributorOrderId));
+
+    for (const stored of alreadyStored) {
+      if (stored.itemId) {
+        const currentAllowed = allowedQuantities.get(stored.itemId) || 0;
+        allowedQuantities.set(stored.itemId, Math.max(0, currentAllowed - stored.quantity));
+      }
+    }
+
+    // 3. Validate input items against remaining allowed quantities
+    const itemsToCreate = [];
     for (const i of input.items) {
+      const allowed = allowedQuantities.get(i.itemId) || 0;
+      if (i.quantity > allowed) {
+        throw new BadRequestError(
+          `Cannot store ${i.quantity} of item ${i.itemId}. Only ${allowed} remaining un-stored accepted items for this order.`,
+        );
+      }
+      
+      // Deduct from allowed so we validate correctly if the same itemId appears multiple times in input
+      allowedQuantities.set(i.itemId, allowed - i.quantity);
+
       itemsToCreate.push({
         distributorOrderId: input.distributorOrderId,
         itemId: i.itemId,

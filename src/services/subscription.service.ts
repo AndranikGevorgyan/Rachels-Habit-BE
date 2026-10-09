@@ -147,23 +147,29 @@ export class SubscriptionService {
 
         const systemUser = { id: sub.userId, role: 'system', permissions: ['manage:orders'] };
 
-        await this.orderCreationService.createOrder(systemUser, {
-          type: sub.type,
-          customerId: sub.type === 'standard' ? sub.userId : undefined,
-          distributorId: sub.distributorId || undefined,
-          communicationChannel: sub.communicationChannel || undefined,
-          deliveryDate: nextSaturday.toISOString(),
-          items: sub.items.map((item) => ({
-            productId: item.productId,
-            quantity: item.quantity,
-            frequency: 'weekly', // ensure they are generated as weekly
-          })),
-        });
+        await db.transaction(async (tx) => {
+          await this.orderCreationService.createOrder(
+            systemUser,
+            {
+              type: sub.type,
+              customerId: sub.type === 'standard' ? sub.userId : undefined,
+              distributorId: sub.distributorId || undefined,
+              communicationChannel: sub.communicationChannel || undefined,
+              deliveryDate: nextSaturday.toISOString(),
+              items: sub.items.map((item) => ({
+                productId: item.productId,
+                quantity: item.quantity,
+                frequency: 'weekly', // ensure they are generated as weekly
+              })),
+            },
+            tx,
+          );
 
-        // Advance next delivery date by 7 days
-        const newDeliveryDate = new Date(sub.nextDeliveryDate);
-        newDeliveryDate.setDate(newDeliveryDate.getDate() + 7);
-        await this.subscriptionRepository.updateNextDeliveryDate(sub.id, newDeliveryDate);
+          // Advance next delivery date by 7 days
+          const newDeliveryDate = new Date(sub.nextDeliveryDate);
+          newDeliveryDate.setDate(newDeliveryDate.getDate() + 7);
+          await this.subscriptionRepository.updateNextDeliveryDate(sub.id, newDeliveryDate, tx);
+        });
 
         createdCount++;
         logger.info(

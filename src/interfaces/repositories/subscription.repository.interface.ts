@@ -19,7 +19,7 @@ export interface ISubscriptionRepository {
     tx?: Transaction,
   ): Promise<SubscriptionWithItems>;
   updateStatus(id: string, status: 'active' | 'skipped' | 'cancelled'): Promise<void>;
-  updateNextDeliveryDate(id: string, date: Date): Promise<void>;
+  updateNextDeliveryDate(id: string, date: Date, tx?: Transaction): Promise<void>;
   updateItems(
     subscriptionId: string,
     items: { productId: string; quantity: number; price: number; cost: number }[],

@@ -71,8 +71,9 @@ export class SubscriptionRepository implements ISubscriptionRepository {
       .where(eq(subscriptions.id, id));
   }
 
-  async updateNextDeliveryDate(id: string, date: Date): Promise<void> {
-    await db
+  async updateNextDeliveryDate(id: string, date: Date, tx?: Transaction): Promise<void> {
+    const exec = tx || db;
+    await exec
       .update(subscriptions)
       .set({ nextDeliveryDate: date, updatedAt: new Date() })
       .where(eq(subscriptions.id, id));

@@ -77,8 +77,9 @@ export class InventoryRepository implements IInventoryRepository {
     return created;
   }
 
-  async update(id: string, data: Partial<Inventory>): Promise<Inventory | null> {
-    const [updated] = await db
+  async update(id: string, data: Partial<Inventory>, tx?: any): Promise<Inventory | null> {
+    const exec = tx || db;
+    const [updated] = await exec
       .update(inventory)
       .set({ ...data, updatedAt: new Date() })
       .where(eq(inventory.id, id))
