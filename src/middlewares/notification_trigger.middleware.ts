@@ -1,7 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { notificationRuleRepository, scheduledNotificationRepository } from '../container';
 import { logger } from '../shared/logger';
-import { AuthenticatedRequest } from './auth.middleware';
 
 // Helper to replace dynamic placeholders like {{id}} or {{user.name}} with req properties
 function replaceTemplates(text: string, req: Request): string {
@@ -13,7 +12,7 @@ function replaceTemplates(text: string, req: Request): string {
       params: req.params,
       body: req.body,
       query: req.query,
-      user: (req as AuthenticatedRequest).user,
+      user: req.user,
     };
 
     for (const k of keys) {

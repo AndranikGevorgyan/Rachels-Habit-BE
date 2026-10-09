@@ -23,7 +23,10 @@ export class AuthRepository implements IAuthRepository {
       .limit(1);
 
     if (!record) return null;
-    return { ...record.user, role: record.roleName, permissions: record.permissions };
+    const mergedPermissions = Array.from(
+      new Set([...record.permissions, ...(record.user.personalPermissions || [])]),
+    );
+    return { ...record.user, role: record.roleName, permissions: mergedPermissions };
   }
 
   async create(user: NewUser): Promise<UserWithRole> {
@@ -33,7 +36,10 @@ export class AuthRepository implements IAuthRepository {
       .values({ ...user, userCode })
       .returning();
     const [role] = await db.select().from(roles).where(eq(roles.id, newUser.roleId)).limit(1);
-    return { ...newUser, role: role.name, permissions: role.permissions };
+    const mergedPermissions = Array.from(
+      new Set([...role.permissions, ...(newUser.personalPermissions || [])]),
+    );
+    return { ...newUser, role: role.name, permissions: mergedPermissions };
   }
 
   async findById(userId: string): Promise<UserWithRole | null> {
@@ -49,7 +55,10 @@ export class AuthRepository implements IAuthRepository {
       .limit(1);
 
     if (!record) return null;
-    return { ...record.user, role: record.roleName, permissions: record.permissions };
+    const mergedPermissions = Array.from(
+      new Set([...record.permissions, ...(record.user.personalPermissions || [])]),
+    );
+    return { ...record.user, role: record.roleName, permissions: mergedPermissions };
   }
   async findByIdOrThrow(userId: string): Promise<UserWithRole> {
     const record = await this.findById(userId);

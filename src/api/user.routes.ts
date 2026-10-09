@@ -68,6 +68,14 @@ router.patch(
 );
 router.delete('/:id', requirePermission('manage:users'), catchAsync(userController.deleteUser));
 
+import { updateUserPermissionsSchema } from '../dtos/user.dto';
+router.patch(
+  '/:id/permissions',
+  requirePermission('manage:users'),
+  validate(updateUserPermissionsSchema),
+  catchAsync(userController.updateUserPermissions),
+);
+
 // Role-based User Routes (Distributors, Sources, etc.)
 router.get(
   '/role/:roleName',

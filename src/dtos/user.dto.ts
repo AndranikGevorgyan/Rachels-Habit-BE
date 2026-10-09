@@ -126,3 +126,11 @@ export type UpdateUserInput = z.infer<typeof updateUserSchema>['body'];
 export type UpdateMeInput = z.infer<typeof updateMeSchema>['body'];
 export type UpdatePushTokenInput = z.infer<typeof updatePushTokenSchema>['body'];
 export type DeleteMeInput = z.infer<typeof deleteMeSchema>['body'];
+
+export const updateUserPermissionsSchema = z.object({
+  body: z.object({
+    permissions: z.array(z.string()).min(0),
+  }),
+});
+
+export type UpdateUserPermissionsInput = z.infer<typeof updateUserPermissionsSchema>['body'];

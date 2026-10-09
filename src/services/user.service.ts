@@ -131,6 +131,13 @@ export class UserService {
     }
     return deactivated;
   }
+  async updateUserPermissions(
+    userId: string,
+    permissions: string[],
+  ): Promise<UserWithRole | null> {
+    await this.userRepository.findByIdOrThrow(userId);
+    return await this.userRepository.updatePersonalPermissions(userId, permissions);
+  }
 
   async deleteMe(userId: string, password?: string): Promise<boolean> {
     const user = await this.userRepository.findByIdOrThrow(userId);

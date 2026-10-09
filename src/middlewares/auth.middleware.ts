@@ -4,15 +4,6 @@ import { env } from '../config/env';
 import { UnauthorizedError, ForbiddenError } from '../shared/errors/app-error';
 import { redisClient } from '../db/redis';
 
-export interface AuthenticatedRequest extends Request {
-  user?: {
-    id: string;
-    email: string;
-    role: string;
-    permissions: string[];
-  };
-}
-
 export type RequiredAuthRequest = Request & {
   user: {
     id: string;
@@ -47,7 +38,7 @@ export const authenticate = async (
     }
 
     const decoded = jwt.verify(token, env.JWT_SECRET) as DecodedToken;
-    (req as AuthenticatedRequest).user = {
+    req.user = {
       id: decoded.id,
       email: decoded.email,
       role: decoded.role,
@@ -61,7 +52,7 @@ export const authenticate = async (
 
 export const authorize = (...roles: string[]) => {
   return (req: Request, _res: Response, next: NextFunction): void => {
-    const user = (req as AuthenticatedRequest).user;
+    const user = req.user;
     if (!user) {
       return next(new UnauthorizedError('Not authenticated'));
     }
@@ -74,7 +65,7 @@ export const authorize = (...roles: string[]) => {
 
 export const requirePermission = (permission: string) => {
   return (req: Request, _res: Response, next: NextFunction): void => {
-    const user = (req as AuthenticatedRequest).user;
+    const user = req.user;
     if (!user) {
       return next(new UnauthorizedError('Not authenticated'));
     }
@@ -84,3 +75,4 @@ export const requirePermission = (permission: string) => {
     next();
   };
 };
+export type AuthenticatedRequest = RequiredAuthRequest; 

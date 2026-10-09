@@ -15,8 +15,7 @@ export class UserController {
   constructor(private readonly userService: UserService) {}
 
   getDeliveryMilestone = async (req: Request, res: Response): Promise<void> => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const userId = (req as any).user?.id;
+    const userId = req.user?.id;
     if (!userId) {
       throw new UnauthorizedError('User not authenticated');
     }
@@ -257,6 +256,18 @@ export class UserController {
     res.status(204).json({
       status: 'success',
       data: null,
+    });
+  };
+
+  updateUserPermissions = async (req: Request, res: Response): Promise<void> => {
+    const userId = req.params.id;
+    const { permissions } = req.body;
+
+    const user = await this.userService.updateUserPermissions(userId, permissions);
+
+    res.status(200).json({
+      status: 'success',
+      data: { user },
     });
   };
 }

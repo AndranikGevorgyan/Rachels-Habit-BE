@@ -148,7 +148,9 @@ export class UserRepository implements IUserRepository {
           customerCode: d.user.userCode,
           password: null,
           role: d.roleName,
-          permissions: d.permissions,
+          permissions: Array.from(
+            new Set([...d.permissions, ...(d.user.personalPermissions || [])]),
+          ),
           lastOrderDate: latestOrders[d.user.id]?.lastOrderDate || null,
           deliveryDate: latestOrders[d.user.id]?.deliveryDate || null,
           orderCount: latestOrders[d.user.id]?.orderCount || 0,
@@ -184,7 +186,9 @@ export class UserRepository implements IUserRepository {
       ...record.user,
       customerCode: record.user.userCode,
       role: record.roleName,
-      permissions: record.permissions,
+      permissions: Array.from(
+        new Set([...record.permissions, ...(record.user.personalPermissions || [])]),
+      ),
     };
   }
   async findByIdOrThrow(userId: string): Promise<UserWithRole> {
@@ -219,7 +223,9 @@ export class UserRepository implements IUserRepository {
       ...newUser,
       customerCode: newUser.userCode,
       role: role.name,
-      permissions: role.permissions,
+      permissions: Array.from(
+        new Set([...role.permissions, ...(newUser.personalPermissions || [])]),
+      ),
     };
   }
 
@@ -238,7 +244,9 @@ export class UserRepository implements IUserRepository {
       ...updatedUser,
       customerCode: updatedUser.userCode,
       role: role.name,
-      permissions: role.permissions,
+      permissions: Array.from(
+        new Set([...role.permissions, ...(updatedUser.personalPermissions || [])]),
+      ),
     };
   }
 
@@ -249,5 +257,26 @@ export class UserRepository implements IUserRepository {
       .where(eq(users.id, userId))
       .returning();
     return !!deletedUser;
+  }
+
+  async updatePersonalPermissions(userId: string, permissions: string[]): Promise<UserWithRole> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({ personalPermissions: permissions, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
+      
+    if (!updatedUser) {
+      throw new NotFoundError(`User with ID ${userId} not found`);
+    }
+    const [role] = await db.select().from(roles).where(eq(roles.id, updatedUser.roleId)).limit(1);
+    return {
+      ...updatedUser,
+      customerCode: updatedUser.userCode,
+      role: role.name,
+      permissions: Array.from(
+        new Set([...role.permissions, ...(updatedUser.personalPermissions || [])]),
+      ),
+    };
   }
 }

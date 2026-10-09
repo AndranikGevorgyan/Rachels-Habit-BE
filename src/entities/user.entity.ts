@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, timestamp, boolean, index } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, timestamp, boolean, index, jsonb } from 'drizzle-orm/pg-core';
 import { roles } from './role.entity';
 
 export const users = pgTable(
@@ -37,6 +37,9 @@ export const users = pgTable(
 
     // Link to Distributor if the user is a distributor employee
     distributorId: uuid('distributor_id'),
+
+    // Personal permissions override (merges with role permissions)
+    personalPermissions: jsonb('personal_permissions').$type<string[]>().default([]).notNull(),
 
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),

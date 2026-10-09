@@ -5879,6 +5879,52 @@ paths:
                   distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
+  /api/v1/users/{id}/permissions:
+    patch:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Users
+      summary: Update User Permissions
+      description: Update the personal permissions override for a user.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{authToken}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                permissions:
+                  type: array
+                  items:
+                    type: string
+            example:
+              permissions:
+                - "refund:orders"
+                - "bypass:limits"
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  user:
+                    id: 123e4567-e89b-12d3-a456-426614174000
+                    name: John Doe
+                    personalPermissions:
+                      - "refund:orders"
+                      - "bypass:limits"
 components:
   schemas:
     registerSchema:
