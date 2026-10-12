@@ -37,12 +37,17 @@ export const storeInventorySchema = z.object({
     distributorOrderId: z.string().uuid(),
     items: z
       .array(
-        z.object({
-          itemId: z.string().uuid(),
-          quantity: z.number().int().positive(),
-          location: z.string(),
-          expirationDate: z.string().datetime().optional(),
-        }),
+        z
+          .object({
+            itemId: z.string().uuid().optional(),
+            productId: z.string().uuid().optional(),
+            quantity: z.number().int().positive(),
+            location: z.string(),
+            expirationDate: z.string().datetime().optional(),
+          })
+          .refine((data) => data.itemId || data.productId, {
+            message: 'Either itemId or productId must be provided',
+          }),
       )
       .min(1),
   }),

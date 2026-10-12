@@ -63,8 +63,11 @@ export class ReceivingRepository implements IReceivingRepository {
         distributor: dist,
         items: order.items.map((i) => ({
           ...i,
+          itemId: i.product?.item?.id || i.product?.itemId || null,
           product: {
+            id: i.product?.id,
             name: i.product?.merchandisingName || '',
+            itemId: i.product?.item?.id || i.product?.itemId || null,
           },
           unit: i.product?.item?.singleItemUnit || null,
           sourceName: i.product?.item?.source?.name || null,

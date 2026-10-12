@@ -5,7 +5,8 @@ export interface ExpectedDelivery {
   orders: (Order & {
     distributor: { name: string } | null;
     items: (OrderItem & {
-      product: { name: string };
+      itemId?: string | null;
+      product: { id?: string; name: string; itemId?: string | null };
       unit?: string | null;
       sourceName?: string | null;
       sourceId?: string | null;

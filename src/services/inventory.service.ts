@@ -9,7 +9,7 @@ import {
 import { Inventory, NewInventory, orderItems, products, inventory } from '../entities';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { db } from '../db/connection';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, or, isNull } from 'drizzle-orm';
 
 export class InventoryService {
   constructor(private readonly inventoryRepository: IInventoryRepository) {}
@@ -94,65 +94,174 @@ export class InventoryService {
 
   async storeInventory(input: StoreInventoryInput): Promise<Inventory[]> {
     return await db.transaction(async (tx) => {
-      // 1. Fetch all accepted items for this order and group by itemId
-      const acceptedOrderItems = await tx
+      // 1. Fetch order items for this order with their products
+      const orderItemsList = await tx
         .select({
           itemId: products.itemId,
+          productId: products.id,
           quantity: orderItems.quantity,
+          status: orderItems.status,
+          expirationDate: orderItems.expirationDate,
         })
         .from(orderItems)
         .innerJoin(products, eq(orderItems.productId, products.id))
         .where(
           and(
             eq(orderItems.orderId, input.distributorOrderId),
-            eq(orderItems.status, 'accepted'),
+            or(eq(orderItems.status, 'accepted'), isNull(orderItems.status)),
           ),
         );
 
-      const allowedQuantities = new Map<string, number>();
-      for (const oi of acceptedOrderItems) {
+      if (orderItemsList.length === 0) {
+        throw new BadRequestError(
+          `No accepted items found to store for order ${input.distributorOrderId}`,
+        );
+      }
+
+      // Map product IDs to item IDs, and calculate max allowed quantity per item
+      const productToItemMap = new Map<string, string>();
+      const maxAllowedPerItem = new Map<string, number>();
+      const defaultExpPerItem = new Map<string, Date | null>();
+
+      for (const oi of orderItemsList) {
         if (oi.itemId) {
-          allowedQuantities.set(oi.itemId, (allowedQuantities.get(oi.itemId) || 0) + oi.quantity);
+          productToItemMap.set(oi.productId, oi.itemId);
+          maxAllowedPerItem.set(oi.itemId, (maxAllowedPerItem.get(oi.itemId) || 0) + oi.quantity);
+          if (oi.expirationDate && !defaultExpPerItem.has(oi.itemId)) {
+            defaultExpPerItem.set(oi.itemId, oi.expirationDate);
+          }
         }
       }
 
-      // 2. Fetch already stored inventory for this order to prevent double-storing
-      const alreadyStored = await tx
-        .select({ itemId: inventory.itemId, quantity: inventory.quantity })
-        .from(inventory)
-        .where(eq(inventory.distributorOrderId, input.distributorOrderId));
+      // 2. Resolve item ID for each input entry
+      const resolvedItems: Array<{
+        itemId: string;
+        quantity: number;
+        location: string;
+        expirationDate?: Date;
+      }> = [];
 
-      for (const stored of alreadyStored) {
-        if (stored.itemId) {
-          const currentAllowed = allowedQuantities.get(stored.itemId) || 0;
-          allowedQuantities.set(stored.itemId, Math.max(0, currentAllowed - stored.quantity));
-        }
-      }
-
-      // 3. Validate input items against remaining allowed quantities
-      const itemsToCreate = [];
       for (const i of input.items) {
-        const allowed = allowedQuantities.get(i.itemId) || 0;
-        if (i.quantity > allowed) {
+        let realItemId = i.itemId;
+        if (!realItemId && i.productId) {
+          realItemId = productToItemMap.get(i.productId);
+        } else if (realItemId && productToItemMap.has(realItemId)) {
+          realItemId = productToItemMap.get(realItemId)!;
+        }
+
+        if (!realItemId && i.productId) {
+          const [prod] = await tx
+            .select({ itemId: products.itemId })
+            .from(products)
+            .where(eq(products.id, i.productId));
+          if (prod && prod.itemId) {
+            realItemId = prod.itemId;
+          }
+        }
+
+        if (!realItemId || !maxAllowedPerItem.has(realItemId)) {
           throw new BadRequestError(
-            `Cannot store ${i.quantity} of item ${i.itemId}. Only ${allowed} remaining un-stored accepted items for this order.`,
+            `Item ${i.itemId || i.productId} is not an accepted item for order ${input.distributorOrderId}`,
           );
         }
 
-        // Deduct from allowed so we validate correctly if the same itemId appears multiple times in input
-        allowedQuantities.set(i.itemId, allowed - i.quantity);
+        const expDate = i.expirationDate
+          ? new Date(i.expirationDate)
+          : defaultExpPerItem.get(realItemId) || undefined;
 
-        itemsToCreate.push({
-          distributorOrderId: input.distributorOrderId,
-          itemId: i.itemId,
+        resolvedItems.push({
+          itemId: realItemId,
           quantity: i.quantity,
           location: i.location,
-          status: 'in_stock' as const,
-          expirationDate: i.expirationDate ? new Date(i.expirationDate) : undefined,
+          expirationDate: expDate,
         });
       }
 
-      return await tx.insert(inventory).values(itemsToCreate as NewInventory[]).returning();
+      // 3. Fetch already stored inventory for this order
+      const alreadyStored = await tx
+        .select({
+          id: inventory.id,
+          itemId: inventory.itemId,
+          quantity: inventory.quantity,
+          location: inventory.location,
+        })
+        .from(inventory)
+        .where(eq(inventory.distributorOrderId, input.distributorOrderId));
+
+      const existingByItem = new Map<string, typeof alreadyStored>();
+      for (const s of alreadyStored) {
+        if (!existingByItem.has(s.itemId)) {
+          existingByItem.set(s.itemId, []);
+        }
+        existingByItem.get(s.itemId)!.push(s);
+      }
+
+      const incomingByItem = new Map<string, typeof resolvedItems>();
+      for (const item of resolvedItems) {
+        if (!incomingByItem.has(item.itemId)) {
+          incomingByItem.set(item.itemId, []);
+        }
+        incomingByItem.get(item.itemId)!.push(item);
+      }
+
+      // 4. Validate quantities and prepare records to insert
+      const itemsToInsert: NewInventory[] = [];
+
+      for (const [itemId, incomingList] of incomingByItem.entries()) {
+        const maxAllowed = maxAllowedPerItem.get(itemId) || 0;
+        const totalIncomingQty = incomingList.reduce((sum, item) => sum + item.quantity, 0);
+
+        const existingList = existingByItem.get(itemId) || [];
+        const totalExistingQty = existingList.reduce((sum, item) => sum + item.quantity, 0);
+
+        if (totalIncomingQty > maxAllowed) {
+          throw new BadRequestError(
+            `Cannot store ${totalIncomingQty} of item ${itemId}. Maximum allowed for this order is ${maxAllowed}.`,
+          );
+        }
+
+        if (totalIncomingQty + totalExistingQty <= maxAllowed) {
+          // Incremental addition: add new allocations alongside existing ones
+          for (const item of incomingList) {
+            itemsToInsert.push({
+              distributorOrderId: input.distributorOrderId,
+              itemId: item.itemId,
+              quantity: item.quantity,
+              location: item.location,
+              status: 'in_stock',
+              expirationDate: item.expirationDate,
+            });
+          }
+        } else {
+          // Re-submission or replacement of full allocation:
+          // Remove previous inventory records for this item in this order and insert fresh allocation
+          await tx
+            .delete(inventory)
+            .where(
+              and(
+                eq(inventory.distributorOrderId, input.distributorOrderId),
+                eq(inventory.itemId, itemId),
+              ),
+            );
+
+          for (const item of incomingList) {
+            itemsToInsert.push({
+              distributorOrderId: input.distributorOrderId,
+              itemId: item.itemId,
+              quantity: item.quantity,
+              location: item.location,
+              status: 'in_stock',
+              expirationDate: item.expirationDate,
+            });
+          }
+        }
+      }
+
+      if (itemsToInsert.length === 0) {
+        return [];
+      }
+
+      return await tx.insert(inventory).values(itemsToInsert).returning();
     });
   }
 
