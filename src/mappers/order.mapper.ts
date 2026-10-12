@@ -20,6 +20,13 @@ export function mapRelationalOrderToDetails(
           singleItemUnit?: string | null;
           source?: { id: string; name: string } | null;
           category?: { name: string } | null;
+          inventory?: {
+            id: string;
+            location?: string | null;
+            quantity: number;
+            expirationDate?: Date | null;
+            status: string;
+          }[];
         } | null;
       };
       coolerId?: string | null;
@@ -95,27 +102,51 @@ export function mapRelationalOrderToDetails(
     distributor: order.distributor
       ? { name: order.distributor.name, zipCode: order.distributor.zipCode }
       : null,
-    items: (order.items || []).map((item) => ({
-      productId: item.productId,
-      name: item.product?.merchandisingName || '',
-      quantity: item.quantity,
-      price: item.price,
-      cost: item.cost,
-      frequency: item.frequency || 'one_time',
-      unit: item.product?.item?.singleItemUnit || null,
-      sourceName: item.product?.item?.source?.name || null,
-      sourceId: item.product?.item?.source?.id || null,
-      categoryName: item.product?.item?.category?.name || null,
-      itemCode: item.product?.item?.itemCode || null,
-      itemId: item.product?.item?.id || null,
-      status: item.status || null,
-      reasons: item.reasons || null,
-      evidenceUrls: item.evidenceUrls || null,
-      expirationDate: item.expirationDate || null,
-      coolerId: item.coolerId || null,
-      inventoryRecordId: item.inventoryRecordId || null,
-      packed: item.packed || false,
-    })),
+    items: (order.items || []).map((item) => {
+      const inStockInventory = (item.product?.item?.inventory || [])
+        .filter((inv) => inv.status === 'in_stock' && inv.quantity > 0)
+        .sort((a, b) => {
+          if (a.expirationDate && b.expirationDate) {
+            return new Date(a.expirationDate).getTime() - new Date(b.expirationDate).getTime();
+          }
+          if (a.expirationDate) return -1;
+          if (b.expirationDate) return 1;
+          return (a.location || '').localeCompare(b.location || '');
+        });
+
+      const availableLocations = inStockInventory.map((inv) => ({
+        id: inv.id,
+        location: inv.location || 'Unknown',
+        quantity: inv.quantity,
+        expirationDate: inv.expirationDate || null,
+      }));
+
+      const totalAvailableQuantity = availableLocations.reduce((sum, loc) => sum + loc.quantity, 0);
+
+      return {
+        productId: item.productId,
+        name: item.product?.merchandisingName || '',
+        quantity: item.quantity,
+        price: item.price,
+        cost: item.cost,
+        frequency: item.frequency || 'one_time',
+        unit: item.product?.item?.singleItemUnit || null,
+        sourceName: item.product?.item?.source?.name || null,
+        sourceId: item.product?.item?.source?.id || null,
+        categoryName: item.product?.item?.category?.name || null,
+        itemCode: item.product?.item?.itemCode || null,
+        itemId: item.product?.item?.id || null,
+        status: item.status || null,
+        reasons: item.reasons || null,
+        evidenceUrls: item.evidenceUrls || null,
+        expirationDate: item.expirationDate || null,
+        coolerId: item.coolerId || null,
+        inventoryRecordId: item.inventoryRecordId || null,
+        packed: item.packed || false,
+        availableLocations,
+        totalAvailableQuantity,
+      };
+    }),
     users: (order.users || []).map((userLink) => ({
       id: userLink.user?.id || '',
       name: userLink.user?.name || '',

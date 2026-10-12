@@ -105,6 +105,7 @@ export interface IOrderRepository {
     tx?: Transaction,
   ): Promise<boolean>;
   countDeliveredOrdersByUserId(userId: string): Promise<number>;
+  hasActiveOrdersByUserId(userId: string): Promise<boolean>;
   aggregateDistributorDemand(deliveryDate?: Date): Promise<DistributorDemandItem[]>;
   getDemandDates(): Promise<{ deliveryDate: Date; orderCount: number }[]>;
 }

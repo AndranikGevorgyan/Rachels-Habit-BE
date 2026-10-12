@@ -15,6 +15,8 @@ import {
   DISTRIBUTOR_ORDER_TRANSITIONS,
 } from '../shared/constants';
 
+import { ISubscriptionRepository } from '../interfaces/repositories/subscription.repository.interface';
+
 export class OrderService {
   constructor(
     private readonly orderRepository: IOrderRepository,
@@ -22,6 +24,7 @@ export class OrderService {
     private readonly notificationService: NotificationService,
     private readonly roleRepository: IRoleRepository,
     private readonly cacheService: ICacheService,
+    private readonly subscriptionRepository?: ISubscriptionRepository,
   ) {}
 
   async getOrdersForUser(
@@ -369,6 +372,39 @@ export class OrderService {
 
     if (updated && updated.type === 'distributor') {
       this.notificationService.sendOrderToDistributor(updated);
+    }
+
+    if (this.subscriptionRepository && updateData.items !== undefined && updated) {
+      const weeklyItems = updated.items.filter((i) => i.frequency === 'weekly');
+      const activeSub = await this.subscriptionRepository.findActiveByUserId(user.id);
+      if (weeklyItems.length > 0) {
+        const nextDeliveryDate = new Date(updated.deliveryDate);
+        nextDeliveryDate.setDate(nextDeliveryDate.getDate() + 7);
+        nextDeliveryDate.setHours(12, 0, 0, 0);
+
+        const itemsForSub = weeklyItems.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+          price: item.price || 0,
+          cost: item.cost || 0,
+        }));
+
+        if (activeSub) {
+          await this.subscriptionRepository.updateItems(activeSub.id, itemsForSub);
+        } else {
+          await this.subscriptionRepository.create(
+            {
+              userId: user.id,
+              distributorId: updated.distributorId || null,
+              type: updated.type,
+              communicationChannel: null,
+              status: 'active',
+              nextDeliveryDate,
+            },
+            itemsForSub,
+          );
+        }
+      }
     }
 
     return updated;

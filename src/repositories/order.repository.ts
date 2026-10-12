@@ -89,7 +89,7 @@ export class OrderRepository implements IOrderRepository {
             product: {
               with: {
                 item: {
-                  with: { source: true, category: true },
+                  with: { source: true, category: true, inventory: true },
                 },
               },
             },
@@ -263,7 +263,7 @@ export class OrderRepository implements IOrderRepository {
             product: {
               with: {
                 item: {
-                  with: { source: true, category: true },
+                  with: { source: true, category: true, inventory: true },
                 },
               },
             },
@@ -298,7 +298,7 @@ export class OrderRepository implements IOrderRepository {
             product: {
               with: {
                 item: {
-                  with: { source: true, category: true },
+                  with: { source: true, category: true, inventory: true },
                 },
               },
             },
@@ -386,7 +386,19 @@ export class OrderRepository implements IOrderRepository {
     const order = await dbClient.query.orders.findFirst({
       where: eq(orders.id, orderId),
       with: {
-        items: { with: { product: true } },
+        items: {
+          with: {
+            product: {
+              with: {
+                item: {
+                  with: { source: true, category: true, inventory: true },
+                },
+              },
+            },
+            cooler: true,
+            inventoryRecord: true,
+          },
+        },
         users: { with: { user: true, role: true } },
         packer: true,
         cooler: true,
@@ -504,7 +516,7 @@ export class OrderRepository implements IOrderRepository {
             product: {
               with: {
                 item: {
-                  with: { source: true, category: true },
+                  with: { source: true, category: true, inventory: true },
                 },
               },
             },
@@ -629,6 +641,20 @@ export class OrderRepository implements IOrderRepository {
       .innerJoin(orderUsers, eq(orders.id, orderUsers.orderId))
       .where(and(eq(orderUsers.userId, userId), eq(orders.status, 'delivered')));
     return Number(result[0]?.count || 0);
+  }
+
+  async hasActiveOrdersByUserId(userId: string): Promise<boolean> {
+    const result = await db
+      .select({ count: sql<number>`COUNT(DISTINCT ${orders.id})` })
+      .from(orders)
+      .innerJoin(orderUsers, eq(orders.id, orderUsers.orderId))
+      .where(
+        and(
+          eq(orderUsers.userId, userId),
+          inArray(orders.status, ['requested', 'packing', 'cooler_ready', 'loaded', 'on_route']),
+        ),
+      );
+    return Number(result[0]?.count || 0) > 0;
   }
 
   async getDemandDates(): Promise<{ deliveryDate: Date; orderCount: number }[]> {

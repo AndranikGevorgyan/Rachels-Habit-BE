@@ -141,6 +141,13 @@ export const orderUsers = pgTable(
 export type OrderUser = typeof orderUsers.$inferSelect;
 export type NewOrderUser = typeof orderUsers.$inferInsert;
 
+export interface AvailableInventoryLocation {
+  id: string;
+  location: string;
+  quantity: number;
+  expirationDate?: Date | null;
+}
+
 export interface OrderWithDetails extends Order {
   items: {
     productId: string;
@@ -162,6 +169,8 @@ export interface OrderWithDetails extends Order {
     coolerId?: string | null;
     inventoryRecordId?: string | null;
     packed?: boolean;
+    availableLocations?: AvailableInventoryLocation[];
+    totalAvailableQuantity?: number;
   }[];
   users: {
     id: string;

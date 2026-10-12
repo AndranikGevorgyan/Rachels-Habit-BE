@@ -31,11 +31,23 @@ export class SubscriptionService {
 
     const itemsToSave = await this.prepareSubscriptionItems(input.items, input.type);
 
+    const activeOrders = await this.orderRepository.findAll({ userId, active: true, limit: 1 });
+    const activeOrder = activeOrders.data[0];
+
     const now = new Date();
-    const nextDeliveryDate = new Date();
-    const currentDay = nextDeliveryDate.getDay();
-    const daysUntilSaturday = (6 - currentDay + 7) % 7;
-    nextDeliveryDate.setDate(now.getDate() + (daysUntilSaturday === 0 ? 7 : daysUntilSaturday));
+    let nextDeliveryDate: Date;
+
+    if (activeOrder && activeOrder.deliveryDate && new Date(activeOrder.deliveryDate) >= now) {
+      // The customer already has an active order delivering on activeOrder.deliveryDate.
+      // Next recurring delivery date must be the week after that one-time delivery (+ 7 days).
+      nextDeliveryDate = new Date(activeOrder.deliveryDate);
+      nextDeliveryDate.setDate(nextDeliveryDate.getDate() + 7);
+    } else {
+      nextDeliveryDate = new Date();
+      const currentDay = nextDeliveryDate.getDay();
+      const daysUntilSaturday = (6 - currentDay + 7) % 7;
+      nextDeliveryDate.setDate(now.getDate() + (daysUntilSaturday === 0 ? 7 : daysUntilSaturday));
+    }
     nextDeliveryDate.setHours(12, 0, 0, 0);
 
     const result = await this.subscriptionRepository.create(
@@ -122,6 +134,24 @@ export class SubscriptionService {
 
     const result = await this.subscriptionRepository.updateItems(subscriptionId, itemsToSave);
     await this.syncActiveOrderFrequency(userId, itemsInput);
+
+    // If customer has an active order delivering on or after current sub nextDeliveryDate,
+    // advance subscription nextDeliveryDate to the week after that active order
+    const activeOrders = await this.orderRepository.findAll({ userId, active: true, limit: 1 });
+    const activeOrder = activeOrders.data[0];
+    if (activeOrder && activeOrder.deliveryDate) {
+      const activeDelivery = new Date(activeOrder.deliveryDate);
+      if (new Date(sub.nextDeliveryDate) <= activeDelivery) {
+        const nextDeliveryDate = new Date(activeDelivery);
+        nextDeliveryDate.setDate(nextDeliveryDate.getDate() + 7);
+        nextDeliveryDate.setHours(12, 0, 0, 0);
+        await this.subscriptionRepository.updateNextDeliveryDate(subscriptionId, nextDeliveryDate);
+        return (await this.subscriptionRepository.findById(
+          subscriptionId,
+        )) as SubscriptionWithItems;
+      }
+    }
+
     return result;
   }
 

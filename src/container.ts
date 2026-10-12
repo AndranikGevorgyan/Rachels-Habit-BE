@@ -138,6 +138,7 @@ export const orderService = new OrderService(
   notificationService,
   roleRepository,
   cacheService,
+  subscriptionRepository,
 );
 export const orderFulfillmentService = new OrderFulfillmentService(
   orderRepository,
@@ -156,7 +157,12 @@ export const scheduledNotificationService = new ScheduledNotificationService(
 );
 export const notificationRuleService = new NotificationRuleService(notificationRuleRepository);
 export const uploadService = new UploadService();
-export const userService = new UserService(userRepository, roleRepository, orderRepository);
+export const userService = new UserService(
+  userRepository,
+  roleRepository,
+  orderRepository,
+  subscriptionRepository,
+);
 export const receivingService = new ReceivingService(receivingRepository, orderRepository);
 export const userNotificationService = new UserNotificationService(userNotificationRepository);
 export const userNotificationController = new UserNotificationController(userNotificationService);

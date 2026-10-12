@@ -6,12 +6,14 @@ import { IRoleRepository } from '../interfaces/repositories/role.repository.inte
 import { sanitizeUser } from '../helpers/user.helper';
 
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
+import { ISubscriptionRepository } from '../interfaces/repositories/subscription.repository.interface';
 
 export class UserService {
   constructor(
     private readonly userRepository: IUserRepository,
     private readonly roleRepository: IRoleRepository,
     private readonly orderRepository: IOrderRepository,
+    private readonly subscriptionRepository?: ISubscriptionRepository,
   ) {}
 
   async checkDeliveryMilestone(
@@ -131,10 +133,7 @@ export class UserService {
     }
     return deactivated;
   }
-  async updateUserPermissions(
-    userId: string,
-    permissions: string[],
-  ): Promise<UserWithRole | null> {
+  async updateUserPermissions(userId: string, permissions: string[]): Promise<UserWithRole | null> {
     await this.userRepository.findByIdOrThrow(userId);
     return await this.userRepository.updatePersonalPermissions(userId, permissions);
   }
@@ -152,6 +151,20 @@ export class UserService {
       const isMatch = await bcrypt.compare(password, user.password);
       if (!isMatch) {
         throw new BadRequestError('Invalid password');
+      }
+    }
+
+    const hasActiveOrders = await this.orderRepository.hasActiveOrdersByUserId(userId);
+    if (hasActiveOrders) {
+      throw new BadRequestError(
+        'Cannot delete account while you have active orders in progress. Please wait for delivery or cancel pending orders first.',
+      );
+    }
+
+    if (this.subscriptionRepository) {
+      const activeSub = await this.subscriptionRepository.findActiveByUserId(userId);
+      if (activeSub) {
+        await this.subscriptionRepository.updateStatus(activeSub.id, 'cancelled');
       }
     }
 
