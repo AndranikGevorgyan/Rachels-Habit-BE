@@ -10,10 +10,11 @@ export class ReceivingRepository implements IReceivingRepository {
   async getExpectedDeliveries(): Promise<ExpectedDelivery[]> {
     // Fetch all pending distributor orders
     const pendingOrders = await db.query.orders.findMany({
-      where: (orders, { eq, inArray, and }) =>
+      where: (orders, { eq, inArray, and, isNull }) =>
         and(
           eq(orders.type, 'distributor'),
           inArray(orders.status, ['requested', 'on_route', 'delivered']),
+          isNull(orders.validatedAt),
         ),
       with: {
         items: {
