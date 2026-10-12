@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
-import { ReceivingService } from '../services/receiving.service';
+import { IReceivingService } from '../interfaces/services/receiving.service.interface';
 
 export class ReceivingController {
-  constructor(private readonly receivingService: ReceivingService) {}
+  constructor(private readonly receivingService: IReceivingService) {}
 
   getDeliveries = async (_req: Request, res: Response): Promise<void> => {
     const deliveries = await this.receivingService.getExpectedDeliveries();
