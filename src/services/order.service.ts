@@ -161,15 +161,28 @@ export class OrderService {
           throw new ForbiddenError('You do not have permission to update this order');
         }
 
-        if (user.permissions?.includes('update:order_status')) {
+        if (user.role === 'customer') {
+          // Customers can only transition their own requested order to cancelled status
+          if (status !== 'cancelled') {
+            throw new ForbiddenError('Customers can only transition orders to cancelled status');
+          }
+
+          if (order.status !== 'requested') {
+            throw new BadRequestError('Only requested orders can be cancelled');
+          }
+
+          validateOrderEditable(order.deliveryDate, 'cancelled');
+        } else if (user.role === 'driver') {
           const allowedDriverStatuses = ['on_route', 'delivered'];
           if (!allowedDriverStatuses.includes(status)) {
-            throw new BadRequestError(
-              'Users with update:order_status can only update status to on_route or delivered',
-            );
+            throw new BadRequestError('Drivers can only update status to on_route or delivered');
+          }
+        } else if (user.permissions?.includes('update:order_status')) {
+          if (status === 'cancelled') {
+            validateOrderEditable(order.deliveryDate, 'cancelled');
           }
         } else {
-          // Fallback to customer-like basic access (cancel own pending order)
+          // Fallback to basic access (cancel own pending order)
           if (status !== 'cancelled') {
             throw new ForbiddenError('Basic users can only transition orders to cancelled status');
           }

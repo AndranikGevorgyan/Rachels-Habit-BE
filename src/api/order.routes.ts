@@ -7,7 +7,11 @@ import {
 } from '../container';
 import { OrderController } from '../controllers/order.controller';
 import { validate } from '../middlewares/validation.middleware';
-import { authenticate, requirePermission } from '../middlewares/auth.middleware';
+import {
+  authenticate,
+  requirePermission,
+  requireAnyPermission,
+} from '../middlewares/auth.middleware';
 import {
   createOrderSchema,
   updateOrderStatusSchema,
@@ -101,7 +105,7 @@ router.patch(
 );
 router.patch(
   '/:id/status',
-  requirePermission('update:order_status'),
+  requireAnyPermission('update:order_status', 'update:orders'),
   validate(updateOrderStatusSchema),
   catchAsync(orderController.updateOrderStatus),
 );

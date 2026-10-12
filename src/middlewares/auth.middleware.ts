@@ -75,4 +75,21 @@ export const requirePermission = (permission: string) => {
     next();
   };
 };
-export type AuthenticatedRequest = RequiredAuthRequest; 
+
+export const requireAnyPermission = (...permissions: string[]) => {
+  return (req: Request, _res: Response, next: NextFunction): void => {
+    const user = req.user;
+    if (!user) {
+      return next(new UnauthorizedError('Not authenticated'));
+    }
+    const userPerms = user.permissions || [];
+    if (!permissions.some((p) => userPerms.includes(p))) {
+      return next(
+        new ForbiddenError(`You lack the required permission: ${permissions.join(' or ')}`),
+      );
+    }
+    next();
+  };
+};
+
+export type AuthenticatedRequest = RequiredAuthRequest;

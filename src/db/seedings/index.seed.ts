@@ -63,6 +63,7 @@ const defaultRoles = [
       'create:orders',
       'read:orders',
       'update:orders',
+      'update:order_status',
       'read:products',
       'read:categories',
     ],
