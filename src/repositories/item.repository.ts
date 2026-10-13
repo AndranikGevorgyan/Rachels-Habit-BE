@@ -9,7 +9,7 @@ import {
   distributors,
   sources,
 } from '../entities';
-import { eq, ilike, and } from 'drizzle-orm';
+import { eq, ilike, and, or } from 'drizzle-orm';
 import { IItemRepository } from '../interfaces/repositories/item.repository.interface';
 
 export class ItemRepository implements IItemRepository {
@@ -23,7 +23,13 @@ export class ItemRepository implements IItemRepository {
     const conditions = [eq(items.isArchived, false)];
 
     if (filters?.search) {
-      conditions.push(ilike(items.name, `%${filters.search}%`));
+      const searchCondition = or(
+        ilike(items.name, `%${filters.search}%`),
+        ilike(items.merchandisingName, `%${filters.search}%`),
+      );
+      if (searchCondition) {
+        conditions.push(searchCondition);
+      }
     }
     if (filters?.category) {
       conditions.push(ilike(categories.name, filters.category));

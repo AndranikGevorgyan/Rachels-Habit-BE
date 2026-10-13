@@ -52,6 +52,7 @@ export const createOrderSchema = z.object({
           productId: z.string().uuid('Product ID must be a valid UUID'),
           quantity: z.number().positive('Quantity must be positive'),
           frequency: z.enum(['one_time', 'weekly']).default('one_time'),
+          preOrderInformation: z.string().optional().nullable(),
         }),
       )
       .min(1, 'Order must contain at least one item'),
@@ -101,6 +102,7 @@ export const editOrderSchema = z.object({
           productId: z.string().uuid('Product ID must be a valid UUID'),
           quantity: z.number().positive('Quantity must be positive'),
           frequency: z.enum(['one_time', 'weekly']).default('one_time'),
+          preOrderInformation: z.string().optional().nullable(),
         }),
       )
       .min(1, 'Order must contain at least one item')

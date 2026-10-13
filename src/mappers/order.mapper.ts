@@ -17,6 +17,7 @@ export function mapRelationalOrderToDetails(
         item?: {
           id?: string;
           itemCode?: string | null;
+          merchandisingName?: string | null;
           singleItemUnit?: string | null;
           source?: { id: string; name: string } | null;
           category?: { name: string } | null;
@@ -33,6 +34,7 @@ export function mapRelationalOrderToDetails(
       inventoryRecordId?: string | null;
       packed?: boolean;
       picks?: { inventoryRecordId: string; location: string; quantity: number }[] | null;
+      preOrderInformation?: string | null;
       cooler?: { id: string; coolerCode: string } | null;
       inventoryRecord?: { id: string } | null;
     }[];
@@ -126,7 +128,9 @@ export function mapRelationalOrderToDetails(
 
       return {
         productId: item.productId,
-        name: item.product?.merchandisingName || '',
+        name: item.product?.merchandisingName || item.product?.item?.merchandisingName || '',
+        merchandisingName:
+          item.product?.merchandisingName || item.product?.item?.merchandisingName || null,
         quantity: item.quantity,
         price: item.price,
         cost: item.cost,
@@ -145,6 +149,7 @@ export function mapRelationalOrderToDetails(
         inventoryRecordId: item.inventoryRecordId || null,
         packed: item.packed || false,
         picks: item.picks || null,
+        preOrderInformation: item.preOrderInformation || null,
         availableLocations,
         totalAvailableQuantity,
       };

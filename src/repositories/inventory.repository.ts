@@ -1,5 +1,5 @@
 import { NotFoundError } from '../shared/errors/app-error';
-import { db } from '../db/connection';
+import { db, Transaction } from '../db/connection';
 import { inventory, Inventory, NewInventory } from '../entities';
 import { eq, and } from 'drizzle-orm';
 import { IInventoryRepository } from '../interfaces/repositories/inventory.repository.interface';
@@ -77,7 +77,7 @@ export class InventoryRepository implements IInventoryRepository {
     return created;
   }
 
-  async update(id: string, data: Partial<Inventory>, tx?: any): Promise<Inventory | null> {
+  async update(id: string, data: Partial<Inventory>, tx?: Transaction): Promise<Inventory | null> {
     const exec = tx || db;
     const [updated] = await exec
       .update(inventory)

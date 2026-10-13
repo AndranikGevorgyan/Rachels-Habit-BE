@@ -32,6 +32,9 @@ export const products = pgTable(
     position: integer('position').default(0).notNull(), // For sorting products in the UI
     isArchived: boolean('is_archived').default(false).notNull(), // Soft delete flag
 
+    // Pre-order fields
+    preOrderInformation: text('pre_order_information'),
+
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },

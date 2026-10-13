@@ -264,6 +264,7 @@ export async function seed() {
     {
       itemCode: 'IT-001',
       name: 'Premium Steak (Wholesale)',
+      merchandisingName: 'Premium Steak',
       categoryId: allCategories.find((c) => c.name === 'Protein')!.id,
       distributorId: distributor.id,
       sourceId: source.id,
@@ -273,6 +274,7 @@ export async function seed() {
     {
       itemCode: 'IT-002',
       name: 'Organic Apples (Wholesale)',
+      merchandisingName: 'Organic Apples',
       categoryId: allCategories.find((c) => c.name === 'Vegetables')!.id,
       distributorId: distributor.id,
       sourceId: source.id,
@@ -282,6 +284,7 @@ export async function seed() {
     {
       itemCode: 'IT-003',
       name: 'Whole Milk (Wholesale)',
+      merchandisingName: 'Whole Milk',
       categoryId: allCategories.find((c) => c.name === 'Pantry')!.id,
       distributorId: distributor.id,
       sourceId: source.id,

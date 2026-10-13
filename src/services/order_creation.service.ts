@@ -1,4 +1,4 @@
-import { db } from '../db/connection';
+import { db, Transaction } from '../db/connection';
 import crypto from 'crypto';
 import { verifyAndProcessOrderItems } from '../helpers/order.helper';
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
@@ -114,7 +114,7 @@ export class OrderCreationService {
       deliveryCode?: string;
       items: { productId: string; quantity: number }[];
     },
-    externalTx?: any,
+    externalTx?: Transaction,
   ): Promise<OrderWithDetails & { clientSecret?: string }> {
     const creatorRoleRecord = await this.roleRepository.findByName(user.role);
     if (!creatorRoleRecord) throw new BadRequestError('Invalid creator role');
@@ -156,7 +156,7 @@ export class OrderCreationService {
       );
 
       const exec = externalTx || db;
-      const created = await exec.transaction(async (tx: any) => {
+      const created = await exec.transaction(async (tx: Transaction) => {
         const { totalPrice, deliveryFee, verifiedItems } = await verifyAndProcessOrderItems(
           tx,
           orderData.items,
@@ -228,7 +228,7 @@ export class OrderCreationService {
       const deliveryDate = this.calculateDeliveryDate(orderData.deliveryDate);
 
       const exec = externalTx || db;
-      const created = await exec.transaction(async (tx: any) => {
+      const created = await exec.transaction(async (tx: Transaction) => {
         const { totalPrice, deliveryFee, verifiedItems } = await verifyAndProcessOrderItems(
           tx,
           orderData.items,

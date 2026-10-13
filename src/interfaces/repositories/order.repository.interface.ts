@@ -21,6 +21,7 @@ export interface IOrderRepository {
       price?: number;
       cost?: number;
       frequency?: 'one_time' | 'weekly';
+      preOrderInformation?: string | null;
     }[],
     orderUserLinks: { userId: string; roleId: string }[],
     tx?: Transaction,
@@ -75,6 +76,7 @@ export interface IOrderRepository {
         price?: number;
         cost?: number;
         frequency?: 'one_time' | 'weekly';
+        preOrderInformation?: string | null;
       }[];
       orderUserLinks?: { userId: string; roleId: string }[];
       totalPrice?: number;

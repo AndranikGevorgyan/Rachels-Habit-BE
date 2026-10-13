@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const createItemSchema = z.object({
   body: z.object({
     name: z.string().min(1, 'Name is required'),
+    merchandisingName: z.string().optional().nullable(),
     category: z.string().min(1, 'Category name is required'),
     subcategoryId: z.string().uuid('Invalid subcategory ID').optional(),
     description: z.string().optional(),
@@ -13,6 +14,7 @@ export const createItemSchema = z.object({
     singleItemUnit: z.string().optional(),
     distributorId: z.string().uuid('Distributor is required'),
     sourceId: z.string().uuid().optional(),
+    preOrderInformation: z.string().optional().nullable(),
   }),
 });
 

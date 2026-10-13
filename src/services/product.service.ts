@@ -27,11 +27,14 @@ export class ProductService {
       ...input,
       productId,
     };
-    return this.productRepository.create(newProduct);
+    return this.productRepository.create(newProduct as unknown as Product);
   }
 
   async updateProduct(productId: string, input: UpdateProductInput): Promise<Product> {
-    const updated = await this.productRepository.update(productId, input);
+    const updated = await this.productRepository.update(
+      productId,
+      input as unknown as Partial<Product>,
+    );
     if (!updated) {
       throw new NotFoundError(`Product with ID ${productId} not found`);
     }

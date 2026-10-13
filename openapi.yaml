@@ -6809,6 +6809,9 @@ components:
                       - one_time
                       - weekly
                     default: one_time
+                  preOrderInformation:
+                    type: string
+                    nullable: true
                 required:
                   - productId
                   - quantity
@@ -7117,6 +7120,9 @@ components:
             position:
               type: integer
               default: 0
+            preOrderInformation:
+              type: string
+              nullable: true
           required:
             - itemId
             - merchandisingName
@@ -7152,6 +7158,9 @@ components:
             position:
               type: integer
               default: 0
+            preOrderInformation:
+              type: string
+              nullable: true
           additionalProperties: false
       required:
         - body
@@ -7417,6 +7426,9 @@ components:
             name:
               type: string
               minLength: 1
+            merchandisingName:
+              type: string
+              nullable: true
             category:
               type: string
               minLength: 1
@@ -7444,6 +7456,9 @@ components:
             sourceId:
               type: string
               format: uuid
+            preOrderInformation:
+              type: string
+              nullable: true
           required:
             - name
             - category
@@ -7461,6 +7476,9 @@ components:
             name:
               type: string
               minLength: 1
+            merchandisingName:
+              type: string
+              nullable: true
             category:
               type: string
               minLength: 1
@@ -7488,6 +7506,9 @@ components:
             sourceId:
               type: string
               format: uuid
+            preOrderInformation:
+              type: string
+              nullable: true
           additionalProperties: false
       required:
         - body

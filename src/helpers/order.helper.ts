@@ -6,7 +6,12 @@ import { BUSINESS_RULES } from '../shared/constants';
 
 export async function verifyAndProcessOrderItems(
   tx: Transaction,
-  orderItemsInput: { productId: string; quantity: number; frequency?: 'one_time' | 'weekly' }[],
+  orderItemsInput: {
+    productId: string;
+    quantity: number;
+    frequency?: 'one_time' | 'weekly';
+    preOrderInformation?: string | null;
+  }[],
   orderType: 'standard' | 'distributor',
 ) {
   let totalPrice = 0;
@@ -33,6 +38,11 @@ export async function verifyAndProcessOrderItems(
     const itemTotal = Math.round(priceToUse * oi.quantity);
     totalPrice += itemTotal;
 
+    const preOrderInfo =
+      oi.preOrderInformation !== undefined
+        ? oi.preOrderInformation
+        : product.preOrderInformation || item.preOrderInformation || null;
+
     verifiedItems.push({
       productId: product.id,
       name: product.merchandisingName,
@@ -40,6 +50,7 @@ export async function verifyAndProcessOrderItems(
       price: priceToUse,
       cost: item.costPerUnit,
       frequency: oi.frequency || 'one_time',
+      preOrderInformation: preOrderInfo,
     });
   }
 

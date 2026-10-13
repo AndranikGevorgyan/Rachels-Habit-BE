@@ -50,6 +50,48 @@
       "when": 1791545400000,
       "tag": "0006_add_picks_to_order_items",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1791545500000,
+      "tag": "0007_add_pre_order_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1791545600000,
+      "tag": "0008_add_pre_order_description",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1791545700000,
+      "tag": "0009_add_pre_order_information",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1791545800000,
+      "tag": "0010_remove_is_pre_order_column",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1791545900000,
+      "tag": "0011_remove_pre_order_date_and_limit",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1791546000000,
+      "tag": "0012_add_item_merchandising_name",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,7 @@ import {
   index,
   boolean,
   jsonb,
+  text,
 } from 'drizzle-orm/pg-core';
 import { users } from './user.entity';
 import { products } from './product.entity';
@@ -100,6 +101,7 @@ export const orderItems = pgTable(
     packed: boolean('packed').default(false).notNull(),
     picks:
       jsonb('picks').$type<{ inventoryRecordId: string; location: string; quantity: number }[]>(),
+    preOrderInformation: text('pre_order_information'),
 
     // Validation fields for distributor receiving
     status: varchar('status', { length: 50 }).$type<'accepted' | 'rejected'>(),
@@ -154,6 +156,7 @@ export interface OrderWithDetails extends Order {
   items: {
     productId: string;
     name: string;
+    merchandisingName?: string | null;
     quantity: number;
     price: number;
     cost: number;
@@ -172,6 +175,7 @@ export interface OrderWithDetails extends Order {
     inventoryRecordId?: string | null;
     packed?: boolean;
     picks?: { inventoryRecordId: string; location: string; quantity: number }[] | null;
+    preOrderInformation?: string | null;
     availableLocations?: AvailableInventoryLocation[];
     totalAvailableQuantity?: number;
   }[];

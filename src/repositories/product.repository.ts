@@ -25,6 +25,7 @@ export class ProductRepository implements IProductRepository {
         finalMargin: products.finalMargin,
         isLive: products.isLive,
         position: products.position,
+        preOrderInformation: products.preOrderInformation,
         createdAt: products.createdAt,
         updatedAt: products.updatedAt,
         item: items,

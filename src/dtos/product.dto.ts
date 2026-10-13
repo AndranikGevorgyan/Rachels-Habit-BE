@@ -27,6 +27,7 @@ export const createProductSchema = z.object({
     finalMargin: z.string().optional(),
     isLive: z.boolean().default(false),
     position: z.number().int().default(0),
+    preOrderInformation: z.string().optional().nullable(),
   }),
 });
 

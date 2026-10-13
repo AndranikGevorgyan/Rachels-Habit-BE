@@ -52,6 +52,7 @@ export class OrderRepository implements IOrderRepository {
       price?: number;
       cost?: number;
       frequency?: 'one_time' | 'weekly';
+      preOrderInformation?: string | null;
     }[],
     orderUserLinks: { userId: string; roleId: string }[],
     tx?: Transaction,
@@ -82,6 +83,7 @@ export class OrderRepository implements IOrderRepository {
         price: item.price || 0,
         cost: item.cost || 0,
         frequency: item.frequency || 'one_time',
+        preOrderInformation: item.preOrderInformation || null,
       });
     }
 
@@ -434,6 +436,7 @@ export class OrderRepository implements IOrderRepository {
         price?: number;
         cost?: number;
         frequency?: 'one_time' | 'weekly';
+        preOrderInformation?: string | null;
       }[];
       orderUserLinks?: { userId: string; roleId: string }[];
       totalPrice?: number;
@@ -492,6 +495,7 @@ export class OrderRepository implements IOrderRepository {
           price: item.price || 0,
           cost: item.cost || 0,
           frequency: item.frequency || 'one_time',
+          preOrderInformation: item.preOrderInformation || null,
         });
       }
     }
