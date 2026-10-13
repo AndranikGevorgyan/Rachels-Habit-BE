@@ -166,8 +166,10 @@ export class UserController {
 
     await this.userService.deleteMe(userId, req.body.password);
 
-    res.status(204).json({
+    res.status(200).json({
       status: 'success',
+      message:
+        'Your account has been deactivated. Your data has been safely preserved so you can return anytime by simply signing back in.',
       data: null,
     });
   };

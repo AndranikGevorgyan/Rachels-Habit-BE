@@ -20,6 +20,7 @@ import {
   gte,
   lt,
   lte,
+  ne,
 } from 'drizzle-orm';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 
@@ -343,7 +344,7 @@ export class OrderRepository implements IOrderRepository {
     updateData: {
       status?: OrderStatus;
       packerId?: string | null;
-      coolerId?: string;
+      coolerId?: string | null;
       packingStartedAt?: Date;
       coolerReadyAt?: Date;
       loadedAt?: Date;
@@ -667,6 +668,42 @@ export class OrderRepository implements IOrderRepository {
         ),
       );
     return Number(result[0]?.count || 0) > 0;
+  }
+
+  async findActiveOrderByCoolerId(
+    coolerId: string,
+    excludeOrderId?: string,
+  ): Promise<{ id: string; orderCode: string | null; status: string } | null> {
+    const activeStatuses: OrderStatus[] = [
+      'packing',
+      'cooler_ready',
+      'loaded',
+      'on_route',
+      'delivered',
+      'cooler_pickup',
+    ];
+
+    const conditions = [
+      inArray(orders.status, activeStatuses),
+      or(eq(orders.coolerId, coolerId), eq(orderItems.coolerId, coolerId)),
+    ];
+
+    if (excludeOrderId) {
+      conditions.push(ne(orders.id, excludeOrderId));
+    }
+
+    const [found] = await db
+      .select({
+        id: orders.id,
+        orderCode: orders.orderCode,
+        status: orders.status,
+      })
+      .from(orders)
+      .leftJoin(orderItems, eq(orders.id, orderItems.orderId))
+      .where(and(...conditions))
+      .limit(1);
+
+    return found || null;
   }
 
   async getDemandDates(): Promise<{ deliveryDate: Date; orderCount: number }[]> {

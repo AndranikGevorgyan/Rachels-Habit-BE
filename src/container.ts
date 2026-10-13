@@ -143,6 +143,7 @@ export const orderService = new OrderService(
 export const orderFulfillmentService = new OrderFulfillmentService(
   orderRepository,
   inventoryRepository,
+  coolerRepository,
 );
 export const itemService = new ItemService(itemRepository);
 export const distributorService = new DistributorService(distributorRepository);

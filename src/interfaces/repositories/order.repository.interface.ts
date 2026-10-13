@@ -44,7 +44,7 @@ export interface IOrderRepository {
     updateData: {
       status?: OrderStatus;
       packerId?: string | null;
-      coolerId?: string;
+      coolerId?: string | null;
       packingStartedAt?: Date;
       coolerReadyAt?: Date;
       loadedAt?: Date;
@@ -111,6 +111,10 @@ export interface IOrderRepository {
   ): Promise<boolean>;
   countDeliveredOrdersByUserId(userId: string): Promise<number>;
   hasActiveOrdersByUserId(userId: string): Promise<boolean>;
+  findActiveOrderByCoolerId(
+    coolerId: string,
+    excludeOrderId?: string,
+  ): Promise<{ id: string; orderCode: string | null; status: string } | null>;
   aggregateDistributorDemand(deliveryDate?: Date): Promise<DistributorDemandItem[]>;
   getDemandDates(): Promise<{ deliveryDate: Date; orderCount: number }[]>;
   advanceScheduledOrders(now?: Date): Promise<{ onRouteCount: number; coolerPickupCount: number }>;

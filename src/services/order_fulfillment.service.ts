@@ -1,5 +1,6 @@
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { IInventoryRepository } from '../interfaces/repositories/inventory.repository.interface';
+import { ICoolerRepository } from '../interfaces/repositories/cooler.repository.interface';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { OrderWithDetails } from '../entities';
 import { OrderStatus, STANDARD_ORDER_TRANSITIONS } from '../shared/constants';
@@ -9,6 +10,7 @@ export class OrderFulfillmentService {
   constructor(
     private readonly orderRepository: IOrderRepository,
     private readonly inventoryRepository: IInventoryRepository,
+    private readonly coolerRepository: ICoolerRepository,
   ) {}
 
   async assignPacker(orderId: string, packerId: string | null): Promise<OrderWithDetails> {
@@ -23,6 +25,31 @@ export class OrderFulfillmentService {
     return updated!;
   }
 
+  private async validateAndReserveCooler(coolerId: string, order: OrderWithDetails): Promise<void> {
+    const cooler = await this.coolerRepository.findById(coolerId);
+    if (!cooler) {
+      throw new NotFoundError(`Cooler with ID ${coolerId} not found`);
+    }
+
+    const customerUser = order.users.find((u) => u.role === 'customer');
+    if (customerUser && cooler.customerId !== customerUser.id) {
+      throw new BadRequestError(
+        `Cooler '${cooler.coolerCode}' belongs to a different customer and cannot be assigned to this order`,
+      );
+    }
+
+    const activeOrder = await this.orderRepository.findActiveOrderByCoolerId(coolerId, order.id);
+    if (activeOrder) {
+      throw new BadRequestError(
+        `Cooler '${cooler.coolerCode}' is currently in use by order '${activeOrder.orderCode || activeOrder.id}'`,
+      );
+    }
+
+    if (cooler.status !== 'IN_USE') {
+      await this.coolerRepository.updateStatus(coolerId, 'IN_USE');
+    }
+  }
+
   async assignCooler(
     orderId: string,
     coolers: { coolerId: string; productIds: string[] }[],
@@ -31,11 +58,21 @@ export class OrderFulfillmentService {
     if (!order) throw new NotFoundError(`Order with ID ${orderId} not found`);
 
     for (const assignment of coolers) {
+      await this.validateAndReserveCooler(assignment.coolerId, order);
+    }
+
+    for (const assignment of coolers) {
       for (const productId of assignment.productIds) {
         await this.orderRepository.updateOrderItem(orderId, productId, {
           coolerId: assignment.coolerId,
         });
       }
+    }
+
+    if (!order.coolerId && coolers.length > 0) {
+      await this.orderRepository.update(orderId, {
+        coolerId: coolers[0].coolerId,
+      });
     }
 
     const updated = await this.orderRepository.findById(orderId);
@@ -137,6 +174,10 @@ export class OrderFulfillmentService {
     if (!item)
       throw new NotFoundError(`Item with Product ID ${productId} not found in Order ${orderId}`);
 
+    if (updateData.coolerId && updateData.coolerId !== item.coolerId) {
+      await this.validateAndReserveCooler(updateData.coolerId, order);
+    }
+
     // Determine normalized picks list
     let requestedPicks: { inventoryRecordId: string; quantity: number }[] = [];
     if (updateData.picks && updateData.picks.length > 0) {
@@ -232,6 +273,18 @@ export class OrderFulfillmentService {
         tx,
       );
       if (!updatedItem) throw new BadRequestError('Failed to update order item');
+
+      if (!order.coolerId && updateData.coolerId) {
+        await this.orderRepository.update(
+          orderId,
+          {
+            coolerId: updateData.coolerId,
+          },
+          undefined,
+          undefined,
+          tx,
+        );
+      }
 
       // Update order status in time based on packing progress
       const isItemPacked = updateData.packed !== undefined ? updateData.packed : true;
@@ -340,6 +393,21 @@ export class OrderFulfillmentService {
         tx,
       );
       if (!updatedItem) throw new BadRequestError('Failed to unpack order item');
+
+      const remainingCoolerItems = order.items.filter(
+        (i) => i.productId !== productId && i.coolerId,
+      );
+      if (remainingCoolerItems.length === 0 && order.coolerId) {
+        await this.orderRepository.update(
+          orderId,
+          {
+            coolerId: null,
+          },
+          undefined,
+          undefined,
+          tx,
+        );
+      }
 
       // If the order was cooler_ready, revert status to packing since an item was unpacked
       if (order.status === 'cooler_ready') {
