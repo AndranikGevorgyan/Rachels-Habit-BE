@@ -32,6 +32,7 @@ export function mapRelationalOrderToDetails(
       coolerId?: string | null;
       inventoryRecordId?: string | null;
       packed?: boolean;
+      picks?: { inventoryRecordId: string; location: string; quantity: number }[] | null;
       cooler?: { id: string; coolerCode: string } | null;
       inventoryRecord?: { id: string } | null;
     }[];
@@ -143,6 +144,7 @@ export function mapRelationalOrderToDetails(
         coolerId: item.coolerId || null,
         inventoryRecordId: item.inventoryRecordId || null,
         packed: item.packed || false,
+        picks: item.picks || null,
         availableLocations,
         totalAvailableQuantity,
       };

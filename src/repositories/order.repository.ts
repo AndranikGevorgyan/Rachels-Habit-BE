@@ -8,7 +8,19 @@ import {
   OrderWithDetails,
   inventory,
 } from '../entities';
-import { eq, and, or, isNull, sql, inArray, notInArray, isNotNull, gte, lt } from 'drizzle-orm';
+import {
+  eq,
+  and,
+  or,
+  isNull,
+  sql,
+  inArray,
+  notInArray,
+  isNotNull,
+  gte,
+  lt,
+  lte,
+} from 'drizzle-orm';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 
 import {
@@ -760,7 +772,12 @@ export class OrderRepository implements IOrderRepository {
   async updateOrderItem(
     orderId: string,
     productId: string,
-    updateData: { coolerId?: string | null; inventoryRecordId?: string | null; packed?: boolean },
+    updateData: {
+      coolerId?: string | null;
+      inventoryRecordId?: string | null;
+      packed?: boolean;
+      picks?: { inventoryRecordId: string; location: string; quantity: number }[] | null;
+    },
     tx?: Transaction,
   ): Promise<boolean> {
     const execDb = tx || db;
@@ -772,5 +789,60 @@ export class OrderRepository implements IOrderRepository {
       .returning();
 
     return result.length > 0;
+  }
+
+  async advanceScheduledOrders(
+    now: Date = new Date(),
+  ): Promise<{ onRouteCount: number; coolerPickupCount: number }> {
+    // 1. Standard orders: loaded -> on_route when deliveryDate arrives
+    const standardLoaded = await db
+      .update(orders)
+      .set({
+        status: 'on_route',
+        onRouteAt: now,
+        updatedAt: now,
+      })
+      .where(and(eq(orders.status, 'loaded'), lte(orders.deliveryDate, now)))
+      .returning({ id: orders.id });
+
+    // 2. Distributor orders: requested -> on_route when deliveryDate arrives
+    const distributorRequested = await db
+      .update(orders)
+      .set({
+        status: 'on_route',
+        onRouteAt: now,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(orders.type, 'distributor'),
+          eq(orders.status, 'requested'),
+          lte(orders.deliveryDate, now),
+        ),
+      )
+      .returning({ id: orders.id });
+
+    // 3. Delivered orders with coolers: delivered -> cooler_pickup after 2 days
+    const twoDaysAgo = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000);
+    const deliveredWithCoolers = await db
+      .update(orders)
+      .set({
+        status: 'cooler_pickup',
+        coolerPickedUpAt: now,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(orders.status, 'delivered'),
+          isNotNull(orders.coolerId),
+          sql`COALESCE(${orders.deliveredAt}, ${orders.deliveryDate}) <= ${twoDaysAgo.toISOString()}`,
+        ),
+      )
+      .returning({ id: orders.id });
+
+    return {
+      onRouteCount: standardLoaded.length + distributorRequested.length,
+      coolerPickupCount: deliveredWithCoolers.length,
+    };
   }
 }

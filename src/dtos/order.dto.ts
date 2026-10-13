@@ -120,6 +120,14 @@ export const packOrderItemSchema = z.object({
     coolerId: z.string().uuid('Cooler ID must be a valid UUID').optional(),
     inventoryRecordId: z.string().uuid('Inventory Record ID must be a valid UUID').optional(),
     packed: z.boolean().optional(),
+    picks: z
+      .array(
+        z.object({
+          inventoryRecordId: z.string().uuid('Inventory Record ID must be a valid UUID'),
+          quantity: z.number().positive('Pick quantity must be greater than 0'),
+        }),
+      )
+      .optional(),
   }),
 });
 

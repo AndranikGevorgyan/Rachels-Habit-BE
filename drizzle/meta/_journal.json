@@ -43,6 +43,13 @@
       "when": 1791545347237,
       "tag": "0005_add_personal_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1791545400000,
+      "tag": "0006_add_picks_to_order_items",
+      "breakpoints": true
     }
   ]
 }

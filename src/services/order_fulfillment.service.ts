@@ -86,6 +86,11 @@ export class OrderFulfillmentService {
       return order; // Idempotent success
     }
 
+    const allowedNextStatuses = STANDARD_ORDER_TRANSITIONS[order.status as OrderStatus] || [];
+    if (!allowedNextStatuses.includes('cooler_ready') && order.status !== 'packing') {
+      throw new BadRequestError(`Cannot transition order from '${order.status}' to 'cooler_ready'`);
+    }
+
     const updated = await this.orderRepository.update(orderId, {
       coolerReadyAt: new Date(),
       status: 'cooler_ready',
@@ -103,8 +108,8 @@ export class OrderFulfillmentService {
     }
 
     const allowedNextStatuses = STANDARD_ORDER_TRANSITIONS[order.status as OrderStatus] || [];
-    if (!allowedNextStatuses.includes('on_route')) {
-      throw new BadRequestError(`Cannot transition order from '${order.status}' to 'on_route'`);
+    if (!allowedNextStatuses.includes('loaded')) {
+      throw new BadRequestError(`Cannot transition order from '${order.status}' to 'loaded'`);
     }
 
     const updated = await this.orderRepository.update(orderId, {
@@ -118,21 +123,170 @@ export class OrderFulfillmentService {
   async packOrderItem(
     orderId: string,
     productId: string,
-    updateData: { coolerId?: string; inventoryRecordId?: string; packed?: boolean },
+    updateData: {
+      coolerId?: string;
+      inventoryRecordId?: string;
+      packed?: boolean;
+      picks?: { inventoryRecordId: string; quantity: number }[];
+    },
   ): Promise<OrderWithDetails> {
     const order = await this.orderRepository.findById(orderId);
     if (!order) throw new NotFoundError(`Order with ID ${orderId} not found`);
 
-    const itemExists = order.items.some((i) => i.productId === productId);
-    if (!itemExists)
+    const item = order.items.find((i) => i.productId === productId);
+    if (!item)
       throw new NotFoundError(`Item with Product ID ${productId} not found in Order ${orderId}`);
 
+    // Determine normalized picks list
+    let requestedPicks: { inventoryRecordId: string; quantity: number }[] = [];
+    if (updateData.picks && updateData.picks.length > 0) {
+      requestedPicks = updateData.picks;
+    } else if (updateData.inventoryRecordId) {
+      requestedPicks = [
+        { inventoryRecordId: updateData.inventoryRecordId, quantity: item.quantity },
+      ];
+    }
+
     await db.transaction(async (tx) => {
-      const updatedItem = await this.orderRepository.updateOrderItem(orderId, productId, updateData, tx);
+      // 1. If item was previously packed with picks, restore previous quantities first (idempotent re-packing)
+      if (item.picks && item.picks.length > 0) {
+        for (const prevPick of item.picks) {
+          const inv = await this.inventoryRepository.findById(prevPick.inventoryRecordId);
+          if (inv) {
+            await this.inventoryRepository.update(
+              inv.id,
+              {
+                quantity: inv.quantity + prevPick.quantity,
+                status: 'in_stock',
+              },
+              tx,
+            );
+          }
+        }
+      } else if (item.inventoryRecordId) {
+        await this.inventoryRepository.update(item.inventoryRecordId, { status: 'in_stock' }, tx);
+      }
+
+      let finalPicks: { inventoryRecordId: string; location: string; quantity: number }[] | null =
+        null;
+
+      // 2. Process new picks if provided
+      if (requestedPicks.length > 0) {
+        const totalPickedQty = requestedPicks.reduce((sum, p) => sum + p.quantity, 0);
+        if (totalPickedQty !== item.quantity) {
+          throw new BadRequestError(
+            `Total picked quantity (${totalPickedQty}) must equal the ordered quantity (${item.quantity})`,
+          );
+        }
+
+        finalPicks = [];
+
+        for (const pick of requestedPicks) {
+          const invRecord = await this.inventoryRepository.findById(pick.inventoryRecordId);
+          if (!invRecord) {
+            throw new NotFoundError(`Inventory record ${pick.inventoryRecordId} not found`);
+          }
+
+          if (invRecord.status !== 'in_stock' || invRecord.quantity <= 0) {
+            throw new BadRequestError(
+              `Inventory at '${invRecord.location || 'unknown'}' is not currently in stock`,
+            );
+          }
+
+          if (invRecord.quantity < pick.quantity) {
+            throw new BadRequestError(
+              `Insufficient stock at '${invRecord.location || 'unknown'}'. Available: ${invRecord.quantity}, requested: ${pick.quantity}`,
+            );
+          }
+
+          const remainingQty = invRecord.quantity - pick.quantity;
+          await this.inventoryRepository.update(
+            invRecord.id,
+            {
+              quantity: remainingQty,
+              status: remainingQty === 0 ? 'picked' : 'in_stock',
+            },
+            tx,
+          );
+
+          finalPicks.push({
+            inventoryRecordId: invRecord.id,
+            location: invRecord.location || 'Unknown',
+            quantity: pick.quantity,
+          });
+        }
+      }
+
+      const updatedItem = await this.orderRepository.updateOrderItem(
+        orderId,
+        productId,
+        {
+          coolerId: updateData.coolerId !== undefined ? updateData.coolerId : item.coolerId,
+          inventoryRecordId:
+            finalPicks?.[0]?.inventoryRecordId ||
+            updateData.inventoryRecordId ||
+            item.inventoryRecordId,
+          packed: updateData.packed !== undefined ? updateData.packed : true,
+          picks: finalPicks || item.picks || null,
+        },
+        tx,
+      );
       if (!updatedItem) throw new BadRequestError('Failed to update order item');
 
-      if (updateData.inventoryRecordId) {
-        await this.inventoryRepository.update(updateData.inventoryRecordId, { status: 'picked' }, tx);
+      // Update order status in time based on packing progress
+      const isItemPacked = updateData.packed !== undefined ? updateData.packed : true;
+      const allItemsPacked = order.items.every((i) =>
+        i.productId === productId ? isItemPacked : i.packed,
+      );
+      const anyItemPacked = order.items.some((i) =>
+        i.productId === productId ? isItemPacked : i.packed,
+      );
+
+      const now = new Date();
+      if (allItemsPacked) {
+        if (
+          order.status !== 'cooler_ready' &&
+          order.status !== 'loaded' &&
+          order.status !== 'on_route' &&
+          order.status !== 'delivered' &&
+          order.status !== 'archived' &&
+          order.status !== 'cancelled'
+        ) {
+          await this.orderRepository.update(
+            orderId,
+            {
+              status: 'cooler_ready',
+              coolerReadyAt: now,
+              packingStartedAt: order.packingStartedAt || now,
+            },
+            undefined,
+            undefined,
+            tx,
+          );
+        }
+      } else if (anyItemPacked) {
+        if (order.status === 'requested') {
+          await this.orderRepository.update(
+            orderId,
+            {
+              status: 'packing',
+              packingStartedAt: order.packingStartedAt || now,
+            },
+            undefined,
+            undefined,
+            tx,
+          );
+        } else if (order.status === 'cooler_ready') {
+          await this.orderRepository.update(
+            orderId,
+            {
+              status: 'packing',
+            },
+            undefined,
+            undefined,
+            tx,
+          );
+        }
       }
     });
 
@@ -149,7 +303,28 @@ export class OrderFulfillmentService {
       throw new NotFoundError(`Item with Product ID ${productId} not found in Order ${orderId}`);
 
     await db.transaction(async (tx) => {
-      if (item.inventoryRecordId) {
+      if (item.picks && item.picks.length > 0) {
+        for (const pick of item.picks) {
+          const inv = await this.inventoryRepository.findById(pick.inventoryRecordId);
+          if (inv) {
+            await this.inventoryRepository.update(
+              inv.id,
+              {
+                quantity: inv.quantity + pick.quantity,
+                status: 'in_stock',
+              },
+              tx,
+            );
+          } else if (item.itemId) {
+            await this.inventoryRepository.create({
+              itemId: item.itemId,
+              quantity: pick.quantity,
+              location: pick.location,
+              status: 'in_stock',
+            });
+          }
+        }
+      } else if (item.inventoryRecordId) {
         await this.inventoryRepository.update(item.inventoryRecordId, { status: 'in_stock' }, tx);
       }
 
@@ -160,10 +335,24 @@ export class OrderFulfillmentService {
           coolerId: null,
           inventoryRecordId: null,
           packed: false,
+          picks: null,
         },
         tx,
       );
       if (!updatedItem) throw new BadRequestError('Failed to unpack order item');
+
+      // If the order was cooler_ready, revert status to packing since an item was unpacked
+      if (order.status === 'cooler_ready') {
+        await this.orderRepository.update(
+          orderId,
+          {
+            status: 'packing',
+          },
+          undefined,
+          undefined,
+          tx,
+        );
+      }
     });
 
     const updatedOrder = await this.orderRepository.findById(orderId);

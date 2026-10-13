@@ -98,6 +98,8 @@ export const orderItems = pgTable(
       onDelete: 'set null',
     }),
     packed: boolean('packed').default(false).notNull(),
+    picks:
+      jsonb('picks').$type<{ inventoryRecordId: string; location: string; quantity: number }[]>(),
 
     // Validation fields for distributor receiving
     status: varchar('status', { length: 50 }).$type<'accepted' | 'rejected'>(),
@@ -169,6 +171,7 @@ export interface OrderWithDetails extends Order {
     coolerId?: string | null;
     inventoryRecordId?: string | null;
     packed?: boolean;
+    picks?: { inventoryRecordId: string; location: string; quantity: number }[] | null;
     availableLocations?: AvailableInventoryLocation[];
     totalAvailableQuantity?: number;
   }[];

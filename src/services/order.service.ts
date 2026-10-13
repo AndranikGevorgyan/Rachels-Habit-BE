@@ -1,6 +1,10 @@
 import { db } from '../db/connection';
 import { adjustStockForStatusChange } from '../helpers/stock.helper';
-import { verifyAndProcessOrderItems, validateOrderEditable } from '../helpers/order.helper';
+import {
+  verifyAndProcessOrderItems,
+  validateOrderEditable,
+  isOrderPastCustomerCutoff,
+} from '../helpers/order.helper';
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { IDistributorRepository } from '../interfaces/repositories/distributor.repository.interface';
 import { ForbiddenError, NotFoundError, BadRequestError } from '../shared/errors/app-error';
@@ -27,6 +31,16 @@ export class OrderService {
     private readonly subscriptionRepository?: ISubscriptionRepository,
   ) {}
 
+  private formatOrderForCustomer(order: OrderWithDetails): OrderWithDetails {
+    if (order.status === 'requested' && isOrderPastCustomerCutoff(order.deliveryDate)) {
+      return {
+        ...order,
+        status: 'packing',
+      };
+    }
+    return order;
+  }
+
   async getOrdersForUser(
     user: { id: string; role: string; permissions?: string[] },
     filters: {
@@ -41,11 +55,21 @@ export class OrderService {
       packerId?: string;
     },
   ): Promise<{ data: OrderWithDetails[]; total: number }> {
+    let result: { data: OrderWithDetails[]; total: number };
     if (!user.permissions?.includes('manage:orders')) {
-      return this.orderRepository.findAll({ ...filters, userId: user.id });
+      result = await this.orderRepository.findAll({ ...filters, userId: user.id });
+    } else {
+      result = await this.orderRepository.findAll(filters);
     }
 
-    return this.orderRepository.findAll(filters);
+    if (user.role === 'customer') {
+      return {
+        data: result.data.map((o) => this.formatOrderForCustomer(o)),
+        total: result.total,
+      };
+    }
+
+    return result;
   }
 
   async getOrderById(
@@ -90,6 +114,10 @@ export class OrderService {
       if (!isLinked) {
         throw new ForbiddenError('You do not have permission to access this order');
       }
+    }
+
+    if (user.role === 'customer') {
+      return this.formatOrderForCustomer(order);
     }
 
     return order;
@@ -160,7 +188,7 @@ export class OrderService {
       }
     } else {
       if (!user.permissions?.includes('manage:orders')) {
-        if (!isLinked) {
+        if (!isLinked && !user.permissions?.includes('update:order_status')) {
           throw new ForbiddenError('You do not have permission to update this order');
         }
 
@@ -263,6 +291,10 @@ export class OrderService {
 
     if (updated && updated.type === 'distributor') {
       this.notificationService.sendOrderToDistributor(updated);
+    }
+
+    if (user.role === 'customer' && updated) {
+      return this.formatOrderForCustomer(updated);
     }
 
     return updated;
@@ -407,6 +439,10 @@ export class OrderService {
       }
     }
 
+    if (user.role === 'customer' && updated) {
+      return this.formatOrderForCustomer(updated);
+    }
+
     return updated;
   }
 
@@ -505,5 +541,11 @@ export class OrderService {
 
   async getDemandDates() {
     return this.orderRepository.getDemandDates();
+  }
+
+  async advanceScheduledOrders(
+    now?: Date,
+  ): Promise<{ onRouteCount: number; coolerPickupCount: number }> {
+    return this.orderRepository.advanceScheduledOrders(now);
   }
 }

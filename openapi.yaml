@@ -447,33 +447,56 @@ paths:
               example:
                 success: true
                 data:
-                  - id: string_value
-                    orderCode: string_value
-                    orderNumber: 123
-                    type: string_value
-                    distributorId: string_value
-                    communicationChannel: string_value
-                    status: string_value
-                    quickbooksInvoiceId: string_value
-                    totalPrice: 123
-                    deliveryFee: 123
-                    deliveryDate: 2026-09-29T12:00:00.000Z
-                    paymentStatus: string_value
-                    stripePaymentIntentId: string_value
-                    deliveryCode: string_value
-                    packerId: string_value
-                    coolerId: string_value
-                    packingStartedAt: 2026-09-29T12:00:00.000Z
-                    coolerReadyAt: 2026-09-29T12:00:00.000Z
-                    loadedAt: 2026-09-29T12:00:00.000Z
-                    receivedAt: 2026-09-29T12:00:00.000Z
-                    validatedAt: 2026-09-29T12:00:00.000Z
-                    createdAt: 2026-09-29T12:00:00.000Z
-                    updatedAt: 2026-09-29T12:00:00.000Z
+                  id: "123e4567-e89b-12d3-a456-426614174000"
+                  orderCode: ORD-1001
+                  orderNumber: 1001
+                  type: standard
+                  distributorId: null
+                  communicationChannel: null
+                  status: requested
+                  quickbooksInvoiceId: null
+                  totalPrice: 7500
+                  deliveryFee: 0
+                  deliveryDate: "2026-10-20T12:00:00.000Z"
+                  paymentStatus: paid
+                  stripePaymentIntentId: pi_123456789
+                  deliveryCode: null
+                  packerId: null
+                  coolerId: null
+                  packingStartedAt: null
+                  coolerReadyAt: null
+                  loadedAt: null
+                  receivedAt: null
+                  validatedAt: null
+                  createdAt: "2026-10-13T10:00:00.000Z"
+                  updatedAt: "2026-10-13T10:00:00.000Z"
+                  items:
+                    - productId: "123e4567-e89b-12d3-a456-426614174020"
+                      name: Grass-fed Ribeye Steak
+                      quantity: 3
+                      price: 2500
+                      cost: 1800
+                      frequency: one_time
+                      unit: lbs
+                      coolerId: null
+                      inventoryRecordId: null
+                      packed: false
+                      picks: null
+                      availableLocations:
+                        - id: "123e4567-e89b-12d3-a456-426614174001"
+                          location: Fridge 1
+                          quantity: 1
+                          expirationDate: "2026-10-20T00:00:00.000Z"
+                        - id: "123e4567-e89b-12d3-a456-426614174002"
+                          location: Fridge 2
+                          quantity: 4
+                          expirationDate: "2026-10-25T00:00:00.000Z"
+                      totalAvailableQuantity: 5
     patch:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
       summary: Edit Order
+      description: Note: For customers, editing or cancelling orders is closed on or after Saturday (3 days prior to delivery) as procurement orders have already been sent to distributors. Customers see 'packing' after the cutoff, while the database keeps 'requested' for internal tracking.
       requestBody:
         content:
           application/json:
@@ -533,6 +556,7 @@ paths:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
       summary: Update Order Status
+      description: Note: For customers, editing or cancelling orders is closed on or after Saturday (3 days prior to delivery) as procurement orders have already been sent to distributors. Customers see 'packing' after the cutoff, while the database keeps 'requested' for internal tracking.
       requestBody:
         content:
           application/json:
@@ -1126,6 +1150,167 @@ paths:
                   validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
+  /api/v1/orders/:id/items/:itemId/pack:
+    patch:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
+      summary: Pack Order Item (Single or Multi-Location Pick)
+      description: Mark an order item as packed and deduct picked quantities from specified inventory locations (or single location).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Order ID
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Product ID
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{authToken}}
+        - name: Content-Type
+          in: header
+          schema:
+            type: string
+          example: application/json
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/packOrderItemSchema"
+            example:
+              coolerId: "123e4567-e89b-12d3-a456-426614174090"
+              packed: true
+              picks:
+                - inventoryRecordId: "123e4567-e89b-12d3-a456-426614174001"
+                  quantity: 1
+                - inventoryRecordId: "123e4567-e89b-12d3-a456-426614174002"
+                  quantity: 2
+      responses:
+        "200":
+          description: Order item successfully packed
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  order:
+                    id: 123e4567-e89b-12d3-a456-426614174000
+                    orderCode: ORD-1001
+                    orderNumber: 1001
+                    type: standard
+                    status: packing
+                    totalPrice: 7500
+                    deliveryFee: 0
+                    deliveryDate: "2026-10-20T12:00:00.000Z"
+                    paymentStatus: paid
+                    packerId: "123e4567-e89b-12d3-a456-426614174010"
+                    packingStartedAt: "2026-10-13T10:00:00.000Z"
+                    items:
+                      - productId: "123e4567-e89b-12d3-a456-426614174020"
+                        name: Grass-fed Ribeye Steak
+                        quantity: 3
+                        price: 2500
+                        cost: 1800
+                        frequency: one_time
+                        unit: lbs
+                        coolerId: "123e4567-e89b-12d3-a456-426614174090"
+                        inventoryRecordId: "123e4567-e89b-12d3-a456-426614174001"
+                        packed: true
+                        picks:
+                          - inventoryRecordId: "123e4567-e89b-12d3-a456-426614174001"
+                            location: Fridge 1
+                            quantity: 1
+                          - inventoryRecordId: "123e4567-e89b-12d3-a456-426614174002"
+                            location: Fridge 2
+                            quantity: 2
+                        availableLocations:
+                          - id: "123e4567-e89b-12d3-a456-426614174001"
+                            location: Fridge 1
+                            quantity: 0
+                            expirationDate: "2026-10-20T00:00:00.000Z"
+                          - id: "123e4567-e89b-12d3-a456-426614174002"
+                            location: Fridge 2
+                            quantity: 3
+                            expirationDate: "2026-10-25T00:00:00.000Z"
+                        totalAvailableQuantity: 3
+  /api/v1/orders/:id/items/:itemId/unpack:
+    patch:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
+      summary: Unpack Order Item
+      description: Unpack an item, clear picks, and restore deducted quantities back to original inventory locations.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Order ID
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Product ID
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{authToken}}
+      responses:
+        "200":
+          description: Order item successfully unpacked and stock restored
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  order:
+                    id: 123e4567-e89b-12d3-a456-426614174000
+                    orderCode: ORD-1001
+                    orderNumber: 1001
+                    type: standard
+                    status: packing
+                    totalPrice: 7500
+                    deliveryFee: 0
+                    deliveryDate: "2026-10-20T12:00:00.000Z"
+                    paymentStatus: paid
+                    packerId: "123e4567-e89b-12d3-a456-426614174010"
+                    packingStartedAt: "2026-10-13T10:00:00.000Z"
+                    items:
+                      - productId: "123e4567-e89b-12d3-a456-426614174020"
+                        name: Grass-fed Ribeye Steak
+                        quantity: 3
+                        price: 2500
+                        cost: 1800
+                        frequency: one_time
+                        unit: lbs
+                        coolerId: null
+                        inventoryRecordId: null
+                        packed: false
+                        picks: null
+                        availableLocations:
+                          - id: "123e4567-e89b-12d3-a456-426614174001"
+                            location: Fridge 1
+                            quantity: 1
+                            expirationDate: "2026-10-20T00:00:00.000Z"
+                          - id: "123e4567-e89b-12d3-a456-426614174002"
+                            location: Fridge 2
+                            quantity: 5
+                            expirationDate: "2026-10-25T00:00:00.000Z"
+                        totalAvailableQuantity: 6
   /api/v1/orders/:id/start-packing:
     post:
       tags:
@@ -3683,6 +3868,34 @@ paths:
                   validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
+                  items:
+                    - productId: "123e4567-e89b-12d3-a456-426614174020"
+                      name: Grass-fed Ribeye Steak
+                      quantity: 3
+                      price: 2500
+                      cost: 1800
+                      frequency: one_time
+                      unit: lbs
+                      coolerId: "123e4567-e89b-12d3-a456-426614174090"
+                      inventoryRecordId: "123e4567-e89b-12d3-a456-426614174001"
+                      packed: true
+                      picks:
+                        - inventoryRecordId: "123e4567-e89b-12d3-a456-426614174001"
+                          location: Fridge 1
+                          quantity: 1
+                        - inventoryRecordId: "123e4567-e89b-12d3-a456-426614174002"
+                          location: Fridge 2
+                          quantity: 2
+                      availableLocations:
+                        - id: "123e4567-e89b-12d3-a456-426614174001"
+                          location: Fridge 1
+                          quantity: 0
+                          expirationDate: "2026-10-20T00:00:00.000Z"
+                        - id: "123e4567-e89b-12d3-a456-426614174002"
+                          location: Fridge 2
+                          quantity: 3
+                          expirationDate: "2026-10-25T00:00:00.000Z"
+                      totalAvailableQuantity: 3
     patch:
       summary: Edit Order
       tags:
@@ -3938,6 +4151,167 @@ paths:
                   validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
+  /api/v1/orders/{id}/items/{itemId}/pack:
+    patch:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
+      summary: Pack Order Item (Single or Multi-Location Pick)
+      description: Mark an order item as packed and deduct picked quantities from specified inventory locations (or single location).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Order ID
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Product ID
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{authToken}}
+        - name: Content-Type
+          in: header
+          schema:
+            type: string
+          example: application/json
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/packOrderItemSchema"
+            example:
+              coolerId: "123e4567-e89b-12d3-a456-426614174090"
+              packed: true
+              picks:
+                - inventoryRecordId: "123e4567-e89b-12d3-a456-426614174001"
+                  quantity: 1
+                - inventoryRecordId: "123e4567-e89b-12d3-a456-426614174002"
+                  quantity: 2
+      responses:
+        "200":
+          description: Order item successfully packed
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  order:
+                    id: 123e4567-e89b-12d3-a456-426614174000
+                    orderCode: ORD-1001
+                    orderNumber: 1001
+                    type: standard
+                    status: packing
+                    totalPrice: 7500
+                    deliveryFee: 0
+                    deliveryDate: "2026-10-20T12:00:00.000Z"
+                    paymentStatus: paid
+                    packerId: "123e4567-e89b-12d3-a456-426614174010"
+                    packingStartedAt: "2026-10-13T10:00:00.000Z"
+                    items:
+                      - productId: "123e4567-e89b-12d3-a456-426614174020"
+                        name: Grass-fed Ribeye Steak
+                        quantity: 3
+                        price: 2500
+                        cost: 1800
+                        frequency: one_time
+                        unit: lbs
+                        coolerId: "123e4567-e89b-12d3-a456-426614174090"
+                        inventoryRecordId: "123e4567-e89b-12d3-a456-426614174001"
+                        packed: true
+                        picks:
+                          - inventoryRecordId: "123e4567-e89b-12d3-a456-426614174001"
+                            location: Fridge 1
+                            quantity: 1
+                          - inventoryRecordId: "123e4567-e89b-12d3-a456-426614174002"
+                            location: Fridge 2
+                            quantity: 2
+                        availableLocations:
+                          - id: "123e4567-e89b-12d3-a456-426614174001"
+                            location: Fridge 1
+                            quantity: 0
+                            expirationDate: "2026-10-20T00:00:00.000Z"
+                          - id: "123e4567-e89b-12d3-a456-426614174002"
+                            location: Fridge 2
+                            quantity: 3
+                            expirationDate: "2026-10-25T00:00:00.000Z"
+                        totalAvailableQuantity: 3
+  /api/v1/orders/{id}/items/{itemId}/unpack:
+    patch:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
+      summary: Unpack Order Item
+      description: Unpack an item, clear picks, and restore deducted quantities back to original inventory locations.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Order ID
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Product ID
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{authToken}}
+      responses:
+        "200":
+          description: Order item successfully unpacked and stock restored
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  order:
+                    id: 123e4567-e89b-12d3-a456-426614174000
+                    orderCode: ORD-1001
+                    orderNumber: 1001
+                    type: standard
+                    status: packing
+                    totalPrice: 7500
+                    deliveryFee: 0
+                    deliveryDate: "2026-10-20T12:00:00.000Z"
+                    paymentStatus: paid
+                    packerId: "123e4567-e89b-12d3-a456-426614174010"
+                    packingStartedAt: "2026-10-13T10:00:00.000Z"
+                    items:
+                      - productId: "123e4567-e89b-12d3-a456-426614174020"
+                        name: Grass-fed Ribeye Steak
+                        quantity: 3
+                        price: 2500
+                        cost: 1800
+                        frequency: one_time
+                        unit: lbs
+                        coolerId: null
+                        inventoryRecordId: null
+                        packed: false
+                        picks: null
+                        availableLocations:
+                          - id: "123e4567-e89b-12d3-a456-426614174001"
+                            location: Fridge 1
+                            quantity: 1
+                            expirationDate: "2026-10-20T00:00:00.000Z"
+                          - id: "123e4567-e89b-12d3-a456-426614174002"
+                            location: Fridge 2
+                            quantity: 5
+                            expirationDate: "2026-10-25T00:00:00.000Z"
+                        totalAvailableQuantity: 6
   /api/v1/orders/{id}/start-packing:
     post:
       summary: Start Packing
@@ -6510,6 +6884,129 @@ components:
               format: uuid
           required:
             - coolerId
+          additionalProperties: false
+      required:
+        - body
+      additionalProperties: false
+    AvailableInventoryLocation:
+      type: object
+      description: Single in-stock inventory location for an item
+      properties:
+        id:
+          type: string
+          format: uuid
+        location:
+          type: string
+          example: Fridge 1
+        quantity:
+          type: number
+          example: 3
+        expirationDate:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2026-10-20T00:00:00.000Z"
+      required:
+        - id
+        - location
+        - quantity
+    ItemPick:
+      type: object
+      description: Record of quantity picked from a specific inventory fridge location
+      properties:
+        inventoryRecordId:
+          type: string
+          format: uuid
+        location:
+          type: string
+          example: Fridge 1
+        quantity:
+          type: number
+          example: 1
+      required:
+        - inventoryRecordId
+        - location
+        - quantity
+    OrderItemWithLocations:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Grass-fed Ribeye Steak
+        quantity:
+          type: number
+          example: 3
+        price:
+          type: number
+          example: 2500
+        cost:
+          type: number
+          example: 1800
+        frequency:
+          type: string
+          enum: [one_time, weekly]
+          example: one_time
+        unit:
+          type: string
+          nullable: true
+          example: lbs
+        coolerId:
+          type: string
+          format: uuid
+          nullable: true
+        inventoryRecordId:
+          type: string
+          format: uuid
+          nullable: true
+        packed:
+          type: boolean
+          example: true
+        picks:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/ItemPick"
+        availableLocations:
+          type: array
+          description: All available fridge locations with in-stock quantities sorted FIFO by expiration date
+          items:
+            $ref: "#/components/schemas/AvailableInventoryLocation"
+        totalAvailableQuantity:
+          type: number
+          description: Total available units across all fridge locations
+          example: 5
+    packOrderItemSchema:
+      type: object
+      properties:
+        body:
+          type: object
+          properties:
+            coolerId:
+              type: string
+              format: uuid
+            inventoryRecordId:
+              type: string
+              format: uuid
+            packed:
+              type: boolean
+            picks:
+              type: array
+              items:
+                type: object
+                properties:
+                  inventoryRecordId:
+                    type: string
+                    format: uuid
+                  quantity:
+                    type: number
+                    exclusiveMinimum: 0
+                required:
+                  - inventoryRecordId
+                  - quantity
+                additionalProperties: false
           additionalProperties: false
       required:
         - body

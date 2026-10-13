@@ -29,5 +29,21 @@ export const startOrderScheduler = () => {
     }
   });
 
+  // Run hourly to process time-based order transitions (advance to on_route on delivery date, cooler_pickup after delivery)
+  cron.schedule('0 * * * *', async () => {
+    try {
+      const result = await orderService.advanceScheduledOrders();
+      if (result.onRouteCount > 0 || result.coolerPickupCount > 0) {
+        logger.info(
+          `Order scheduler: Automatically advanced ${result.onRouteCount} orders to on_route and ${result.coolerPickupCount} orders to cooler_pickup.`,
+        );
+      }
+    } catch (error: unknown) {
+      logger.error(
+        `Error in order scheduler (scheduled order transitions): ${(error as Error).message}`,
+      );
+    }
+  });
+
   logger.info('Order scheduler started. Cron jobs configured.');
 };

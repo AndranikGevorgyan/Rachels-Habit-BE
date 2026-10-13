@@ -101,13 +101,19 @@ export interface IOrderRepository {
   updateOrderItem(
     orderId: string,
     productId: string,
-    updateData: { coolerId?: string | null; inventoryRecordId?: string | null; packed?: boolean },
+    updateData: {
+      coolerId?: string | null;
+      inventoryRecordId?: string | null;
+      packed?: boolean;
+      picks?: { inventoryRecordId: string; location: string; quantity: number }[] | null;
+    },
     tx?: Transaction,
   ): Promise<boolean>;
   countDeliveredOrdersByUserId(userId: string): Promise<number>;
   hasActiveOrdersByUserId(userId: string): Promise<boolean>;
   aggregateDistributorDemand(deliveryDate?: Date): Promise<DistributorDemandItem[]>;
   getDemandDates(): Promise<{ deliveryDate: Date; orderCount: number }[]>;
+  advanceScheduledOrders(now?: Date): Promise<{ onRouteCount: number; coolerPickupCount: number }>;
 }
 
 export interface DistributorDemandItem {

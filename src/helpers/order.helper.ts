@@ -57,15 +57,40 @@ export async function verifyAndProcessOrderItems(
   return { totalPrice, deliveryFee, verifiedItems };
 }
 
+export function isOrderPastCustomerCutoff(
+  deliveryDate: Date | null,
+  now: Date = new Date(),
+): boolean {
+  if (!deliveryDate) return false;
+  const del = new Date(deliveryDate);
+  if (isNaN(del.getTime())) return false;
+
+  // 1. Calculate 3 days before delivery date at start of day (00:00:00)
+  const threeDaysBefore = new Date(del);
+  threeDaysBefore.setDate(threeDaysBefore.getDate() - 3);
+  threeDaysBefore.setHours(0, 0, 0, 0);
+
+  // 2. Also calculate the Saturday prior to the delivery date at start of day (00:00:00)
+  const dayOfWeek = del.getDay(); // 0: Sun, 1: Mon, ..., 6: Sat
+  const daysBackToSaturday = (dayOfWeek + 1) % 7 || 7;
+  const saturdayBefore = new Date(del);
+  saturdayBefore.setDate(saturdayBefore.getDate() - daysBackToSaturday);
+  saturdayBefore.setHours(0, 0, 0, 0);
+
+  // Cutoff is the Saturday prior to delivery (or 3 days before, whichever is earlier)
+  const cutoff = saturdayBefore < threeDaysBefore ? saturdayBefore : threeDaysBefore;
+  return now.getTime() >= cutoff.getTime();
+}
+
 export function validateOrderEditable(
   deliveryDate: Date | null,
   action: 'cancelled' | 'edited' = 'edited',
 ) {
   if (deliveryDate) {
-    const threeDaysFromNow = new Date();
-    threeDaysFromNow.setDate(threeDaysFromNow.getDate() + 3);
-    if (new Date(deliveryDate) <= threeDaysFromNow) {
-      throw new BadRequestError(`Orders cannot be ${action} within 3 days of delivery`);
+    if (isOrderPastCustomerCutoff(deliveryDate)) {
+      throw new BadRequestError(
+        `Orders cannot be ${action} on or after Saturday / within 3 days of delivery as products have already been ordered from distributors`,
+      );
     }
   }
 }
