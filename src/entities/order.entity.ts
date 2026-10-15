@@ -157,6 +157,7 @@ export interface OrderWithDetails extends Order {
     productId: string;
     name: string;
     merchandisingName?: string | null;
+    merchandiseWeight?: string | null;
     quantity: number;
     price: number;
     cost: number;

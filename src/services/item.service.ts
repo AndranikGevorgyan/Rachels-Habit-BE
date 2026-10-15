@@ -66,9 +66,11 @@ export class ItemService {
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { category, ...restInput } = input;
+    const merchandiseWeight = restInput.merchandiseWeight ?? restInput.merchandisingWeight;
 
     const itemData: Partial<Item> = {
       ...restInput,
+      ...(merchandiseWeight !== undefined ? { merchandiseWeight } : {}),
       ...(restInput.photos !== undefined ? { photos: this.normalizePhotos(restInput.photos) } : {}),
       categoryId,
       ...this.calculatePrices(input.buyingPrice, input.contents),
@@ -85,9 +87,11 @@ export class ItemService {
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { category, ...restInput } = input;
+    const merchandiseWeight = restInput.merchandiseWeight ?? restInput.merchandisingWeight;
 
     const itemData: Partial<Item> = {
       ...restInput,
+      ...(merchandiseWeight !== undefined ? { merchandiseWeight } : {}),
       ...(restInput.photos !== undefined ? { photos: this.normalizePhotos(restInput.photos) } : {}),
       ...(categoryId ? { categoryId } : {}),
       ...this.calculatePrices(input.buyingPrice, input.contents),

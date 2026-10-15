@@ -9,6 +9,16 @@ export const createItemSchema = z.object({
   body: z.object({
     name: z.string().min(1, 'Name is required'),
     merchandisingName: z.string().optional().nullable(),
+    merchandiseWeight: z
+      .union([z.string(), z.number()])
+      .transform((v) => (v !== undefined && v !== null ? String(v) : v))
+      .optional()
+      .nullable(),
+    merchandisingWeight: z
+      .union([z.string(), z.number()])
+      .transform((v) => (v !== undefined && v !== null ? String(v) : v))
+      .optional()
+      .nullable(),
     category: z.string().min(1, 'Category name is required'),
     subcategoryId: z.string().uuid('Invalid subcategory ID').optional(),
     description: z.string().optional(),

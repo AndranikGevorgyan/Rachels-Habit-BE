@@ -21,6 +21,7 @@ export const items = pgTable(
     itemCode: varchar('item_code', { length: 50 }).notNull().unique(), // e.g. IT-000001
     name: varchar('name', { length: 255 }).notNull(),
     merchandisingName: varchar('merchandising_name', { length: 255 }),
+    merchandiseWeight: varchar('merchandise_weight', { length: 100 }),
     description: text('description'),
     preOrderInformation: text('pre_order_information'),
     categoryId: uuid('category_id')
