@@ -139,7 +139,9 @@ export class AuthService {
       }
     } else {
       if (process.env.NODE_ENV !== 'development') {
-        throw new InternalServerError('Firebase Admin is not initialized in a non-development environment');
+        throw new InternalServerError(
+          'Firebase Admin is not initialized in a non-development environment',
+        );
       }
     }
 

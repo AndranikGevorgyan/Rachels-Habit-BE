@@ -2,6 +2,7 @@ import { pgTable, uuid, varchar, text, integer, timestamp } from 'drizzle-orm/pg
 
 export const notificationRules = pgTable('notification_rules', {
   id: uuid('id').defaultRandom().primaryKey(),
+  notificationCode: varchar('notification_code', { length: 50 }).unique(),
   title: varchar('title', { length: 255 }).notNull(),
   subtext: text('subtext').notNull(),
   action: varchar('action', { length: 255 }).notNull(),

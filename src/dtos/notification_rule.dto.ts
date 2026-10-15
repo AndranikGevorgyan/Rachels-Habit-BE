@@ -8,6 +8,7 @@ export const CreateNotificationRuleSchema = z.object({
     httpMethod: z.string().min(1, 'HTTP method is required').max(10),
     scheduleDelay: z.number().int().min(0, 'Schedule delay must be positive'),
     scheduleUnit: z.enum(['seconds', 'minutes', 'hours', 'days', 'weeks']).default('minutes'),
+    notificationCode: z.string().max(50).optional(),
   }),
 });
 

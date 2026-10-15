@@ -1,6 +1,7 @@
 import { NotFoundError } from '../shared/errors/app-error';
 import { eq, and } from 'drizzle-orm';
 import { db } from '../db/connection';
+import crypto from 'crypto';
 import {
   notificationRules,
   NotificationRule,
@@ -9,8 +10,17 @@ import {
 import { INotificationRuleRepository } from '../interfaces/repositories/notification_rule.repository.interface';
 
 export class NotificationRuleRepository implements INotificationRuleRepository {
+  generateNotificationCode(): string {
+    const randomHex = crypto.randomBytes(4).toString('hex').toUpperCase();
+    return `NOT-${randomHex}`;
+  }
+
   async create(data: NewNotificationRule): Promise<NotificationRule> {
-    const [result] = await db.insert(notificationRules).values(data).returning();
+    const notificationCode = data.notificationCode || this.generateNotificationCode();
+    const [result] = await db
+      .insert(notificationRules)
+      .values({ ...data, notificationCode })
+      .returning();
     return result;
   }
 
@@ -23,6 +33,15 @@ export class NotificationRuleRepository implements INotificationRuleRepository {
       .select()
       .from(notificationRules)
       .where(eq(notificationRules.id, id))
+      .limit(1);
+    return result || null;
+  }
+
+  async findByCode(code: string): Promise<NotificationRule | null> {
+    const [result] = await db
+      .select()
+      .from(notificationRules)
+      .where(eq(notificationRules.notificationCode, code))
       .limit(1);
     return result || null;
   }

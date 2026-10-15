@@ -111,6 +111,7 @@ export const notificationTriggerMiddleware = (req: Request, res: Response, next:
             scheduledFor,
             data: {
               ruleId: rule.id,
+              notificationCode: rule.notificationCode,
               originalUrl: req.originalUrl,
               params: req.params,
               method: req.method,

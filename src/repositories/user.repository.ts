@@ -279,7 +279,7 @@ export class UserRepository implements IUserRepository {
       .set({ personalPermissions: permissions, updatedAt: new Date() })
       .where(eq(users.id, userId))
       .returning();
-      
+
     if (!updatedUser) {
       throw new NotFoundError(`User with ID ${userId} not found`);
     }

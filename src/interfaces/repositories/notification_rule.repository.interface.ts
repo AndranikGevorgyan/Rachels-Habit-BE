@@ -8,4 +8,6 @@ export interface INotificationRuleRepository {
   findByActionAndMethod(action: string, method: string): Promise<NotificationRule[]>;
   update(id: string, data: Partial<NewNotificationRule>): Promise<NotificationRule | null>;
   delete(id: string): Promise<boolean>;
+  findByCode?(code: string): Promise<NotificationRule | null>;
+  generateNotificationCode?(): string;
 }

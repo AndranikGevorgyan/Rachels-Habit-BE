@@ -17,6 +17,7 @@ export class NotificationRuleService {
       httpMethod: input.httpMethod.toUpperCase(),
       scheduleDelay: input.scheduleDelay,
       scheduleUnit: input.scheduleUnit,
+      notificationCode: input.notificationCode,
     });
   }
 

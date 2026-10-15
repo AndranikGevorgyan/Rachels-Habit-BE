@@ -69,9 +69,7 @@ export class PushService {
       );
     } catch (error: unknown) {
       const errMsg = (error as Error).message || '';
-      logger.error(
-        `Error sending push notification for ${context || 'notification'}: ${errMsg}`,
-      );
+      logger.error(`Error sending push notification for ${context || 'notification'}: ${errMsg}`);
       if (
         errMsg.includes('NotRegistered') ||
         errMsg.includes('registration-token-not-registered') ||
