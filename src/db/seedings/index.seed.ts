@@ -270,6 +270,10 @@ export async function seed() {
       sourceId: source.id,
       buyingPrice: 1500, // 15.00
       costPerUnit: 1500,
+      photos: [
+        { url: 'https://images.unsplash.com/photo-1544025162-d76694265947', isPrimary: true },
+        { url: 'https://images.unsplash.com/photo-1558030006-450675393462', isPrimary: false },
+      ],
     },
     {
       itemCode: 'IT-002',
@@ -280,6 +284,9 @@ export async function seed() {
       sourceId: source.id,
       buyingPrice: 200, // 2.00
       costPerUnit: 200,
+      photos: [
+        { url: 'https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6', isPrimary: true },
+      ],
     },
     {
       itemCode: 'IT-003',
@@ -290,6 +297,9 @@ export async function seed() {
       sourceId: source.id,
       buyingPrice: 150, // 1.50
       costPerUnit: 150,
+      photos: [
+        { url: 'https://images.unsplash.com/photo-1550583724-b2692b85b150', isPrimary: true },
+      ],
     },
   ];
 

@@ -7439,8 +7439,18 @@ components:
               type: string
             photos:
               type: array
+              maxItems: 3
               items:
-                type: string
+                type: object
+                properties:
+                  url:
+                    type: string
+                  isPrimary:
+                    type: boolean
+                    default: false
+                required:
+                  - url
+                additionalProperties: false
             buyingUnit:
               type: string
             buyingPrice:
@@ -7489,8 +7499,18 @@ components:
               type: string
             photos:
               type: array
+              maxItems: 3
               items:
-                type: string
+                type: object
+                properties:
+                  url:
+                    type: string
+                  isPrimary:
+                    type: boolean
+                    default: false
+                required:
+                  - url
+                additionalProperties: false
             buyingUnit:
               type: string
             buyingPrice:

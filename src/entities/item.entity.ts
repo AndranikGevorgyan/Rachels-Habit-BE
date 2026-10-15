@@ -29,7 +29,7 @@ export const items = pgTable(
     subcategoryId: uuid('subcategory_id').references(() => subcategories.id),
 
     // Media
-    photos: jsonb('photos'), // Array of up to 3 photo URLs
+    photos: jsonb('photos').$type<ItemPhoto[]>(), // Array of up to 3 photos with isPrimary flag
 
     // Pricing & Purchase Info
     buyingUnit: varchar('buying_unit', { length: 100 }), // e.g. Case/Box
@@ -57,6 +57,11 @@ export const items = pgTable(
     subcategoryIdx: index('idx_items_subcategory_id').on(t.subcategoryId),
   }),
 );
+
+export interface ItemPhoto {
+  url: string;
+  isPrimary: boolean;
+}
 
 export type Item = typeof items.$inferSelect;
 export type NewItem = typeof items.$inferInsert;

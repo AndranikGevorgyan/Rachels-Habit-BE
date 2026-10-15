@@ -42,6 +42,25 @@ export class ItemService {
     return category.id;
   }
 
+  private normalizePhotos(
+    photos?: { url: string; isPrimary?: boolean }[],
+  ): { url: string; isPrimary: boolean }[] | undefined {
+    if (!photos || photos.length === 0) {
+      return photos as { url: string; isPrimary: boolean }[] | undefined;
+    }
+
+    const sliced = photos.slice(0, 3);
+    const primaryIdx = sliced.findIndex((p) => p.isPrimary);
+
+    if (primaryIdx === -1) {
+      // Default first photo as primary if none specified
+      return sliced.map((p, idx) => ({ url: p.url, isPrimary: idx === 0 }));
+    }
+
+    // Ensure only the selected photo is primary
+    return sliced.map((p, idx) => ({ url: p.url, isPrimary: idx === primaryIdx }));
+  }
+
   async createItem(input: CreateItemInput): Promise<Item> {
     const categoryId = await this.getCategoryIdByName(input.category);
 
@@ -50,6 +69,7 @@ export class ItemService {
 
     const itemData: Partial<Item> = {
       ...restInput,
+      ...(restInput.photos !== undefined ? { photos: this.normalizePhotos(restInput.photos) } : {}),
       categoryId,
       ...this.calculatePrices(input.buyingPrice, input.contents),
     };
@@ -68,6 +88,7 @@ export class ItemService {
 
     const itemData: Partial<Item> = {
       ...restInput,
+      ...(restInput.photos !== undefined ? { photos: this.normalizePhotos(restInput.photos) } : {}),
       ...(categoryId ? { categoryId } : {}),
       ...this.calculatePrices(input.buyingPrice, input.contents),
     };
