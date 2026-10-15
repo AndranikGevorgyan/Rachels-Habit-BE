@@ -56,14 +56,11 @@ export async function verifyAndProcessOrderItems(
 
   if (orderType === 'standard') {
     if (totalPrice < BUSINESS_RULES.MIN_STANDARD_ORDER_SUBTOTAL_CENTS) {
-      throw new BadRequestError('Standard orders must have a minimum subtotal of $25.00');
+      throw new BadRequestError('Standard orders must have a minimum subtotal of $100.00');
     }
   }
 
-  let deliveryFee = 0;
-  if (orderType === 'standard' && totalPrice < BUSINESS_RULES.FREE_DELIVERY_THRESHOLD_CENTS) {
-    deliveryFee = BUSINESS_RULES.STANDARD_DELIVERY_FEE_CENTS;
-  }
+  const deliveryFee = 0; // Delivery is always free
 
   return { totalPrice, deliveryFee, verifiedItems };
 }

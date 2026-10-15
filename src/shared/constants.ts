@@ -27,9 +27,9 @@ export const PRODUCT_CATEGORIES = ['Protein', 'Vegetables', 'Fruits', 'Grain', '
 export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
 
 export const BUSINESS_RULES = {
-  MIN_STANDARD_ORDER_SUBTOTAL_CENTS: 2500, // $25.00
-  FREE_DELIVERY_THRESHOLD_CENTS: 10000, // $100.00
-  STANDARD_DELIVERY_FEE_CENTS: 1000, // $10.00
+  MIN_STANDARD_ORDER_SUBTOTAL_CENTS: 10000, // $100.00
+  FREE_DELIVERY_THRESHOLD_CENTS: 0, // Delivery is always free
+  STANDARD_DELIVERY_FEE_CENTS: 0, // $0.00 (always free)
   OTP_TTL_SECONDS: 3600, // 1 hour
 } as const;
 
