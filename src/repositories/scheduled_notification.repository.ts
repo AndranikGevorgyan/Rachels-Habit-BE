@@ -1,4 +1,4 @@
-import { eq, and, lte, inArray } from 'drizzle-orm';
+import { inArray, sql } from 'drizzle-orm';
 import { db } from '../db/connection';
 import {
   scheduledNotifications,
@@ -20,15 +20,27 @@ export class ScheduledNotificationRepository implements IScheduledNotificationRe
   }
 
   async getPending(now: Date): Promise<ScheduledNotification[]> {
-    return db
-      .select()
-      .from(scheduledNotifications)
-      .where(
-        and(
-          eq(scheduledNotifications.isSent, false),
-          lte(scheduledNotifications.scheduledFor, now),
-        ),
-      );
+    const res = await db.execute(sql`
+      UPDATE scheduled_notifications
+      SET is_sent = true, updated_at = NOW()
+      WHERE id IN (
+        SELECT id FROM scheduled_notifications
+        WHERE is_sent = false AND scheduled_for <= ${now}
+        FOR UPDATE SKIP LOCKED
+      )
+      RETURNING *;
+    `);
+
+    return res.rows.map((row: Record<string, unknown>) => ({
+      id: row.id as string,
+      title: row.title as string,
+      body: row.body as string,
+      data: row.data as Record<string, unknown> | null,
+      scheduledFor: new Date(row.scheduled_for as string | Date),
+      isSent: row.is_sent as boolean,
+      createdAt: new Date(row.created_at as string | Date),
+      updatedAt: new Date(row.updated_at as string | Date),
+    }));
   }
 
   async markAsSent(ids: string[]): Promise<void> {
