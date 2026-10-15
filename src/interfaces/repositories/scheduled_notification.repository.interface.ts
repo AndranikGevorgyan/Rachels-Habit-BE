@@ -7,4 +7,5 @@ export interface IScheduledNotificationRepository {
   getAll(): Promise<ScheduledNotification[]>;
   getPending(now: Date): Promise<ScheduledNotification[]>;
   markAsSent(ids: string[]): Promise<void>;
+  delete(ids: string[]): Promise<void>;
 }

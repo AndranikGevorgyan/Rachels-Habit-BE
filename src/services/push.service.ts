@@ -1,9 +1,12 @@
-import { getMessaging } from 'firebase-admin/messaging';
+import { getMessaging, Message, MulticastMessage } from 'firebase-admin/messaging';
 import { logger } from '../shared/logger';
 import { firebaseApp } from '../config/firebase';
+import { db } from '../db/connection';
+import { users } from '../entities';
+import { eq, inArray } from 'drizzle-orm';
 
 export class PushService {
-  private async sendNotification(
+  async sendNotification(
     pushToken: string | null,
     title: string,
     body: string,
@@ -20,10 +23,43 @@ export class PushService {
       return;
     }
 
-    const message = {
+    const payloadData: { [key: string]: string } = {
+      title,
+      body,
+      ...(data || {}),
+    };
+
+    const message: Message = {
       token: pushToken,
       notification: { title, body },
-      data: data || {},
+      data: payloadData,
+      android: {
+        priority: 'high',
+        notification: {
+          sound: 'default',
+          channelId: 'default',
+          priority: 'high',
+          defaultSound: true,
+          defaultVibrateTimings: true,
+        },
+      },
+      apns: {
+        headers: {
+          'apns-priority': '10',
+          'apns-push-type': 'alert',
+        },
+        payload: {
+          aps: {
+            alert: {
+              title,
+              body,
+            },
+            sound: 'default',
+            badge: 1,
+            contentAvailable: true,
+          },
+        },
+      },
     };
 
     try {
@@ -32,9 +68,22 @@ export class PushService {
         `Sent push notification for ${context || 'notification'} to ${pushToken}. Response: ${response}`,
       );
     } catch (error: unknown) {
+      const errMsg = (error as Error).message || '';
       logger.error(
-        `Error sending push notification for ${context || 'notification'}: ${(error as Error).message}`,
+        `Error sending push notification for ${context || 'notification'}: ${errMsg}`,
       );
+      if (
+        errMsg.includes('NotRegistered') ||
+        errMsg.includes('registration-token-not-registered') ||
+        errMsg.includes('invalid-registration-token')
+      ) {
+        logger.warn(`Push token ${pushToken} is invalid or expired. Clearing from user record.`);
+        try {
+          await db.update(users).set({ pushToken: null }).where(eq(users.pushToken, pushToken));
+        } catch {
+          // ignore DB cleanup errors
+        }
+      }
     }
   }
 
@@ -69,10 +118,43 @@ export class PushService {
       return;
     }
 
-    const message = {
-      notification: { title, body },
-      data: data || {},
+    const payloadData: { [key: string]: string } = {
+      title,
+      body,
+      ...(data || {}),
+    };
+
+    const message: MulticastMessage = {
       tokens: pushTokens,
+      notification: { title, body },
+      data: payloadData,
+      android: {
+        priority: 'high',
+        notification: {
+          sound: 'default',
+          channelId: 'default',
+          priority: 'high',
+          defaultSound: true,
+          defaultVibrateTimings: true,
+        },
+      },
+      apns: {
+        headers: {
+          'apns-priority': '10',
+          'apns-push-type': 'alert',
+        },
+        payload: {
+          aps: {
+            alert: {
+              title,
+              body,
+            },
+            sound: 'default',
+            badge: 1,
+            contentAvailable: true,
+          },
+        },
+      },
     };
 
     try {
@@ -80,6 +162,30 @@ export class PushService {
       logger.info(
         `Sent push notifications to ${pushTokens.length} users. Success: ${response.successCount}, Failed: ${response.failureCount}`,
       );
+
+      const invalidTokens: string[] = [];
+      response.responses.forEach((res, idx) => {
+        if (!res.success && res.error) {
+          const errCode = res.error.code;
+          if (
+            errCode === 'messaging/registration-token-not-registered' ||
+            errCode === 'messaging/invalid-registration-token'
+          ) {
+            invalidTokens.push(pushTokens[idx]);
+          }
+        }
+      });
+      if (invalidTokens.length > 0) {
+        logger.warn(`Clearing ${invalidTokens.length} expired push tokens from database.`);
+        try {
+          await db
+            .update(users)
+            .set({ pushToken: null })
+            .where(inArray(users.pushToken, invalidTokens));
+        } catch {
+          // ignore DB cleanup errors
+        }
+      }
     } catch (error: unknown) {
       logger.error(`Error sending multiple push notifications: ${(error as Error).message}`);
     }

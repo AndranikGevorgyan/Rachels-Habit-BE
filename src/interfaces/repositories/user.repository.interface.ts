@@ -18,6 +18,8 @@ export interface IUserRepository {
   findById(userId: string): Promise<UserWithRole | null>;
   findByIdOrThrow(userId: string): Promise<UserWithRole>;
   getAllPushTokens(): Promise<string[]>;
+  getAllUserIds(): Promise<string[]>;
+  getAllCustomerIds(): Promise<string[]>;
   create(userData: Partial<User>): Promise<UserWithRole>;
   update(userId: string, updateData: Partial<User>): Promise<UserWithRole>;
   deactivate(userId: string): Promise<boolean>;

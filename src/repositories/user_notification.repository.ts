@@ -61,4 +61,9 @@ export class UserNotificationRepository implements IUserNotificationRepository {
 
     return created;
   }
+
+  async createMany(notifications: NewUserNotification[]): Promise<UserNotification[]> {
+    if (notifications.length === 0) return [];
+    return db.insert(userNotifications).values(notifications).returning();
+  }
 }

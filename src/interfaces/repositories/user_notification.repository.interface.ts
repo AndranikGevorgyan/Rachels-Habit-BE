@@ -9,4 +9,5 @@ export interface IUserNotificationRepository {
   markAsRead(id: string, userId: string): Promise<UserNotification | null>;
   markAllAsRead(userId: string): Promise<void>;
   create(notification: NewUserNotification): Promise<UserNotification>;
+  createMany(notifications: NewUserNotification[]): Promise<UserNotification[]>;
 }

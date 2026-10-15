@@ -160,10 +160,27 @@ export class UserRepository implements IUserRepository {
   }
 
   async getAllPushTokens(): Promise<string[]> {
-    const allUsers = await db.select({ pushToken: users.pushToken }).from(users);
-    return allUsers
+    const customerUsers = await db
+      .select({ pushToken: users.pushToken })
+      .from(users)
+      .innerJoin(roles, eq(users.roleId, roles.id))
+      .where(and(eq(roles.name, 'customer'), eq(users.isBlocked, false)));
+    return customerUsers
       .map((u) => u.pushToken)
       .filter((token): token is string => token !== null && token !== '');
+  }
+
+  async getAllUserIds(): Promise<string[]> {
+    return this.getAllCustomerIds();
+  }
+
+  async getAllCustomerIds(): Promise<string[]> {
+    const customers = await db
+      .select({ id: users.id })
+      .from(users)
+      .innerJoin(roles, eq(users.roleId, roles.id))
+      .where(and(eq(roles.name, 'customer'), eq(users.isBlocked, false)));
+    return customers.map((u) => u.id);
   }
 
   async findById(userId: string): Promise<UserWithRole | null> {

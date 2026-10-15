@@ -14,5 +14,6 @@ router.use(requirePermission('manage:notifications'));
 
 router.get('/', catchAsync(controller.getAll));
 router.post('/', validate(createScheduledNotificationSchema), catchAsync(controller.create));
+router.delete('/:id', catchAsync(controller.delete));
 
 export default router;

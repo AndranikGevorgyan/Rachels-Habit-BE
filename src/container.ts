@@ -155,6 +155,7 @@ export const scheduledNotificationService = new ScheduledNotificationService(
   pushService,
   scheduledNotificationRepository,
   userRepository,
+  userNotificationRepository,
 );
 export const notificationRuleService = new NotificationRuleService(notificationRuleRepository);
 export const uploadService = new UploadService();

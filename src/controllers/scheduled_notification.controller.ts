@@ -19,4 +19,10 @@ export class ScheduledNotificationController {
     });
     res.status(201).json({ status: 'success', data: { notification } });
   };
+
+  public delete = async (req: Request, res: Response): Promise<void> => {
+    const { id } = req.params;
+    await this.scheduledNotificationService.delete([id]);
+    res.status(200).json({ status: 'success', message: 'Scheduled notification deleted' });
+  };
 }

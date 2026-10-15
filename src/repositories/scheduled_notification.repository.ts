@@ -39,4 +39,10 @@ export class ScheduledNotificationRepository implements IScheduledNotificationRe
       .set({ isSent: true, updatedAt: new Date() })
       .where(inArray(scheduledNotifications.id, ids));
   }
+
+  async delete(ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+
+    await db.delete(scheduledNotifications).where(inArray(scheduledNotifications.id, ids));
+  }
 }

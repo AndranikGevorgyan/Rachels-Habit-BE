@@ -7,7 +7,7 @@ export const CreateNotificationRuleSchema = z.object({
     action: z.string().min(1, 'Action/Endpoint is required').max(255),
     httpMethod: z.string().min(1, 'HTTP method is required').max(10),
     scheduleDelay: z.number().int().min(0, 'Schedule delay must be positive'),
-    scheduleUnit: z.enum(['minutes', 'hours', 'days', 'weeks']).default('minutes'),
+    scheduleUnit: z.enum(['seconds', 'minutes', 'hours', 'days', 'weeks']).default('minutes'),
   }),
 });
 
