@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, timestamp, index } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, integer, timestamp, index } from 'drizzle-orm/pg-core';
 import { categories } from './category.entity';
 
 export const subcategories = pgTable(
@@ -9,6 +9,7 @@ export const subcategories = pgTable(
       .references(() => categories.id)
       .notNull(),
     name: varchar('name', { length: 100 }).notNull(),
+    position: integer('position').default(0).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },

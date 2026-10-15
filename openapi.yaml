@@ -877,6 +877,57 @@ paths:
                   name: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
+  /api/v1/categories/reorder:
+    patch:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Categories
+      summary: Reorder Categories
+      parameters:
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{adminToken}}
+        - name: Content-Type
+          in: header
+          schema:
+            type: string
+          example: application/json
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - id
+                      - position
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      position:
+                        type: integer
+            example:
+              items:
+                - id: "deb48f3b-d471-488f-81e5-b5059782df06"
+                  position: 1
+                - id: "38f0a8c3-45c4-4518-89d1-efad55f314db"
+                  position: 2
+      responses:
+        "200":
+          description: Categories reordered successfully
+          content:
+            application/json:
+              example:
+                status: success
+                message: Categories reordered successfully
   /api/v1/subcategories:
     get:
       tags:
@@ -998,6 +1049,57 @@ paths:
                   name: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
+  /api/v1/subcategories/reorder:
+    patch:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Subcategories
+      summary: Reorder Subcategories
+      parameters:
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{adminToken}}
+        - name: Content-Type
+          in: header
+          schema:
+            type: string
+          example: application/json
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - id
+                      - position
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      position:
+                        type: integer
+            example:
+              items:
+                - id: "123e4567-e89b-12d3-a456-426614174000"
+                  position: 1
+                - id: "123e4567-e89b-12d3-a456-426614174001"
+                  position: 2
+      responses:
+        "200":
+          description: Subcategories reordered successfully
+          content:
+            application/json:
+              example:
+                status: success
+                message: Subcategories reordered successfully
   /api/v1/orders/:id/assign:
     patch:
       tags:

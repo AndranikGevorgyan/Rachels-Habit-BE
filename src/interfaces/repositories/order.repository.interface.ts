@@ -129,6 +129,7 @@ export interface DistributorDemandItem {
   itemName: string;
   categoryId: string;
   categoryName: string;
+  categoryPosition?: number;
   customerOrderTotal: number;
   inStock: number;
   quantityReceiving: number;

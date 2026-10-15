@@ -170,10 +170,11 @@ export async function seed() {
 
   // 3. Categories
   logger.info('Seeding categories...');
-  for (const c of PRODUCT_CATEGORIES) {
+  for (let i = 0; i < PRODUCT_CATEGORIES.length; i++) {
+    const c = PRODUCT_CATEGORIES[i];
     const [existing] = await db.select().from(categories).where(eq(categories.name, c)).limit(1);
     if (!existing) {
-      await db.insert(categories).values({ name: c });
+      await db.insert(categories).values({ name: c, position: i + 1 });
     }
   }
 

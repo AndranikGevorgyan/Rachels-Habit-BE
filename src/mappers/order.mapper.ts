@@ -20,7 +20,8 @@ export function mapRelationalOrderToDetails(
           merchandisingName?: string | null;
           singleItemUnit?: string | null;
           source?: { id: string; name: string } | null;
-          category?: { name: string } | null;
+          category?: { id?: string; name: string; position?: number } | null;
+          subcategory?: { id?: string; name: string; position?: number } | null;
           inventory?: {
             id: string;
             location?: string | null;
@@ -105,55 +106,77 @@ export function mapRelationalOrderToDetails(
     distributor: order.distributor
       ? { name: order.distributor.name, zipCode: order.distributor.zipCode }
       : null,
-    items: (order.items || []).map((item) => {
-      const inStockInventory = (item.product?.item?.inventory || [])
-        .filter((inv) => inv.status === 'in_stock' && inv.quantity > 0)
-        .sort((a, b) => {
-          if (a.expirationDate && b.expirationDate) {
-            return new Date(a.expirationDate).getTime() - new Date(b.expirationDate).getTime();
-          }
-          if (a.expirationDate) return -1;
-          if (b.expirationDate) return 1;
-          return (a.location || '').localeCompare(b.location || '');
-        });
+    items: (order.items || [])
+      .map((item) => {
+        const inStockInventory = (item.product?.item?.inventory || [])
+          .filter((inv) => inv.status === 'in_stock' && inv.quantity > 0)
+          .sort((a, b) => {
+            if (a.expirationDate && b.expirationDate) {
+              return new Date(a.expirationDate).getTime() - new Date(b.expirationDate).getTime();
+            }
+            if (a.expirationDate) return -1;
+            if (b.expirationDate) return 1;
+            return (a.location || '').localeCompare(b.location || '');
+          });
 
-      const availableLocations = inStockInventory.map((inv) => ({
-        id: inv.id,
-        location: inv.location || 'Unknown',
-        quantity: inv.quantity,
-        expirationDate: inv.expirationDate || null,
-      }));
+        const availableLocations = inStockInventory.map((inv) => ({
+          id: inv.id,
+          location: inv.location || 'Unknown',
+          quantity: inv.quantity,
+          expirationDate: inv.expirationDate || null,
+        }));
 
-      const totalAvailableQuantity = availableLocations.reduce((sum, loc) => sum + loc.quantity, 0);
+        const totalAvailableQuantity = availableLocations.reduce(
+          (sum, loc) => sum + loc.quantity,
+          0,
+        );
 
-      return {
-        productId: item.productId,
-        name: item.product?.merchandisingName || item.product?.item?.merchandisingName || '',
-        merchandisingName:
-          item.product?.merchandisingName || item.product?.item?.merchandisingName || null,
-        quantity: item.quantity,
-        price: item.price,
-        cost: item.cost,
-        frequency: item.frequency || 'one_time',
-        unit: item.product?.item?.singleItemUnit || null,
-        sourceName: item.product?.item?.source?.name || null,
-        sourceId: item.product?.item?.source?.id || null,
-        categoryName: item.product?.item?.category?.name || null,
-        itemCode: item.product?.item?.itemCode || null,
-        itemId: item.product?.item?.id || null,
-        status: item.status || null,
-        reasons: item.reasons || null,
-        evidenceUrls: item.evidenceUrls || null,
-        expirationDate: item.expirationDate || null,
-        coolerId: item.coolerId || null,
-        inventoryRecordId: item.inventoryRecordId || null,
-        packed: item.packed || false,
-        picks: item.picks || null,
-        preOrderInformation: item.preOrderInformation || null,
-        availableLocations,
-        totalAvailableQuantity,
-      };
-    }),
+        return {
+          productId: item.productId,
+          name: item.product?.merchandisingName || item.product?.item?.merchandisingName || '',
+          merchandisingName:
+            item.product?.merchandisingName || item.product?.item?.merchandisingName || null,
+          quantity: item.quantity,
+          price: item.price,
+          cost: item.cost,
+          frequency: item.frequency || 'one_time',
+          unit: item.product?.item?.singleItemUnit || null,
+          sourceName: item.product?.item?.source?.name || null,
+          sourceId: item.product?.item?.source?.id || null,
+          categoryId: item.product?.item?.category?.id || null,
+          categoryName: item.product?.item?.category?.name || null,
+          categoryPosition: item.product?.item?.category?.position ?? null,
+          subcategoryId: item.product?.item?.subcategory?.id || null,
+          subcategoryName: item.product?.item?.subcategory?.name || null,
+          subcategoryPosition: item.product?.item?.subcategory?.position ?? null,
+          itemCode: item.product?.item?.itemCode || null,
+          itemId: item.product?.item?.id || null,
+          status: item.status || null,
+          reasons: item.reasons || null,
+          evidenceUrls: item.evidenceUrls || null,
+          expirationDate: item.expirationDate || null,
+          coolerId: item.coolerId || null,
+          inventoryRecordId: item.inventoryRecordId || null,
+          packed: item.packed || false,
+          picks: item.picks || null,
+          preOrderInformation: item.preOrderInformation || null,
+          availableLocations,
+          totalAvailableQuantity,
+        };
+      })
+      .sort((a, b) => {
+        const catPosA = a.categoryPosition ?? 999999;
+        const catPosB = b.categoryPosition ?? 999999;
+        if (catPosA !== catPosB) return catPosA - catPosB;
+
+        const subPosA = a.subcategoryPosition ?? 999999;
+        const subPosB = b.subcategoryPosition ?? 999999;
+        if (subPosA !== subPosB) return subPosA - subPosB;
+
+        return (a.merchandisingName || a.name || '').localeCompare(
+          b.merchandisingName || b.name || '',
+        );
+      }),
     users: (order.users || []).map((userLink) => ({
       id: userLink.user?.id || '',
       name: userLink.user?.name || '',

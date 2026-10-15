@@ -9,16 +9,23 @@ export class CategoryService {
     return this.categoryRepository.findAll();
   }
 
-  async createCategory(data: { name: string }): Promise<Category> {
-    return this.categoryRepository.create(data.name);
+  async createCategory(data: { name: string; position?: number }): Promise<Category> {
+    return this.categoryRepository.create(data.name, data.position);
   }
 
-  async updateCategory(id: string, data: { name?: string }): Promise<Category | null> {
-    if (!data || !data.name) {
+  async updateCategory(
+    id: string,
+    data: { name?: string; position?: number },
+  ): Promise<Category | null> {
+    if (!data || (data.name === undefined && data.position === undefined)) {
       throw new BadRequestError('No update data provided');
     }
-    const updated = await this.categoryRepository.update(id, data.name);
+    const updated = await this.categoryRepository.update(id, data);
     return updated;
+  }
+
+  async reorderCategories(items: { id: string; position: number }[]): Promise<void> {
+    await this.categoryRepository.bulkUpdatePositions(items);
   }
 
   async deleteCategory(id: string) {

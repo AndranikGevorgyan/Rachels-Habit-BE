@@ -14,6 +14,7 @@ export class CategoryRepository implements ICategoryRepository {
       .select({
         id: categories.id,
         name: categories.name,
+        position: categories.position,
         createdAt: categories.createdAt,
         updatedAt: categories.updatedAt,
         products: sql`coalesce(
@@ -31,52 +32,68 @@ export class CategoryRepository implements ICategoryRepository {
       .leftJoin(productCategories, eq(categories.id, productCategories.categoryId))
       .leftJoin(products, eq(productCategories.productId, products.id))
       .groupBy(categories.id)
-      .orderBy(
-        sql`
-          CASE ${categories.name}
-            WHEN 'Protein' THEN 1
-            WHEN 'Vegetables' THEN 2
-            WHEN 'Fruits' THEN 3
-            WHEN 'Grain' THEN 4
-            WHEN 'Pantry' THEN 5
-            ELSE 6
-          END ASC
-        `,
-        asc(categories.name),
-      );
+      .orderBy(asc(categories.position), asc(categories.name));
 
     return result as CategoryWithProducts[];
   }
 
-  async create(name: string) {
+  async create(name: string, position?: number) {
     const [existing] = await db.select().from(categories).where(eq(categories.name, name)).limit(1);
 
     if (existing) {
       throw new BadRequestError(`Category ${name} already exists`);
     }
 
-    const [category] = await db.insert(categories).values({ name }).returning();
+    let finalPos = position;
+    if (finalPos === undefined) {
+      const [maxPos] = await db
+        .select({ max: sql<number>`COALESCE(MAX(${categories.position}), 0)` })
+        .from(categories);
+      finalPos = Number(maxPos?.max ?? 0) + 1;
+    }
+
+    const [category] = await db.insert(categories).values({ name, position: finalPos }).returning();
     return category;
   }
 
-  async update(id: string, name: string) {
-    const [existing] = await db
-      .select()
-      .from(categories)
-      .where(sql`${categories.name} = ${name} AND ${categories.id} != ${id}`)
-      .limit(1);
+  async update(id: string, data: string | { name?: string; position?: number }) {
+    const name = typeof data === 'string' ? data : data.name;
+    const position = typeof data === 'object' ? data.position : undefined;
 
-    if (existing) {
-      throw new BadRequestError(`Category ${name} already exists`);
+    if (name) {
+      const [existing] = await db
+        .select()
+        .from(categories)
+        .where(sql`${categories.name} = ${name} AND ${categories.id} != ${id}`)
+        .limit(1);
+
+      if (existing) {
+        throw new BadRequestError(`Category ${name} already exists`);
+      }
     }
+
+    const updatePayload: Record<string, unknown> = { updatedAt: new Date() };
+    if (name !== undefined) updatePayload.name = name;
+    if (position !== undefined) updatePayload.position = position;
 
     const [updated] = await db
       .update(categories)
-      .set({ name, updatedAt: new Date() })
+      .set(updatePayload)
       .where(eq(categories.id, id))
       .returning();
 
     return updated || null;
+  }
+
+  async bulkUpdatePositions(updates: { id: string; position: number }[]): Promise<void> {
+    await db.transaction(async (tx) => {
+      for (const update of updates) {
+        await tx
+          .update(categories)
+          .set({ position: update.position, updatedAt: new Date() })
+          .where(eq(categories.id, update.id));
+      }
+    });
   }
 
   async delete(id: string) {

@@ -18,40 +18,60 @@ export class InventoryService {
     const rawInventory = await this.inventoryRepository.findAll(filters);
 
     // Grouping by Category -> Subcategory -> Item Name
-    const categoryMap = new Map<string, Map<string, Map<string, unknown[]>>>();
+    const categoryMap = new Map<
+      string,
+      {
+        position: number;
+        subcategoriesMap: Map<string, { position: number; itemMap: Map<string, unknown[]> }>;
+      }
+    >();
 
     for (const record of rawInventory) {
       const categoryName = (record.category as string) || 'Uncategorized';
+      const categoryPosition = (record.categoryPosition as number) ?? 999999;
       const subcategoryName = (record.subcategory as string) || 'General';
+      const subcategoryPosition = (record.subcategoryPosition as number) ?? 999999;
       const itemName = (record.itemName as string) || 'Unknown Item';
 
       if (!categoryMap.has(categoryName)) {
-        categoryMap.set(categoryName, new Map<string, Map<string, unknown[]>>());
+        categoryMap.set(categoryName, {
+          position: categoryPosition,
+          subcategoriesMap: new Map(),
+        });
       }
-      const subcategoryMap = categoryMap.get(categoryName)!;
+      const catEntry = categoryMap.get(categoryName)!;
+      catEntry.position = Math.min(catEntry.position, categoryPosition);
 
-      if (!subcategoryMap.has(subcategoryName)) {
-        subcategoryMap.set(subcategoryName, new Map<string, unknown[]>());
+      if (!catEntry.subcategoriesMap.has(subcategoryName)) {
+        catEntry.subcategoriesMap.set(subcategoryName, {
+          position: subcategoryPosition,
+          itemMap: new Map(),
+        });
       }
-      const itemMap = subcategoryMap.get(subcategoryName)!;
+      const subEntry = catEntry.subcategoriesMap.get(subcategoryName)!;
+      subEntry.position = Math.min(subEntry.position, subcategoryPosition);
 
-      if (!itemMap.has(itemName)) {
-        itemMap.set(itemName, []);
+      if (!subEntry.itemMap.has(itemName)) {
+        subEntry.itemMap.set(itemName, []);
       }
-      itemMap.get(itemName)!.push(record);
+      subEntry.itemMap.get(itemName)!.push(record);
     }
 
-    // Convert Map structure to Arrays for JSON response
-    const groupedInventory = Array.from(categoryMap.entries()).map(([category, subMap]) => ({
-      category,
-      subcategories: Array.from(subMap.entries()).map(([subcategory, itemMap]) => ({
-        subcategory,
-        items: Array.from(itemMap.entries()).map(([itemName, records]) => ({
-          itemName,
-          records,
-        })),
-      })),
-    }));
+    // Convert Map structure to Arrays for JSON response, sorted by category and subcategory position
+    const groupedInventory = Array.from(categoryMap.entries())
+      .sort((a, b) => a[1].position - b[1].position)
+      .map(([category, catData]) => ({
+        category,
+        subcategories: Array.from(catData.subcategoriesMap.entries())
+          .sort((a, b) => a[1].position - b[1].position)
+          .map(([subcategory, subData]) => ({
+            subcategory,
+            items: Array.from(subData.itemMap.entries()).map(([itemName, records]) => ({
+              itemName,
+              records,
+            })),
+          })),
+      }));
 
     return groupedInventory;
   }

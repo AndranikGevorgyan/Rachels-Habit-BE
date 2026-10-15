@@ -510,6 +510,7 @@ export class OrderService {
         sourceObj.categoriesMap.set(categoryId, {
           id: categoryId,
           name: categoryName,
+          position: item.categoryPosition ?? 999999,
           items: [],
         });
       }
@@ -527,12 +528,21 @@ export class OrderService {
         id: src.id,
         name: src.name,
         subtotal: src.subtotal,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        categories: Array.from(src.categoriesMap.values()).map((cat: any) => ({
-          id: cat.id,
-          name: cat.name,
-          items: cat.items,
-        })),
+        categories: (
+          Array.from(src.categoriesMap.values()) as {
+            id: string;
+            name: string;
+            position: number;
+            items: unknown[];
+          }[]
+        )
+          .sort((a, b) => (a.position ?? 999999) - (b.position ?? 999999))
+          .map((cat) => ({
+            id: cat.id,
+            name: cat.name,
+            position: cat.position,
+            items: cat.items,
+          })),
       })),
     }));
 

@@ -2,8 +2,11 @@ import { Router } from 'express';
 import { categoryService } from '../container';
 import { CategoryController } from '../controllers/category.controller';
 import { validate } from '../middlewares/validation.middleware';
-import { createCategorySchema } from '../dtos/category.dto';
-import { updateCategorySchema } from '../dtos/category.dto';
+import {
+  createCategorySchema,
+  updateCategorySchema,
+  reorderCategoriesSchema,
+} from '../dtos/category.dto';
 import { catchAsync } from '../middlewares/async.middleware';
 import { authenticate, requirePermission } from '../middlewares/auth.middleware';
 
@@ -11,6 +14,13 @@ const router = Router();
 const categoryController = new CategoryController(categoryService);
 
 router.get('/', catchAsync(categoryController.getCategories));
+router.patch(
+  '/reorder',
+  authenticate,
+  requirePermission('manage:categories'),
+  validate(reorderCategoriesSchema),
+  catchAsync(categoryController.reorderCategories),
+);
 router.post(
   '/',
   authenticate,

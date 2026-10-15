@@ -164,7 +164,12 @@ export interface OrderWithDetails extends Order {
     unit?: string | null;
     sourceName?: string | null;
     sourceId?: string | null;
+    categoryId?: string | null;
     categoryName?: string | null;
+    categoryPosition?: number | null;
+    subcategoryId?: string | null;
+    subcategoryName?: string | null;
+    subcategoryPosition?: number | null;
     itemCode?: string | null;
     itemId?: string | null;
     status?: 'accepted' | 'rejected' | null;

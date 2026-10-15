@@ -29,6 +29,18 @@ export class SubcategoryController {
       .json({ status: 'success', data: subcategory, message: 'Subcategory updated successfully' });
   };
 
+  reorderSubcategories = async (
+    req: Request<unknown, unknown, { items: { id: string; position: number }[] }>,
+    res: Response,
+  ) => {
+    const { items } = req.body;
+    await this.subcategoryService.reorderSubcategories(items);
+    res.status(200).json({
+      status: 'success',
+      message: 'Subcategories reordered successfully',
+    });
+  };
+
   deleteSubcategory = async (req: Request, res: Response) => {
     const { id } = req.params;
     await this.subcategoryService.deleteSubcategory(id);

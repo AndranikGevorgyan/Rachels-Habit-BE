@@ -29,6 +29,18 @@ export class CategoryController {
     });
   };
 
+  reorderCategories = async (
+    req: Request<unknown, unknown, { items: { id: string; position: number }[] }>,
+    res: Response,
+  ): Promise<void> => {
+    const { items } = req.body;
+    await this.categoryService.reorderCategories(items);
+    res.status(200).json({
+      status: 'success',
+      message: 'Categories reordered successfully',
+    });
+  };
+
   deleteCategory = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
     const { id } = req.params;
     await this.categoryService.deleteCategory(id);

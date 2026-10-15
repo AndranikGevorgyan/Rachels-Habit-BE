@@ -104,7 +104,7 @@ export class OrderRepository implements IOrderRepository {
             product: {
               with: {
                 item: {
-                  with: { source: true, category: true, inventory: true },
+                  with: { source: true, category: true, subcategory: true, inventory: true },
                 },
               },
             },
@@ -278,7 +278,7 @@ export class OrderRepository implements IOrderRepository {
             product: {
               with: {
                 item: {
-                  with: { source: true, category: true, inventory: true },
+                  with: { source: true, category: true, subcategory: true, inventory: true },
                 },
               },
             },
@@ -313,7 +313,7 @@ export class OrderRepository implements IOrderRepository {
             product: {
               with: {
                 item: {
-                  with: { source: true, category: true, inventory: true },
+                  with: { source: true, category: true, subcategory: true, inventory: true },
                 },
               },
             },
@@ -406,7 +406,7 @@ export class OrderRepository implements IOrderRepository {
             product: {
               with: {
                 item: {
-                  with: { source: true, category: true, inventory: true },
+                  with: { source: true, category: true, subcategory: true, inventory: true },
                 },
               },
             },
@@ -533,7 +533,7 @@ export class OrderRepository implements IOrderRepository {
             product: {
               with: {
                 item: {
-                  with: { source: true, category: true, inventory: true },
+                  with: { source: true, category: true, subcategory: true, inventory: true },
                 },
               },
             },
@@ -740,6 +740,7 @@ export class OrderRepository implements IOrderRepository {
           i.name as "itemName",
           c.id as "categoryId",
           c.name as "categoryName",
+          c.position as "categoryPosition",
           d.id as "distributorId",
           d.name as "distributorName",
           s.id as "sourceId",
@@ -795,6 +796,7 @@ export class OrderRepository implements IOrderRepository {
       itemName: r.itemName,
       categoryId: r.categoryId,
       categoryName: r.categoryName,
+      categoryPosition: Number(r.categoryPosition) || 0,
       customerOrderTotal: Number(r.customerOrderTotal) || 0,
       inStock: Number(r.inStock) || 0,
       quantityReceiving: Number(r.quantityReceiving) || 0,

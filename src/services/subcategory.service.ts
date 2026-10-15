@@ -9,6 +9,7 @@ export class SubcategoryService {
     return this.subcategoryRepository.create({
       name: data.name,
       categoryId: data.categoryId,
+      position: data.position,
     });
   }
 
@@ -22,6 +23,10 @@ export class SubcategoryService {
       throw new NotFoundError('Subcategory not found');
     }
     return this.subcategoryRepository.update(id, data);
+  }
+
+  async reorderSubcategories(items: { id: string; position: number }[]): Promise<void> {
+    await this.subcategoryRepository.bulkUpdatePositions(items);
   }
 
   async deleteSubcategory(id: string) {

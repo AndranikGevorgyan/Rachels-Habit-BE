@@ -6,7 +6,8 @@ import { logger } from '../shared/logger';
 async function seedCategories() {
   logger.info('Seeding categories...');
   try {
-    for (const catName of PRODUCT_CATEGORIES) {
+    for (let i = 0; i < PRODUCT_CATEGORIES.length; i++) {
+      const catName = PRODUCT_CATEGORIES[i];
       // Check if it exists
       const existing = await db.query.categories.findFirst({
         where: (categories, { eq }) => eq(categories.name, catName),
@@ -15,8 +16,9 @@ async function seedCategories() {
       if (!existing) {
         await db.insert(categories).values({
           name: catName,
+          position: i + 1,
         });
-        logger.info(`Inserted category: ${catName}`);
+        logger.info(`Inserted category: ${catName} (position: ${i + 1})`);
       } else {
         logger.info(`Category already exists: ${catName}`);
       }
