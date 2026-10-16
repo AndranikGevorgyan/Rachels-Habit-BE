@@ -6,7 +6,12 @@ export interface CategoryWithProducts {
   position: number;
   createdAt: Date;
   updatedAt: Date;
-  products: { id: string; name: string; isLive: boolean }[];
+  products: {
+    id: string;
+    name: string;
+    isLive: boolean;
+    merchandiseWeight: string;
+  }[];
 }
 
 export interface ICategoryRepository {

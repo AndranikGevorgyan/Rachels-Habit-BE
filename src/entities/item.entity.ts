@@ -9,10 +9,10 @@ import {
   index,
   boolean,
 } from 'drizzle-orm/pg-core';
-import { distributors } from './distributor.entity';
-import { sources } from './source.entity';
-import { categories } from './category.entity';
-import { subcategories } from './subcategory.entity';
+import { distributors, Distributor } from './distributor.entity';
+import { sources, Source } from './source.entity';
+import { categories, Category } from './category.entity';
+import { subcategories, Subcategory } from './subcategory.entity';
 
 export const items = pgTable(
   'items',
@@ -40,10 +40,10 @@ export const items = pgTable(
     costPerUnit: integer('cost_per_unit').default(0).notNull(), // calculated
 
     // Relationships
-    distributorId: uuid('distributor_id')
-      .references(() => distributors.id)
-      .notNull(),
-    sourceId: uuid('source_id').references(() => sources.id), // optional or required based on business logic
+    distributorId: uuid('distributor_id').references(() => distributors.id, {
+      onDelete: 'set null',
+    }),
+    sourceId: uuid('source_id').references(() => sources.id, { onDelete: 'set null' }), // optional or required based on business logic
 
     // Soft Delete
     isArchived: boolean('is_archived').default(false).notNull(),
@@ -64,5 +64,10 @@ export interface ItemPhoto {
   isPrimary: boolean;
 }
 
-export type Item = typeof items.$inferSelect;
+export type Item = typeof items.$inferSelect & {
+  category?: Category | null;
+  subcategory?: Subcategory | null;
+  distributor?: Distributor | null;
+  source?: Source | null;
+};
 export type NewItem = typeof items.$inferInsert;

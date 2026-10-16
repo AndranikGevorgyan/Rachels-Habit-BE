@@ -4,8 +4,10 @@ import {
   UpdateDistributorInput,
   GetDistributorsQueryInput,
 } from '../dtos/distributor.dto';
-import { Distributor } from '../entities';
-import { NotFoundError } from '../shared/errors/app-error';
+import { Distributor, items, users } from '../entities';
+import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
+import { db } from '../db/connection';
+import { and, eq } from 'drizzle-orm';
 import crypto from 'crypto';
 
 export class DistributorService {
@@ -41,6 +43,22 @@ export class DistributorService {
     if (!distributor) {
       throw new NotFoundError(`Distributor with ID ${id} not found`);
     }
+
+    const [activeItem] = await db
+      .select({ id: items.id })
+      .from(items)
+      .where(and(eq(items.distributorId, id), eq(items.isArchived, false)))
+      .limit(1);
+
+    if (activeItem) {
+      throw new BadRequestError(
+        'Cannot delete distributor as it has connection with active item(s)',
+      );
+    }
+
+    // Disconnect any users assigned to this distributor
+    await db.update(users).set({ distributorId: null }).where(eq(users.distributorId, id));
+
     await this.distributorRepository.delete(id);
   }
 }

@@ -63,9 +63,9 @@ export class ItemRepository implements IItemRepository {
     }
 
     const results = await query;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return results.map((r: any) => ({
+    return results.map((r) => ({
       ...r.item,
+      merchandiseWeight: r.item.merchandiseWeight || '',
       category: r.category,
       subcategory: r.subcategory,
       distributor: r.distributor,
@@ -83,8 +83,12 @@ export class ItemRepository implements IItemRepository {
         source: true,
       },
     });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (result as any) || null;
+
+    if (!result) return null;
+    return {
+      ...result,
+      merchandiseWeight: result.merchandiseWeight || '',
+    };
   }
   async findByIdOrThrow(id: string): Promise<Item> {
     const record = await this.findById(id);
@@ -94,7 +98,10 @@ export class ItemRepository implements IItemRepository {
 
   async create(data: NewItem): Promise<Item> {
     const [created] = await db.insert(items).values(data).returning();
-    return created;
+    return {
+      ...created,
+      merchandiseWeight: created.merchandiseWeight || '',
+    };
   }
 
   async update(id: string, data: Partial<Item>): Promise<Item | null> {
@@ -103,7 +110,11 @@ export class ItemRepository implements IItemRepository {
       .set({ ...data, updatedAt: new Date() })
       .where(eq(items.id, id))
       .returning();
-    return updated || null;
+    if (!updated) return null;
+    return {
+      ...updated,
+      merchandiseWeight: updated.merchandiseWeight || '',
+    };
   }
 
   async delete(id: string): Promise<void> {

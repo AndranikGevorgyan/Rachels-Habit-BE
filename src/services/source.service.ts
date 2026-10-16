@@ -1,7 +1,9 @@
 import { ISourceRepository } from '../interfaces/repositories/source.repository.interface';
 import { CreateSourceInput, UpdateSourceInput, GetSourcesQueryInput } from '../dtos/source.dto';
-import { Source } from '../entities';
-import { NotFoundError } from '../shared/errors/app-error';
+import { Source, items } from '../entities';
+import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
+import { db } from '../db/connection';
+import { and, eq } from 'drizzle-orm';
 import crypto from 'crypto';
 
 export class SourceService {
@@ -37,6 +39,17 @@ export class SourceService {
     if (!source) {
       throw new NotFoundError(`Source with ID ${id} not found`);
     }
+
+    const [activeItem] = await db
+      .select({ id: items.id })
+      .from(items)
+      .where(and(eq(items.sourceId, id), eq(items.isArchived, false)))
+      .limit(1);
+
+    if (activeItem) {
+      throw new BadRequestError('Cannot delete source as it has connection with active item(s)');
+    }
+
     await this.sourceRepository.delete(id);
   }
 }

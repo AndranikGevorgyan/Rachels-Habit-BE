@@ -17,7 +17,9 @@ export const subscriptions = pgTable('subscriptions', {
   userId: uuid('user_id')
     .references(() => users.id, { onDelete: 'cascade' })
     .notNull(),
-  distributorId: uuid('distributor_id').references(() => distributors.id),
+  distributorId: uuid('distributor_id').references(() => distributors.id, {
+    onDelete: 'set null',
+  }),
   type: varchar('type', { length: 50 })
     .$type<'standard' | 'distributor'>()
     .default('standard')

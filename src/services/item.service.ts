@@ -1,10 +1,10 @@
 import { IItemRepository } from '../interfaces/repositories/item.repository.interface';
 import { CreateItemInput, UpdateItemInput, GetItemsQueryInput } from '../dtos/item.dto';
-import { Item, NewItem, categories } from '../entities';
+import { Item, NewItem, categories, products } from '../entities';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import crypto from 'crypto';
 import { db } from '../db/connection';
-import { ilike } from 'drizzle-orm';
+import { ilike, eq } from 'drizzle-orm';
 
 export class ItemService {
   constructor(private readonly itemRepository: IItemRepository) {}
@@ -64,19 +64,43 @@ export class ItemService {
   async createItem(input: CreateItemInput): Promise<Item> {
     const categoryId = await this.getCategoryIdByName(input.category);
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { category, ...restInput } = input;
-    const merchandiseWeight = restInput.merchandiseWeight ?? restInput.merchandisingWeight;
+    const rawWeight =
+      input.merchandiseWeight ??
+      input.merchandisingWeight ??
+      input.merchandise_weight ??
+      input.merchandising_weight ??
+      input.merchendiseWeight ??
+      input.merchendiseweight ??
+      input.merchandiseweight ??
+      input.merchendisingWeight ??
+      input.merchendising_weight ??
+      input.weight;
 
-    const itemData: Partial<Item> = {
-      ...restInput,
-      ...(merchandiseWeight !== undefined ? { merchandiseWeight } : {}),
-      ...(restInput.photos !== undefined ? { photos: this.normalizePhotos(restInput.photos) } : {}),
+    const merchandiseWeight =
+      rawWeight !== undefined && rawWeight !== null && String(rawWeight).trim() !== ''
+        ? String(rawWeight).trim()
+        : null;
+
+    const itemData: NewItem = {
+      itemCode: `IT-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+      name: input.name,
+      merchandisingName: input.merchandisingName ?? null,
+      merchandiseWeight,
+      description: input.description ?? null,
+      preOrderInformation: input.preOrderInformation ?? null,
       categoryId,
+      subcategoryId: input.subcategoryId ?? null,
+      photos: input.photos ? this.normalizePhotos(input.photos) : undefined,
+      buyingUnit: input.buyingUnit ?? null,
+      buyingPrice: input.buyingPrice ?? 0,
+      contents: input.contents ?? 1,
+      singleItemUnit: input.singleItemUnit ?? null,
+      distributorId: input.distributorId,
+      sourceId: input.sourceId ?? null,
       ...this.calculatePrices(input.buyingPrice, input.contents),
     };
-    itemData.itemCode = `IT-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
-    return this.itemRepository.create(itemData as NewItem);
+
+    return this.itemRepository.create(itemData);
   }
 
   async updateItem(itemId: string, input: UpdateItemInput): Promise<Item> {
@@ -85,17 +109,47 @@ export class ItemService {
       categoryId = await this.getCategoryIdByName(input.category);
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { category, ...restInput } = input;
-    const merchandiseWeight = restInput.merchandiseWeight ?? restInput.merchandisingWeight;
+    const weightValues = [
+      input.merchandiseWeight,
+      input.merchandisingWeight,
+      input.merchandise_weight,
+      input.merchandising_weight,
+      input.merchendiseWeight,
+      input.merchendiseweight,
+      input.merchandiseweight,
+      input.merchendisingWeight,
+      input.merchendising_weight,
+      input.weight,
+    ];
+    const hasWeight = weightValues.some((v) => v !== undefined);
 
-    const itemData: Partial<Item> = {
-      ...restInput,
-      ...(merchandiseWeight !== undefined ? { merchandiseWeight } : {}),
-      ...(restInput.photos !== undefined ? { photos: this.normalizePhotos(restInput.photos) } : {}),
-      ...(categoryId ? { categoryId } : {}),
-      ...this.calculatePrices(input.buyingPrice, input.contents),
-    };
+    let merchandiseWeight: string | null | undefined = undefined;
+    if (hasWeight) {
+      const rawWeight = weightValues.find((v) => v !== undefined);
+      merchandiseWeight =
+        rawWeight !== undefined && rawWeight !== null && String(rawWeight).trim() !== ''
+          ? String(rawWeight).trim()
+          : null;
+    }
+
+    const itemData: Partial<Item> = {};
+    if (input.name !== undefined) itemData.name = input.name;
+    if (input.merchandisingName !== undefined) itemData.merchandisingName = input.merchandisingName;
+    if (input.description !== undefined) itemData.description = input.description;
+    if (input.preOrderInformation !== undefined)
+      itemData.preOrderInformation = input.preOrderInformation;
+    if (categoryId !== undefined) itemData.categoryId = categoryId;
+    if (input.subcategoryId !== undefined) itemData.subcategoryId = input.subcategoryId;
+    if (input.buyingUnit !== undefined) itemData.buyingUnit = input.buyingUnit;
+    if (input.buyingPrice !== undefined) itemData.buyingPrice = input.buyingPrice;
+    if (input.contents !== undefined) itemData.contents = input.contents;
+    if (input.singleItemUnit !== undefined) itemData.singleItemUnit = input.singleItemUnit;
+    if (input.distributorId !== undefined) itemData.distributorId = input.distributorId;
+    if (input.sourceId !== undefined) itemData.sourceId = input.sourceId;
+    if (input.photos !== undefined) itemData.photos = this.normalizePhotos(input.photos);
+    if (hasWeight) itemData.merchandiseWeight = merchandiseWeight;
+    Object.assign(itemData, this.calculatePrices(input.buyingPrice, input.contents));
+
     const updated = await this.itemRepository.update(itemId, itemData);
     if (!updated) {
       throw new NotFoundError(`Item with ID ${itemId} not found`);
@@ -109,5 +163,11 @@ export class ItemService {
       throw new NotFoundError(`Item with ID ${itemId} not found`);
     }
     await this.itemRepository.delete(itemId);
+
+    // Also archive and hide any products linked to this item
+    await db
+      .update(products)
+      .set({ isArchived: true, isLive: false, updatedAt: new Date() })
+      .where(eq(products.itemId, itemId));
   }
 }

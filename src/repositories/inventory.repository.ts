@@ -57,7 +57,7 @@ export class InventoryRepository implements IInventoryRepository {
       buyingPrice: inv.item?.buyingPrice || 0,
       quantity: inv.quantity,
       unit: inv.item?.singleItemUnit || inv.item?.buyingUnit || null,
-      merchandiseWeight: inv.item?.merchandiseWeight || null,
+      merchandiseWeight: inv.item?.merchandiseWeight || '',
       location: inv.location,
       expirationDate: inv.expirationDate,
       address: inv.item?.distributor?.address || null,

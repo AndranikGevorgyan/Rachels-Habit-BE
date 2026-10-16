@@ -27,7 +27,9 @@ export const orders = pgTable('orders', {
     .$type<'standard' | 'distributor'>()
     .default('standard')
     .notNull(),
-  distributorId: uuid('distributor_id').references(() => distributors.id),
+  distributorId: uuid('distributor_id').references(() => distributors.id, {
+    onDelete: 'set null',
+  }),
   communicationChannel: varchar('communication_channel', { length: 50 }).$type<'quickbooks'>(),
   status: varchar('status', { length: 50 })
     .$type<
@@ -157,7 +159,7 @@ export interface OrderWithDetails extends Order {
     productId: string;
     name: string;
     merchandisingName?: string | null;
-    merchandiseWeight?: string | null;
+    merchandiseWeight?: string;
     quantity: number;
     price: number;
     cost: number;

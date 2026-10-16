@@ -72,7 +72,20 @@ export class ProductRepository implements IProductRepository {
       query.where(and(...conditions));
     }
 
-    return await query;
+    const rows = await query;
+    return rows.map((r) => {
+      const weight = r.item?.merchandiseWeight || '';
+      return {
+        ...r,
+        merchandiseWeight: weight,
+        item: r.item
+          ? {
+              ...r.item,
+              merchandiseWeight: weight,
+            }
+          : null,
+      };
+    });
   }
 
   async findById(id: string): Promise<Record<string, unknown> | null> {
@@ -83,7 +96,18 @@ export class ProductRepository implements IProductRepository {
       },
     });
 
-    return result || null;
+    if (!result) return null;
+    const weight = result.item?.merchandiseWeight || '';
+    return {
+      ...result,
+      merchandiseWeight: weight,
+      item: result.item
+        ? {
+            ...result.item,
+            merchandiseWeight: weight,
+          }
+        : null,
+    };
   }
 
   async findByIds(ids: string[]): Promise<Product[]> {

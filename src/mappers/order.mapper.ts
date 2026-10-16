@@ -137,7 +137,7 @@ export function mapRelationalOrderToDetails(
           name: item.product?.merchandisingName || item.product?.item?.merchandisingName || '',
           merchandisingName:
             item.product?.merchandisingName || item.product?.item?.merchandisingName || null,
-          merchandiseWeight: item.product?.item?.merchandiseWeight || null,
+          merchandiseWeight: item.product?.item?.merchandiseWeight || '',
           quantity: item.quantity,
           price: item.price,
           cost: item.cost,

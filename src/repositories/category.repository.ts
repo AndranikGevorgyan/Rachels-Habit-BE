@@ -1,5 +1,5 @@
 import { db } from '../db/connection';
-import { categories, products, productCategories } from '../entities';
+import { categories, products, productCategories, items } from '../entities';
 import { eq, sql, asc } from 'drizzle-orm';
 import { BadRequestError } from '../shared/errors/app-error';
 
@@ -22,7 +22,8 @@ export class CategoryRepository implements ICategoryRepository {
             json_build_object(
               'id', ${products.id},
               'name', ${products.merchandisingName},
-              'isLive', ${products.isLive}
+              'isLive', ${products.isLive},
+              'merchandiseWeight', coalesce(${items.merchandiseWeight}, '')
             )
           ) filter (where ${products.id} is not null),
           '[]'::json
@@ -31,6 +32,7 @@ export class CategoryRepository implements ICategoryRepository {
       .from(categories)
       .leftJoin(productCategories, eq(categories.id, productCategories.categoryId))
       .leftJoin(products, eq(productCategories.productId, products.id))
+      .leftJoin(items, eq(products.itemId, items.id))
       .groupBy(categories.id)
       .orderBy(asc(categories.position), asc(categories.name));
 

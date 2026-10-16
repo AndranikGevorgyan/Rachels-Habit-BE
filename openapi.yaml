@@ -7534,6 +7534,9 @@ components:
             merchandiseWeight:
               type: string
               nullable: true
+            merchandisingWeight:
+              type: string
+              nullable: true
             category:
               type: string
               minLength: 1
@@ -7595,6 +7598,9 @@ components:
               type: string
               nullable: true
             merchandiseWeight:
+              type: string
+              nullable: true
+            merchandisingWeight:
               type: string
               nullable: true
             category:
