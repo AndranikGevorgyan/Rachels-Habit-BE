@@ -15,6 +15,8 @@ const controller = new NotificationRuleController(notificationRuleService);
 router.use(authenticate, requirePermission('manage:notifications'));
 
 router.post('/', validate(CreateNotificationRuleSchema), catchAsync(controller.createRule));
+router.get('/triggers', catchAsync(controller.getTriggers));
+router.get('/icons', catchAsync(controller.getIcons));
 router.get('/', catchAsync(controller.getAllRules));
 router.get('/:id', catchAsync(controller.getRuleById));
 router.patch('/:id', validate(UpdateNotificationRuleSchema), catchAsync(controller.updateRule));

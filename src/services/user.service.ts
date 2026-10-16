@@ -1,5 +1,5 @@
 import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
-import { User, UserWithRole } from '../entities/user.entity';
+import { User, UserWithRole, UserNotificationPreferences } from '../entities/user.entity';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import bcrypt from 'bcryptjs';
 import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
@@ -173,5 +173,34 @@ export class UserService {
       throw new NotFoundError(`User with ID ${userId} not found`);
     }
     return deactivated;
+  }
+
+  async getNotificationSettings(userId: string): Promise<UserNotificationPreferences> {
+    const user = await this.userRepository.findByIdOrThrow(userId);
+    const defaults: UserNotificationPreferences = {
+      orderUpdates: true,
+      deliveryReminders: true,
+      subscriptionAlerts: true,
+      promotions: true,
+      pushEnabled: true,
+    };
+    return { ...defaults, ...(user.notificationPreferences || {}) };
+  }
+
+  async updateNotificationSettings(
+    userId: string,
+    preferences: UserNotificationPreferences,
+  ): Promise<UserNotificationPreferences> {
+    const user = await this.userRepository.findByIdOrThrow(userId);
+    const existing = user.notificationPreferences || {
+      orderUpdates: true,
+      deliveryReminders: true,
+      subscriptionAlerts: true,
+      promotions: true,
+      pushEnabled: true,
+    };
+    const updated = { ...existing, ...preferences };
+    await this.userRepository.update(userId, { notificationPreferences: updated });
+    return updated;
   }
 }

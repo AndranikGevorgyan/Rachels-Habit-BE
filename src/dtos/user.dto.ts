@@ -134,3 +134,17 @@ export const updateUserPermissionsSchema = z.object({
 });
 
 export type UpdateUserPermissionsInput = z.infer<typeof updateUserPermissionsSchema>['body'];
+
+export const updateNotificationPreferencesSchema = z.object({
+  body: z.object({
+    orderUpdates: z.boolean().optional(),
+    deliveryReminders: z.boolean().optional(),
+    subscriptionAlerts: z.boolean().optional(),
+    promotions: z.boolean().optional(),
+    pushEnabled: z.boolean().optional(),
+  }),
+});
+
+export type UpdateNotificationPreferencesInput = z.infer<
+  typeof updateNotificationPreferencesSchema
+>['body'];

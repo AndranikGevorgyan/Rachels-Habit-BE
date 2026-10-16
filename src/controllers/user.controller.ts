@@ -272,4 +272,28 @@ export class UserController {
       data: { user },
     });
   };
+
+  getNotificationSettings = async (
+    req: Request & { user?: { id: string } },
+    res: Response,
+  ): Promise<void> => {
+    const userId = req.user!.id;
+    const settings = await this.userService.getNotificationSettings(userId);
+    res.status(200).json({
+      status: 'success',
+      data: { settings },
+    });
+  };
+
+  updateNotificationSettings = async (
+    req: Request & { user?: { id: string } },
+    res: Response,
+  ): Promise<void> => {
+    const userId = req.user!.id;
+    const settings = await this.userService.updateNotificationSettings(userId, req.body);
+    res.status(200).json({
+      status: 'success',
+      data: { settings },
+    });
+  };
 }

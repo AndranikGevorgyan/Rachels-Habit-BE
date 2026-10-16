@@ -29,39 +29,54 @@ function replaceTemplates(text: string, req: Request): string {
   });
 }
 
-function calculateScheduledTime(delay: number, unit?: string): Date {
-  const now = new Date();
+function calculateScheduledTime(
+  delay: number,
+  unit?: string,
+  timing: 'before' | 'after' = 'after',
+  baseDate: Date = new Date(),
+): Date {
   if (typeof delay !== 'number' || delay <= 0) {
-    return now;
+    return baseDate;
   }
 
   const normalized = (unit || 'minutes').toLowerCase().trim();
+  let ms = delay * 60000;
   switch (normalized) {
     case 'seconds':
     case 'second':
     case 'sec':
     case 's':
-      return new Date(now.getTime() + delay * 1000);
+      ms = delay * 1000;
+      break;
     case 'minutes':
     case 'minute':
     case 'min':
     case 'm':
-      return new Date(now.getTime() + delay * 60000);
+      ms = delay * 60000;
+      break;
     case 'hours':
     case 'hour':
     case 'h':
-      return new Date(now.getTime() + delay * 3600000);
+      ms = delay * 3600000;
+      break;
     case 'days':
     case 'day':
     case 'd':
-      return new Date(now.getTime() + delay * 86400000);
+      ms = delay * 86400000;
+      break;
     case 'weeks':
     case 'week':
     case 'w':
-      return new Date(now.getTime() + delay * 604800000);
+      ms = delay * 604800000;
+      break;
     default:
-      return new Date(now.getTime() + delay * 60000); // default to minutes
+      ms = delay * 60000;
   }
+
+  const offset = timing === 'before' ? -ms : ms;
+  const target = new Date(baseDate.getTime() + offset);
+  const now = new Date();
+  return target < now ? now : target;
 }
 
 export const notificationTriggerMiddleware = (req: Request, res: Response, next: NextFunction) => {
@@ -78,9 +93,37 @@ export const notificationTriggerMiddleware = (req: Request, res: Response, next:
         const rules = await notificationRuleRepository.findByActionAndMethod(endpoint, method);
 
         for (const rule of rules) {
+          // If the rule targets a specific status transition (e.g. on_route, delivered, cooler_pickup, return, cancelled),
+          // only fire if the request body status matches.
+          if (rule.targetStatus) {
+            const requestedStatus = (req.body as { status?: string } | undefined)?.status;
+            if (requestedStatus !== rule.targetStatus) {
+              continue;
+            }
+          }
+
           const processedTitle = replaceTemplates(rule.title, req);
           const processedSubtext = replaceTemplates(rule.subtext, req);
-          const scheduledFor = calculateScheduledTime(rule.scheduleDelay, rule.scheduleUnit);
+
+          let baseDate = new Date();
+          if (rule.timing === 'before') {
+            const rawDate =
+              (req.body as { deliveryDate?: string })?.deliveryDate ||
+              (req.body as { cutoffTime?: string })?.cutoffTime;
+            if (rawDate) {
+              const parsed = new Date(rawDate);
+              if (!isNaN(parsed.getTime())) {
+                baseDate = parsed;
+              }
+            }
+          }
+
+          const scheduledFor = calculateScheduledTime(
+            rule.scheduleDelay,
+            rule.scheduleUnit,
+            rule.timing,
+            baseDate,
+          );
 
           let targetUserId =
             (req.body as { customerId?: string; userId?: string } | undefined)?.customerId ||
@@ -112,6 +155,11 @@ export const notificationTriggerMiddleware = (req: Request, res: Response, next:
             data: {
               ruleId: rule.id,
               notificationCode: rule.notificationCode,
+              iconUrl: rule.iconUrl || undefined,
+              trigger: rule.trigger || undefined,
+              targetStatus: rule.targetStatus || undefined,
+              category: rule.category || 'orderUpdates',
+              timing: rule.timing,
               originalUrl: req.originalUrl,
               params: req.params,
               method: req.method,

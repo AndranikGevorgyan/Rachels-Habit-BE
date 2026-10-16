@@ -46,12 +46,22 @@ export class ScheduledNotificationService {
               ? 'order'
               : 'system');
 
+          const iconUrl = typeof rawData.iconUrl === 'string' ? rawData.iconUrl : undefined;
+          const rawCategory = typeof rawData.category === 'string' ? rawData.category : undefined;
+
           // Prepare string-only data map for FCM push notifications
           const fcmData: { [key: string]: string } = {};
           for (const [key, val] of Object.entries(rawData)) {
             if (val !== undefined && val !== null) {
               fcmData[key] = typeof val === 'object' ? JSON.stringify(val) : String(val);
             }
+          }
+          if (iconUrl) {
+            fcmData.iconUrl = iconUrl;
+            fcmData.imageUrl = iconUrl;
+          }
+          if (rawCategory) {
+            fcmData.category = rawCategory;
           }
 
           if (targetUserId) {
@@ -61,13 +71,39 @@ export class ScheduledNotificationService {
               title: notification.title,
               body: notification.body,
               type: notificationType,
+              category: rawCategory || 'orderUpdates',
+              iconUrl: iconUrl || null,
               isRead: false,
               data: rawData,
             });
 
-            // 2. Send targeted push notification if user has a push token
+            // 2. Check user preferences before sending targeted push notification
             const user = await this.userRepository.findById(targetUserId);
-            if (user?.pushToken) {
+            const prefs = user?.notificationPreferences || {};
+            const pushMasterEnabled = prefs.pushEnabled !== false;
+
+            let categoryAllowed = true;
+            if (rawCategory === 'orderUpdates') {
+              categoryAllowed = prefs.orderUpdates !== false;
+            } else if (rawCategory === 'deliveryReminders') {
+              categoryAllowed = prefs.deliveryReminders !== false;
+            } else if (rawCategory === 'subscriptionAlerts') {
+              categoryAllowed = prefs.subscriptionAlerts !== false;
+            } else if (rawCategory === 'promotions') {
+              categoryAllowed = prefs.promotions !== false;
+            } else {
+              if (notificationType === 'order') {
+                categoryAllowed = prefs.orderUpdates !== false;
+              } else if (notificationType === 'reminder' || notificationType === 'delivery') {
+                categoryAllowed = prefs.deliveryReminders !== false;
+              } else if (notificationType === 'subscription') {
+                categoryAllowed = prefs.subscriptionAlerts !== false;
+              } else if (notificationType === 'promo' || notificationType === 'promotions') {
+                categoryAllowed = prefs.promotions !== false;
+              }
+            }
+
+            if (user?.pushToken && pushMasterEnabled && categoryAllowed) {
               await this.pushService.sendNotification(
                 user.pushToken,
                 notification.title,
@@ -75,9 +111,13 @@ export class ScheduledNotificationService {
                 fcmData,
                 `scheduled notification ${notification.id} for user ${targetUserId}`,
               );
-            } else {
+            } else if (!user?.pushToken) {
               logger.info(
                 `User ${targetUserId} has no push token. In-app notification created only.`,
+              );
+            } else {
+              logger.info(
+                `User ${targetUserId} muted ${rawCategory || notificationType} notifications. In-app notification created only.`,
               );
             }
           } else {
@@ -89,6 +129,8 @@ export class ScheduledNotificationService {
                 title: notification.title,
                 body: notification.body,
                 type: notificationType,
+                category: rawCategory || 'orderUpdates',
+                iconUrl: iconUrl || null,
                 isRead: false,
                 data: rawData,
               }));

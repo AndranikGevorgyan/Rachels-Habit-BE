@@ -32,6 +32,10 @@ tags:
   - name: 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
   - name: 🔌 Webhooks
   - name: 🔌 Webhooks > Stripe
+  - name: 📱 Mobile App (Customer) > Notification Settings
+    description: Manage user push notification preferences
+  - name: 📱 Mobile App (Customer) > Notifications
+    description: Customer in-app notification inbox and history
   - name: 📱 Mobile App (Customer) > Payment Methods
     description: Manage saved payment methods
 paths:
@@ -6401,6 +6405,448 @@ paths:
                     personalPermissions:
                       - "refund:orders"
                       - "bypass:limits"
+  /api/v1/users/me/notification-settings:
+    get:
+      tags:
+        - 📱 Mobile App (Customer) > Notification Settings
+      summary: Get User Notification Settings
+      description: Returns the authenticated user's notification preferences and category toggles.
+      parameters:
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{authToken}}
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  pushEnabled: true
+                  orderUpdates: true
+                  deliveryReminders: true
+                  subscriptionAlerts: true
+                  promotions: true
+    patch:
+      tags:
+        - 📱 Mobile App (Customer) > Notification Settings
+      summary: Update User Notification Settings
+      description: Update the authenticated user's notification preferences.
+      parameters:
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{authToken}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pushEnabled:
+                  type: boolean
+                orderUpdates:
+                  type: boolean
+                deliveryReminders:
+                  type: boolean
+                subscriptionAlerts:
+                  type: boolean
+                promotions:
+                  type: boolean
+            example:
+              pushEnabled: true
+              orderUpdates: true
+              deliveryReminders: false
+              subscriptionAlerts: true
+              promotions: false
+      responses:
+        "200":
+          description: Settings updated successfully
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  pushEnabled: true
+                  orderUpdates: true
+                  deliveryReminders: false
+                  subscriptionAlerts: true
+                  promotions: false
+                message: Notification settings updated successfully
+  /api/v1/notification-rules/triggers:
+    get:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
+      summary: List Available Notification Triggers
+      description: Returns all supported trigger events with categories, default draft copy, and allowed timings.
+      parameters:
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{adminToken}}
+      responses:
+        "200":
+          description: List of available triggers
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  - key: cooler_pickup
+                    name: Cooler Pickup
+                    category: deliveryReminders
+                    action: /api/v1/orders/:id/status
+                    httpMethod: PATCH
+                    targetStatus: cooler_pickup
+                    defaultTitle: Cooler Pickup Tomorrow
+                    defaultBody: We'll be swinging by on {{pickupDate}} between {{timeWindow}} to pick up your cooler. Please leave it on your porch or at your designated spot.
+                    defaultIconId: cooler
+                    allowedTimings:
+                      - before
+                      - after
+                    description: Triggered before or on cooler pickup day
+  /api/v1/notification-rules/icons:
+    get:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
+      summary: List Notification Icons
+      description: Returns available notification icons stored in Firebase Storage.
+      parameters:
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{adminToken}}
+      responses:
+        "200":
+          description: List of notification icons
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  - id: alert
+                    name: Alert / Warning
+                    url: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png
+                    description: Red alert triangle for urgent warnings and issues
+                  - id: info
+                    name: Information
+                    url: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/info.png
+                    description: Orange info circle for general updates and announcements
+                  - id: tractor
+                    name: Farm / Producer
+                    url: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/tractor.png
+                    description: Orange tractor for fresh harvest, farm, and producer updates
+                  - id: cooler
+                    name: Cooler / Delivery
+                    url: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/cooler.png
+                    description: Blue cooler for packing, readiness, and delivery notices
+                  - id: discount
+                    name: Discount / Promo
+                    url: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/discount.png
+                    description: Green price tag for promotions, discounts, and sales
+  /api/v1/notification-rules:
+    get:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
+      summary: List Notification Rules
+      description: Get all configured notification rules.
+      parameters:
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{adminToken}}
+      responses:
+        "200":
+          description: List of notification rules
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  - id: a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d
+                    notificationCode: NOTIF-001
+                    title: Cooler Pickup Tomorrow
+                    subtext: We'll be swinging by tomorrow to pick up your cooler.
+                    trigger: Cooler Pickup
+                    action: /api/v1/orders/:id/status
+                    httpMethod: PATCH
+                    timing: before
+                    scheduleDelay: 1
+                    scheduleUnit: days
+                    iconUrl: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/cooler.png
+                    targetStatus: cooler_pickup
+                    category: deliveryReminders
+    post:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
+      summary: Create Notification Rule
+      description: Create a notification rule triggered by an event or endpoint.
+      parameters:
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{adminToken}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - subtext
+                - scheduleDelay
+              properties:
+                title:
+                  type: string
+                subtext:
+                  type: string
+                trigger:
+                  type: string
+                action:
+                  type: string
+                httpMethod:
+                  type: string
+                timing:
+                  type: string
+                  enum:
+                    - before
+                    - after
+                  default: after
+                scheduleDelay:
+                  type: integer
+                scheduleUnit:
+                  type: string
+                  enum:
+                    - seconds
+                    - minutes
+                    - hours
+                    - days
+                    - weeks
+                  default: minutes
+                iconUrl:
+                  type: string
+                targetStatus:
+                  type: string
+                category:
+                  type: string
+                  enum:
+                    - orderUpdates
+                    - deliveryReminders
+                    - subscriptionAlerts
+                    - promotions
+                    - system
+            example:
+              title: Cooler Pickup Tomorrow
+              subtext: We'll be swinging by on {{pickupDate}} between {{timeWindow}} to pick up your cooler.
+              trigger: Cooler Pickup
+              timing: before
+              scheduleDelay: 1
+              scheduleUnit: days
+              iconUrl: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/cooler.png
+      responses:
+        "201":
+          description: Notification rule created successfully
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  id: a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d
+                  title: Cooler Pickup Tomorrow
+                  trigger: Cooler Pickup
+                  category: deliveryReminders
+                  targetStatus: cooler_pickup
+  /api/v1/notification-rules/{id}:
+    get:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
+      summary: Get Notification Rule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{adminToken}}
+      responses:
+        "200":
+          description: Notification rule details
+    patch:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
+      summary: Update Notification Rule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{adminToken}}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                subtext:
+                  type: string
+                trigger:
+                  type: string
+                timing:
+                  type: string
+                  enum:
+                    - before
+                    - after
+                scheduleDelay:
+                  type: integer
+                scheduleUnit:
+                  type: string
+                iconUrl:
+                  type: string
+                targetStatus:
+                  type: string
+                category:
+                  type: string
+            example:
+              title: How was your meal?
+              subtext: Your cooler was picked up. We hope you enjoyed your fresh local food!
+              timing: after
+              scheduleDelay: 2
+              scheduleUnit: hours
+      responses:
+        "200":
+          description: Notification rule updated
+    delete:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
+      summary: Delete Notification Rule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{adminToken}}
+      responses:
+        "200":
+          description: Rule deleted successfully
+  /api/v1/user-notifications:
+    get:
+      tags:
+        - 📱 Mobile App (Customer) > Notifications
+      summary: Get In-App Notifications
+      description: Returns paginated notifications for the authenticated user with unread counter.
+      parameters:
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{authToken}}
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: isRead
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of user notifications
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  notifications:
+                    - id: f3b4c5d6-e7f8-9a0b-1c2d-3e4f5a6b7c8d
+                      userId: 123e4567-e89b-12d3-a456-426614174000
+                      title: Cooler Pickup Tomorrow
+                      body: We'll be swinging by tomorrow to pick up your cooler.
+                      type: order
+                      category: deliveryReminders
+                      iconUrl: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/cooler.png
+                      isRead: false
+                      createdAt: 2026-10-17T02:00:00.000Z
+                  total: 1
+                  unreadCount: 1
+  /api/v1/user-notifications/{id}/read:
+    patch:
+      tags:
+        - 📱 Mobile App (Customer) > Notifications
+      summary: Mark Notification as Read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{authToken}}
+      responses:
+        "200":
+          description: Notification marked as read
+          content:
+            application/json:
+              example:
+                status: success
+                message: Notification marked as read
+  /api/v1/user-notifications/mark-all-read:
+    post:
+      tags:
+        - 📱 Mobile App (Customer) > Notifications
+      summary: Mark All Notifications as Read
+      parameters:
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{authToken}}
+      responses:
+        "200":
+          description: All notifications marked as read
+          content:
+            application/json:
+              example:
+                status: success
+                message: All notifications marked as read
 components:
   schemas:
     registerSchema:

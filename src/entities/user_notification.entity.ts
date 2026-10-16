@@ -9,6 +9,8 @@ export const userNotifications = pgTable('user_notifications', {
   title: varchar('title', { length: 255 }).notNull(),
   body: text('body').notNull(),
   type: varchar('type', { length: 50 }).default('system').notNull(),
+  category: varchar('category', { length: 50 }).default('orderUpdates'),
+  iconUrl: varchar('icon_url', { length: 500 }),
   isRead: boolean('is_read').default(false).notNull(),
   data: jsonb('data'),
   createdAt: timestamp('created_at').defaultNow().notNull(),

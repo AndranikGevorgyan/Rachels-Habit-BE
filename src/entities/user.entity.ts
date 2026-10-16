@@ -41,6 +41,9 @@ export const users = pgTable(
     // Personal permissions override (merges with role permissions)
     personalPermissions: jsonb('personal_permissions').$type<string[]>().default([]).notNull(),
 
+    // User notification preferences / settings
+    notificationPreferences: jsonb('notification_preferences').$type<UserNotificationPreferences>(),
+
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },
@@ -49,6 +52,14 @@ export const users = pgTable(
     distributorIdx: index('idx_users_distributor_id').on(t.distributorId),
   }),
 );
+
+export interface UserNotificationPreferences {
+  orderUpdates?: boolean;
+  deliveryReminders?: boolean;
+  subscriptionAlerts?: boolean;
+  promotions?: boolean;
+  pushEnabled?: boolean;
+}
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;

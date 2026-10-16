@@ -10,6 +10,7 @@ import {
   adminAddUserSchema,
   updateMeSchema,
   deleteMeSchema,
+  updateNotificationPreferencesSchema,
 } from '../dtos/user.dto';
 import { catchAsync } from '../middlewares/async.middleware';
 import { authenticate, requirePermission } from '../middlewares/auth.middleware';
@@ -21,6 +22,13 @@ const userController = new UserController(userService);
 router.use(authenticate);
 router.get('/me', catchAsync(userController.getMe));
 router.get('/me/delivery-milestone', catchAsync(userController.getDeliveryMilestone));
+
+router.get('/me/notification-settings', catchAsync(userController.getNotificationSettings));
+router.patch(
+  '/me/notification-settings',
+  validate(updateNotificationPreferencesSchema),
+  catchAsync(userController.updateNotificationSettings),
+);
 
 router.patch(
   '/me/push-token',

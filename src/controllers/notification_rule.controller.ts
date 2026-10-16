@@ -38,4 +38,14 @@ export class NotificationRuleController {
     await this.notificationRuleService.deleteRule(req.params.id);
     res.status(204).json({ status: 'success', data: null });
   };
+
+  getTriggers = async (_req: Request, res: Response): Promise<void> => {
+    const triggers = this.notificationRuleService.getTriggers();
+    res.status(200).json({ status: 'success', data: { triggers } });
+  };
+
+  getIcons = async (_req: Request, res: Response): Promise<void> => {
+    const icons = this.notificationRuleService.getIcons();
+    res.status(200).json({ status: 'success', data: { icons } });
+  };
 }
