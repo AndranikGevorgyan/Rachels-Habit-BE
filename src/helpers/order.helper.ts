@@ -55,7 +55,8 @@ export async function verifyAndProcessOrderItems(
   }
 
   if (orderType === 'standard') {
-    if (totalPrice < BUSINESS_RULES.MIN_STANDARD_ORDER_SUBTOTAL_CENTS) {
+    const hasWeeklyItems = verifiedItems.some((i) => i.frequency === 'weekly');
+    if (!hasWeeklyItems && totalPrice < BUSINESS_RULES.MIN_STANDARD_ORDER_SUBTOTAL_CENTS) {
       throw new BadRequestError('Standard orders must have a minimum subtotal of $100.00');
     }
   }

@@ -749,7 +749,7 @@ export class OrderRepository implements IOrderRepository {
           i.buying_unit as "buyingUnit",
           i.single_item_unit as "singleItemUnit",
           i.contents as "qtyPerUnit",
-          COALESCE(demand.total, 0) as "customerOrderTotal",
+          (COALESCE(demand.total, 0) + COALESCE(sub_demand.total, 0)) as "customerOrderTotal",
           COALESCE(stock.total, 0) as "inStock",
           COALESCE(receiving.total, 0) as "quantityReceiving",
           receiving.date_receiving_by as "dateReceivingBy"
@@ -768,6 +768,15 @@ export class OrderRepository implements IOrderRepository {
           WHERE ${conditions.join(' AND ')}
           GROUP BY p.item_id
       ) demand ON demand.item_id = i.id
+      LEFT JOIN (
+          SELECT
+              si.product_id as item_id,
+              SUM(si.quantity) as total
+          FROM subscription_items si
+          JOIN subscriptions sub ON sub.id = si.subscription_id
+          ${deliveryDate ? `WHERE DATE(sub.next_delivery_date) = '${deliveryDate.toISOString().split('T')[0]}'` : ''}
+          GROUP BY si.product_id
+      ) sub_demand ON sub_demand.item_id = i.id
       LEFT JOIN (
           SELECT item_id, SUM(quantity) as total
           FROM inventory

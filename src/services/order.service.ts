@@ -8,7 +8,7 @@ import {
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { IDistributorRepository } from '../interfaces/repositories/distributor.repository.interface';
 import { ForbiddenError, NotFoundError, BadRequestError } from '../shared/errors/app-error';
-import { OrderWithDetails } from '../entities';
+import { OrderWithDetails, orders, orderUsers } from '../entities';
 import { ICacheService } from '../interfaces/services/cache.service.interface';
 import { NotificationService } from './notification.service';
 import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
@@ -17,7 +17,10 @@ import {
   OrderStatus,
   STANDARD_ORDER_TRANSITIONS,
   DISTRIBUTOR_ORDER_TRANSITIONS,
+  BUSINESS_RULES,
 } from '../shared/constants';
+import { eq, and, lt } from 'drizzle-orm';
+import crypto from 'crypto';
 
 import { ISubscriptionRepository } from '../interfaces/repositories/subscription.repository.interface';
 
@@ -33,6 +36,13 @@ export class OrderService {
 
   private formatOrderForCustomer(order: OrderWithDetails): OrderWithDetails {
     if (order.status === 'requested' && isOrderPastCustomerCutoff(order.deliveryDate)) {
+      const hasWeeklyItems = order.items.some((i) => i.frequency === 'weekly');
+      if (hasWeeklyItems && order.totalPrice < BUSINESS_RULES.MIN_STANDARD_ORDER_SUBTOTAL_CENTS) {
+        return {
+          ...order,
+          status: 'cancelled',
+        };
+      }
       return {
         ...order,
         status: 'packing',
@@ -55,6 +65,7 @@ export class OrderService {
       packerId?: string;
     },
   ): Promise<{ data: OrderWithDetails[]; total: number }> {
+    await this.processCutoffOrders();
     let result: { data: OrderWithDetails[]; total: number };
     if (!user.permissions?.includes('manage:orders')) {
       result = await this.orderRepository.findAll({ ...filters, userId: user.id });
@@ -76,6 +87,7 @@ export class OrderService {
     orderId: string,
     user: { id: string; role: string; permissions?: string[] },
   ): Promise<OrderWithDetails> {
+    await this.processCutoffOrders();
     const cacheKey = `order:${orderId}`;
     let order: OrderWithDetails | null = null;
 
@@ -556,6 +568,145 @@ export class OrderService {
   async advanceScheduledOrders(
     now?: Date,
   ): Promise<{ onRouteCount: number; coolerPickupCount: number }> {
+    await this.processCutoffOrders(now);
     return this.orderRepository.advanceScheduledOrders(now);
+  }
+
+  async processCutoffOrders(now: Date = new Date()): Promise<{
+    cancelledCount: number;
+    rescheduledCount: number;
+  }> {
+    const candidateOrders = await db.query.orders.findMany({
+      where: and(
+        eq(orders.status, 'requested'),
+        lt(orders.totalPrice, BUSINESS_RULES.MIN_STANDARD_ORDER_SUBTOTAL_CENTS),
+      ),
+      with: {
+        items: true,
+        users: {
+          with: { role: true },
+        },
+      },
+    });
+
+    let cancelledCount = 0;
+    let rescheduledCount = 0;
+
+    for (const order of candidateOrders) {
+      const hasWeeklyItems = order.items.some((i) => i.frequency === 'weekly');
+      const primaryUser = order.users.find((u) => u.role?.name === 'customer') || order.users[0];
+      let isWeekly = hasWeeklyItems;
+
+      if (!isWeekly && primaryUser && this.subscriptionRepository) {
+        const sub = await this.subscriptionRepository.findActiveByUserId(primaryUser.userId);
+        if (sub) {
+          isWeekly = true;
+        }
+      }
+
+      if (!isWeekly) {
+        continue;
+      }
+
+      if (!isOrderPastCustomerCutoff(order.deliveryDate, now)) {
+        continue;
+      }
+
+      try {
+        await db.transaction(async (tx) => {
+          await tx
+            .update(orders)
+            .set({
+              status: 'cancelled',
+              cancelledAt: now,
+              updatedAt: now,
+            })
+            .where(eq(orders.id, order.id));
+
+          const itemsList = order.items.map((i) => ({
+            productId: i.productId,
+            quantity: i.quantity,
+          }));
+          await adjustStockForStatusChange(
+            tx,
+            order.type,
+            order.status,
+            'cancelled',
+            itemsList,
+            order.id,
+          );
+
+          const nextDeliveryDate = new Date(order.deliveryDate);
+          nextDeliveryDate.setDate(nextDeliveryDate.getDate() + 7);
+
+          const userLinks = await tx
+            .select({
+              userId: orderUsers.userId,
+              roleId: orderUsers.roleId,
+            })
+            .from(orderUsers)
+            .where(eq(orderUsers.orderId, order.id));
+
+          const newOrderCode = `ORD-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+          const newDeliveryCode = `DEL-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+
+          const clonedItems = order.items.map((item) => ({
+            productId: item.productId,
+            quantity: item.quantity,
+            price: item.price,
+            cost: item.cost,
+            frequency: item.frequency,
+            preOrderInformation: item.preOrderInformation,
+          }));
+
+          const newOrder = await this.orderRepository.create(
+            {
+              type: order.type,
+              distributorId: order.distributorId || undefined,
+              communicationChannel: order.communicationChannel || undefined,
+              deliveryDate: nextDeliveryDate,
+              orderCode: newOrderCode,
+              deliveryCode: newDeliveryCode,
+              totalPrice: order.totalPrice,
+              deliveryFee: order.deliveryFee,
+            },
+            clonedItems,
+            userLinks,
+            tx,
+          );
+
+          if (primaryUser && this.subscriptionRepository) {
+            const activeSub = await this.subscriptionRepository.findActiveByUserId(
+              primaryUser.userId,
+            );
+            if (activeSub) {
+              const subDelivery = new Date(nextDeliveryDate);
+              subDelivery.setDate(subDelivery.getDate() + 7);
+              subDelivery.setHours(12, 0, 0, 0);
+              await this.subscriptionRepository.updateNextDeliveryDate(
+                activeSub.id,
+                subDelivery,
+                tx,
+              );
+            }
+          }
+
+          cancelledCount++;
+          rescheduledCount++;
+
+          logger.info(
+            `Cutoff reached: Weekly order ${order.id} total ($${(order.totalPrice / 100).toFixed(2)}) is < $100. Automatically cancelled and rescheduled as new order ${newOrder.id} for ${nextDeliveryDate.toISOString()}.`,
+          );
+        });
+
+        await this.cacheService.del(`order:${order.id}`);
+      } catch (err) {
+        logger.error(
+          `Failed to auto-cancel and reschedule low-value weekly order ${order.id}: ${(err as Error).message}`,
+        );
+      }
+    }
+
+    return { cancelledCount, rescheduledCount };
   }
 }

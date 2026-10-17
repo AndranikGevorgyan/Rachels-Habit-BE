@@ -45,5 +45,19 @@ export const startOrderScheduler = () => {
     }
   });
 
+  // Run every 10 minutes to process cutoff deadlines (cancel low-value weekly orders <$100 & reschedule for next week)
+  cron.schedule('*/10 * * * *', async () => {
+    try {
+      const result = await orderService.processCutoffOrders();
+      if (result.cancelledCount > 0) {
+        logger.info(
+          `Order scheduler: Auto-cancelled ${result.cancelledCount} low-value weekly orders (<$100) and cloned for next week.`,
+        );
+      }
+    } catch (error: unknown) {
+      logger.error(`Error in order scheduler (cutoff orders): ${(error as Error).message}`);
+    }
+  });
+
   logger.info('Order scheduler started. Cron jobs configured.');
 };
