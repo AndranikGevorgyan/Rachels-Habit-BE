@@ -711,7 +711,7 @@ export class OrderRepository implements IOrderRepository {
   }
 
   async getDemandDates(): Promise<{ deliveryDate: Date; orderCount: number }[]> {
-    const result = await db.execute(sql`
+    const ordersResult = await db.execute(sql`
       SELECT DATE(o.delivery_date) as "deliveryDate", COUNT(DISTINCT o.id) as "orderCount"
       FROM orders o
       WHERE o.type = 'standard' AND o.status != 'cancelled'
@@ -719,23 +719,87 @@ export class OrderRepository implements IOrderRepository {
       ORDER BY DATE(o.delivery_date) ASC
     `);
 
+    const dateMap = new Map<string, { deliveryDate: Date; orderCount: number }>();
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return result.rows.map((r: any) => ({
-      deliveryDate: new Date(r.deliveryDate),
-      orderCount: Number(r.orderCount) || 0,
-    }));
+    for (const r of ordersResult.rows as any[]) {
+      const dStr =
+        typeof r.deliveryDate === 'string'
+          ? r.deliveryDate.split('T')[0]
+          : new Date(r.deliveryDate).toISOString().split('T')[0];
+      dateMap.set(dStr, {
+        deliveryDate: new Date(r.deliveryDate),
+        orderCount: Number(r.orderCount) || 0,
+      });
+    }
+
+    const activeSubsResult = await db.execute(sql`
+      SELECT
+        sub.id,
+        sub.user_id as "userId",
+        DATE(sub.next_delivery_date) as "nextDeliveryDate"
+      FROM subscriptions sub
+      WHERE sub.status = 'active' AND sub.type = 'standard'
+    `);
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const activeSubs = activeSubsResult.rows as {
+      id: string;
+      userId: string;
+      nextDeliveryDate: string;
+    }[];
+
+    if (activeSubs.length > 0) {
+      for (const sub of activeSubs) {
+        if (!sub.nextDeliveryDate) continue;
+        const baseDate = new Date(sub.nextDeliveryDate);
+
+        for (let week = 0; week < 12; week++) {
+          const projDate = new Date(baseDate);
+          projDate.setDate(projDate.getDate() + week * 7);
+          const projStr = projDate.toISOString().split('T')[0];
+
+          if (!dateMap.has(projStr)) {
+            dateMap.set(projStr, {
+              deliveryDate: projDate,
+              orderCount: 0,
+            });
+          }
+        }
+      }
+
+      for (const [dateStr, entry] of dateMap.entries()) {
+        let subCountForDate = 0;
+        for (const sub of activeSubs) {
+          const subBase = new Date(sub.nextDeliveryDate);
+          const subBaseStr = subBase.toISOString().split('T')[0];
+          const currDate = new Date(dateStr);
+
+          if (currDate.getDay() === subBase.getDay() && dateStr >= subBaseStr) {
+            subCountForDate++;
+          }
+        }
+
+        entry.orderCount = Math.max(entry.orderCount, subCountForDate);
+      }
+    }
+
+    return Array.from(dateMap.values()).sort(
+      (a, b) => a.deliveryDate.getTime() - b.deliveryDate.getTime(),
+    );
   }
 
   async aggregateDistributorDemand(deliveryDate?: Date): Promise<DistributorDemandItem[]> {
     const conditions = ["o.type = 'standard'", "o.status != 'cancelled'"];
-    if (deliveryDate) {
-      conditions.push(`DATE(o.delivery_date) = '${deliveryDate.toISOString().split('T')[0]}'`);
+    const dateStr = deliveryDate ? deliveryDate.toISOString().split('T')[0] : undefined;
+    if (dateStr) {
+      conditions.push(`DATE(o.delivery_date) = '${dateStr}'`);
     }
 
     const query = sql.raw(`
       SELECT 
           i.id as "itemId",
-          demand.product_id as "productId",
+          COALESCE(demand.product_id, sub_demand.product_id) as "productId",
           i.item_code as "itemCode",
           i.name as "itemName",
           c.id as "categoryId",
@@ -770,12 +834,31 @@ export class OrderRepository implements IOrderRepository {
       ) demand ON demand.item_id = i.id
       LEFT JOIN (
           SELECT
-              si.product_id as item_id,
+              p.item_id,
+              MAX(p.id::text)::uuid as product_id,
               SUM(si.quantity) as total
           FROM subscription_items si
           JOIN subscriptions sub ON sub.id = si.subscription_id
-          ${deliveryDate ? `WHERE DATE(sub.next_delivery_date) = '${deliveryDate.toISOString().split('T')[0]}'` : ''}
-          GROUP BY si.product_id
+          JOIN products p ON p.id = si.product_id
+          WHERE sub.status = 'active'
+            AND sub.type = 'standard'
+            ${
+              dateStr
+                ? `AND (
+                     (EXTRACT(DOW FROM sub.next_delivery_date) = EXTRACT(DOW FROM DATE '${dateStr}')
+                      AND DATE(sub.next_delivery_date) <= DATE '${dateStr}')
+                     OR DATE(sub.next_delivery_date) = DATE '${dateStr}'
+                   )
+                   AND NOT EXISTS (
+                       SELECT 1 FROM orders o
+                       JOIN order_users ou ON ou.order_id = o.id
+                       WHERE ou.user_id = sub.user_id
+                         AND o.status != 'cancelled'
+                         AND DATE(o.delivery_date) = DATE '${dateStr}'
+                   )`
+                : ''
+            }
+          GROUP BY p.item_id
       ) sub_demand ON sub_demand.item_id = i.id
       LEFT JOIN (
           SELECT item_id, SUM(quantity) as total
@@ -792,7 +875,7 @@ export class OrderRepository implements IOrderRepository {
             AND o.status IN ('requested', 'packing', 'on_route')
           GROUP BY p.item_id
       ) receiving ON receiving.item_id = i.id
-      WHERE COALESCE(demand.total, 0) > COALESCE(stock.total, 0) + COALESCE(receiving.total, 0)
+      WHERE (COALESCE(demand.total, 0) + COALESCE(sub_demand.total, 0)) > (COALESCE(stock.total, 0) + COALESCE(receiving.total, 0))
     `);
 
     const result = await db.execute(query);
