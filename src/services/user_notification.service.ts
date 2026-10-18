@@ -9,16 +9,23 @@ export class UserNotificationService {
   async getUserNotifications(
     userId: string,
     filters: GetUserNotificationsQueryInput,
-  ): Promise<{ notifications: UserNotification[]; total: number; page: number; limit: number }> {
-    const { notifications, total } = await this.userNotificationRepository.findForUser(
-      userId,
-      filters,
-    );
+  ): Promise<{
+    notifications: UserNotification[];
+    total: number;
+    page: number;
+    limit: number;
+    unreadCount: number;
+  }> {
+    const [{ notifications, total }, unreadCount] = await Promise.all([
+      this.userNotificationRepository.findForUser(userId, filters),
+      this.userNotificationRepository.countUnread(userId),
+    ]);
     return {
       notifications,
       total,
       page: filters.page,
       limit: filters.limit,
+      unreadCount,
     };
   }
 

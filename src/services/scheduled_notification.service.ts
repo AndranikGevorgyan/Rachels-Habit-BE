@@ -64,18 +64,39 @@ export class ScheduledNotificationService {
             fcmData.category = rawCategory;
           }
 
+          const cleanTitle = (notification.title || '')
+            .replace(/GetReal Food/g, "Rachel's Habit")
+            .replace(/GetReal Box/g, "Rachel's Habit Cooler")
+            .replace(/GetReal/g, "Rachel's Habit")
+            .replace(/#\{\{[^}]+\}\}/g, '')
+            .replace(/\{\{[^}]+\}\}/g, '')
+            .replace(/\s{2,}/g, ' ')
+            .trim();
+
+          const cleanBody = (notification.body || '')
+            .replace(/GetReal Food/g, "Rachel's Habit")
+            .replace(/GetReal Box/g, "Rachel's Habit Cooler")
+            .replace(/GetReal/g, "Rachel's Habit")
+            .replace(/#\{\{[^}]+\}\}/g, '')
+            .replace(/\{\{[^}]+\}\}/g, '')
+            .replace(/\s{2,}/g, ' ')
+            .trim();
+
           if (targetUserId) {
             // 1. Create In-App Notification in user_notifications
             await this.userNotificationRepository.create({
               userId: targetUserId,
-              title: notification.title,
-              body: notification.body,
+              title: cleanTitle,
+              body: cleanBody,
               type: notificationType,
               category: rawCategory || 'orderUpdates',
               iconUrl: iconUrl || null,
               isRead: false,
               data: rawData,
             });
+
+            // Calculate actual unread count for badge after the new notification is saved
+            const unreadCount = await this.userNotificationRepository.countUnread(targetUserId);
 
             // 2. Check user preferences before sending targeted push notification
             const user = await this.userRepository.findById(targetUserId);
@@ -106,10 +127,12 @@ export class ScheduledNotificationService {
             if (user?.pushToken && pushMasterEnabled && categoryAllowed) {
               await this.pushService.sendNotification(
                 user.pushToken,
-                notification.title,
-                notification.body,
+                cleanTitle,
+                cleanBody,
                 fcmData,
                 `scheduled notification ${notification.id} for user ${targetUserId}`,
+                unreadCount,
+                iconUrl || undefined,
               );
             } else if (!user?.pushToken) {
               logger.info(
@@ -126,8 +149,8 @@ export class ScheduledNotificationService {
             if (userIds.length > 0) {
               const userNotifs = userIds.map((userId) => ({
                 userId,
-                title: notification.title,
-                body: notification.body,
+                title: cleanTitle,
+                body: cleanBody,
                 type: notificationType,
                 category: rawCategory || 'orderUpdates',
                 iconUrl: iconUrl || null,
@@ -142,9 +165,11 @@ export class ScheduledNotificationService {
             if (pushTokens.length > 0) {
               await this.pushService.sendToMultipleUsers(
                 pushTokens,
-                notification.title,
-                notification.body,
+                cleanTitle,
+                cleanBody,
                 fcmData,
+                undefined,
+                iconUrl || undefined,
               );
             }
           }

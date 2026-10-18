@@ -66,4 +66,13 @@ export class UserNotificationRepository implements IUserNotificationRepository {
     if (notifications.length === 0) return [];
     return db.insert(userNotifications).values(notifications).returning();
   }
+
+  async countUnread(userId: string): Promise<number> {
+    const [result] = await db
+      .select({ count: count() })
+      .from(userNotifications)
+      .where(and(eq(userNotifications.userId, userId), eq(userNotifications.isRead, false)));
+
+    return Number(result?.count || 0);
+  }
 }

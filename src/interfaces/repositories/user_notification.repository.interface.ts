@@ -10,4 +10,5 @@ export interface IUserNotificationRepository {
   markAllAsRead(userId: string): Promise<void>;
   create(notification: NewUserNotification): Promise<UserNotification>;
   createMany(notifications: NewUserNotification[]): Promise<UserNotification[]>;
+  countUnread(userId: string): Promise<number>;
 }

@@ -12,6 +12,8 @@ export class PushService {
     body: string,
     data?: { [key: string]: string },
     context?: string,
+    badgeCount?: number,
+    imageUrl?: string,
   ): Promise<void> {
     if (!pushToken) {
       logger.info(`No push token provided for ${context || 'notification'}, skipping.`);
@@ -29,9 +31,16 @@ export class PushService {
       ...(data || {}),
     };
 
+    const pictureUrl = imageUrl || data?.imageUrl || data?.iconUrl;
+    const resolvedBadge = typeof badgeCount === 'number' ? badgeCount : 1;
+
     const message: Message = {
       token: pushToken,
-      notification: { title, body },
+      notification: {
+        title,
+        body,
+        ...(pictureUrl ? { imageUrl: pictureUrl } : {}),
+      },
       data: payloadData,
       android: {
         priority: 'high',
@@ -41,6 +50,8 @@ export class PushService {
           priority: 'high',
           defaultSound: true,
           defaultVibrateTimings: true,
+          notificationCount: resolvedBadge,
+          ...(pictureUrl ? { imageUrl: pictureUrl } : {}),
         },
       },
       apns: {
@@ -55,8 +66,9 @@ export class PushService {
               body,
             },
             sound: 'default',
-            badge: 1,
+            badge: resolvedBadge,
             contentAvailable: true,
+            ...(pictureUrl ? { mutableContent: true } : {}),
           },
         },
       },
@@ -105,6 +117,8 @@ export class PushService {
     title: string,
     body: string,
     data?: { [key: string]: string },
+    badgeCount?: number,
+    imageUrl?: string,
   ): Promise<void> {
     if (!pushTokens || pushTokens.length === 0) {
       logger.info('No push tokens provided for multiple user notification, skipping.');
@@ -122,9 +136,16 @@ export class PushService {
       ...(data || {}),
     };
 
+    const pictureUrl = imageUrl || data?.imageUrl || data?.iconUrl;
+    const resolvedBadge = typeof badgeCount === 'number' ? badgeCount : 1;
+
     const message: MulticastMessage = {
       tokens: pushTokens,
-      notification: { title, body },
+      notification: {
+        title,
+        body,
+        ...(pictureUrl ? { imageUrl: pictureUrl } : {}),
+      },
       data: payloadData,
       android: {
         priority: 'high',
@@ -134,6 +155,8 @@ export class PushService {
           priority: 'high',
           defaultSound: true,
           defaultVibrateTimings: true,
+          notificationCount: resolvedBadge,
+          ...(pictureUrl ? { imageUrl: pictureUrl } : {}),
         },
       },
       apns: {
@@ -148,8 +171,9 @@ export class PushService {
               body,
             },
             sound: 'default',
-            badge: 1,
+            badge: resolvedBadge,
             contentAvailable: true,
+            ...(pictureUrl ? { mutableContent: true } : {}),
           },
         },
       },

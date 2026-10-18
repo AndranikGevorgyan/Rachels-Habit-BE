@@ -59,7 +59,7 @@ export const NOTIFICATION_TRIGGERS: NotificationTriggerItem[] = [
     category: 'orderUpdates',
     action: '/api/v1/orders',
     httpMethod: 'POST',
-    defaultTitle: 'Your GetReal Box is Scheduled!',
+    defaultTitle: "Your Rachel's Habit Cooler is Scheduled!",
     defaultBody: 'Success! Your order for the week of {{deliveryDate}} is confirmed.',
     defaultIconId: 'cooler',
     allowedTimings: ['after'],
@@ -74,7 +74,7 @@ export const NOTIFICATION_TRIGGERS: NotificationTriggerItem[] = [
     targetStatus: 'on_route',
     defaultTitle: 'Truck is out for Delivery',
     defaultBody:
-      'Your delivery is on the way! Your customized GetReal Food cooler will be delivered to {{user.address}}.',
+      "Your delivery is on the way! Your customized Rachel's Habit cooler will be delivered to {{user.address}}.",
     defaultIconId: 'cooler',
     allowedTimings: ['after'],
     description: 'Triggered when order status changes to on_route (driver out for delivery)',
@@ -88,7 +88,7 @@ export const NOTIFICATION_TRIGGERS: NotificationTriggerItem[] = [
     targetStatus: 'delivered',
     defaultTitle: 'Your Cooler Has Arrived',
     defaultBody:
-      'Freshness delivered! Your GetReal Food cooler has been dropped off at {{user.address}}. Please see our guide for food care and healthy cooking.',
+      "Freshness delivered! Your Rachel's Habit cooler has been dropped off at {{user.address}}. Please see our guide for food care and healthy cooking.",
     defaultIconId: 'cooler',
     allowedTimings: ['after'],
     description: 'Triggered when order status changes to delivered',
@@ -117,7 +117,7 @@ export const NOTIFICATION_TRIGGERS: NotificationTriggerItem[] = [
     targetStatus: 'return',
     defaultTitle: 'Cooler Successfully Picked Up',
     defaultBody:
-      'Thanks for returning your GetReal Food cooler! Keeping coolers in circulation helps reduce waste and supports local sustainable farming.',
+      "Thanks for returning your Rachel's Habit cooler! Keeping coolers in circulation helps reduce waste and supports local sustainable farming.",
     defaultIconId: 'cooler',
     allowedTimings: ['after'],
     description: 'Triggered when the cooler return is completed and logged by the driver',
