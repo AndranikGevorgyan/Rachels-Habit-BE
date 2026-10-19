@@ -1,4 +1,5 @@
 import { Order, OrderWithDetails } from '../entities';
+import { getOrderCutoffDate } from '../helpers/order.helper';
 
 export function mapRelationalOrderToDetails(
   order: Order & {
@@ -70,6 +71,7 @@ export function mapRelationalOrderToDetails(
     totalPrice: order.totalPrice,
     deliveryFee: order.deliveryFee,
     deliveryDate: order.deliveryDate,
+    orderCutoffDate: getOrderCutoffDate(order.deliveryDate),
     paymentStatus: order.paymentStatus,
     stripePaymentIntentId: order.stripePaymentIntentId,
     deliveryCode: order.deliveryCode,

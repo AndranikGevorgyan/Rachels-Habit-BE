@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { SubscriptionService } from '../services/subscription.service';
 import { UpdateSubscriptionItemsInput, CreateSubscriptionInput } from '../dtos/subscription.dto';
 import { NotFoundError } from '../shared/errors/app-error';
+import { getOrderCutoffDate } from '../helpers/order.helper';
 
 export class SubscriptionController {
   constructor(private readonly subscriptionService: SubscriptionService) {}
@@ -17,9 +18,16 @@ export class SubscriptionController {
       throw new NotFoundError('Active subscription not found for user');
     }
 
+    const orderCutoffDate =
+      subscription.orderCutoffDate ||
+      (subscription.nextDeliveryDate ? getOrderCutoffDate(subscription.nextDeliveryDate) : null);
+
     res.json({
       status: 'success',
-      data: subscription,
+      data: {
+        ...subscription,
+        orderCutoffDate,
+      },
     });
   };
 

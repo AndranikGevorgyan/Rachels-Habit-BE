@@ -155,6 +155,7 @@ export interface AvailableInventoryLocation {
 }
 
 export interface OrderWithDetails extends Order {
+  orderCutoffDate?: Date | null;
   items: {
     productId: string;
     name: string;

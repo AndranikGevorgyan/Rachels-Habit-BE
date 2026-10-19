@@ -8,6 +8,7 @@ import { OrderFulfillmentService } from '../services/order_fulfillment.service';
 import { GetOrdersQueryInput } from '../dtos/order.dto';
 import { QuickbooksService } from '../services/quickbooks.service';
 import { generateCsv } from '../utils/csv.util';
+import { getOrderCutoffDate } from '../helpers/order.helper';
 
 export class OrderController {
   constructor(
@@ -74,12 +75,19 @@ export class OrderController {
       return;
     }
 
+    const activeOrder =
+      result.data.find((o) => o.status === 'requested' || o.status === 'packing') || result.data[0];
+    const orderCutoffDate =
+      activeOrder?.orderCutoffDate ||
+      (activeOrder?.deliveryDate ? getOrderCutoffDate(activeOrder.deliveryDate) : null);
+
     res.status(200).json({
       status: 'success',
       results: result.data.length,
       data: {
         orders: result.data,
         total: result.total,
+        orderCutoffDate,
       },
     });
   };

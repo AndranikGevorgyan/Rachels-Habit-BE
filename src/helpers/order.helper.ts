@@ -66,28 +66,55 @@ export async function verifyAndProcessOrderItems(
   return { totalPrice, deliveryFee, verifiedItems };
 }
 
+export function getOrderCutoffDate(deliveryDate: Date | string | null): Date | null {
+  if (!deliveryDate) return null;
+  const del = new Date(deliveryDate);
+  if (isNaN(del.getTime())) return null;
+
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    weekday: 'short',
+  });
+
+  const parts = formatter.formatToParts(del);
+  const getPart = (type: string) => parts.find((p) => p.type === type)?.value || '';
+
+  const weekday = getPart('weekday');
+  const weekdayMap: Record<string, number> = {
+    Sun: 0,
+    Mon: 1,
+    Tue: 2,
+    Wed: 3,
+    Thu: 4,
+    Fri: 5,
+    Sat: 6,
+  };
+
+  const dayOfWeek = weekdayMap[weekday] ?? del.getDay();
+  const daysBackToSaturday = (dayOfWeek + 1) % 7 || 7;
+
+  const year = parseInt(getPart('year'), 10);
+  const month = parseInt(getPart('month'), 10) - 1;
+  const day = parseInt(getPart('day'), 10);
+
+  const saturdayDate = new Date(Date.UTC(year, month, day - daysBackToSaturday));
+  const satYear = saturdayDate.getUTCFullYear();
+  const satMonth = String(saturdayDate.getUTCMonth() + 1).padStart(2, '0');
+  const satDay = String(saturdayDate.getUTCDate()).padStart(2, '0');
+
+  // Order update/cancel deadline is Saturday 9:00 PM (GMT-4)
+  return new Date(`${satYear}-${satMonth}-${satDay}T21:00:00-04:00`);
+}
+
 export function isOrderPastCustomerCutoff(
   deliveryDate: Date | null,
   now: Date = new Date(),
 ): boolean {
-  if (!deliveryDate) return false;
-  const del = new Date(deliveryDate);
-  if (isNaN(del.getTime())) return false;
-
-  // 1. Calculate 3 days before delivery date at start of day (00:00:00)
-  const threeDaysBefore = new Date(del);
-  threeDaysBefore.setDate(threeDaysBefore.getDate() - 3);
-  threeDaysBefore.setHours(0, 0, 0, 0);
-
-  // 2. Also calculate the Saturday prior to the delivery date at start of day (00:00:00)
-  const dayOfWeek = del.getDay(); // 0: Sun, 1: Mon, ..., 6: Sat
-  const daysBackToSaturday = (dayOfWeek + 1) % 7 || 7;
-  const saturdayBefore = new Date(del);
-  saturdayBefore.setDate(saturdayBefore.getDate() - daysBackToSaturday);
-  saturdayBefore.setHours(0, 0, 0, 0);
-
-  // Cutoff is the Saturday prior to delivery (or 3 days before, whichever is earlier)
-  const cutoff = saturdayBefore < threeDaysBefore ? saturdayBefore : threeDaysBefore;
+  const cutoff = getOrderCutoffDate(deliveryDate);
+  if (!cutoff) return false;
   return now.getTime() >= cutoff.getTime();
 }
 
@@ -98,7 +125,7 @@ export function validateOrderEditable(
   if (deliveryDate) {
     if (isOrderPastCustomerCutoff(deliveryDate)) {
       throw new BadRequestError(
-        `Orders cannot be ${action} on or after Saturday / within 3 days of delivery as products have already been ordered from distributors`,
+        `Orders cannot be ${action} after the deadline (Saturday 9:00 PM GMT-4) as products have already been ordered for this delivery`,
       );
     }
   }

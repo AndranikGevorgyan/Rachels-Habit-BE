@@ -7,6 +7,7 @@ import { Transaction } from '../../db/connection';
 
 export interface SubscriptionWithItems extends Subscription {
   items: SubscriptionItem[];
+  orderCutoffDate?: Date | null;
 }
 
 export interface ISubscriptionRepository {

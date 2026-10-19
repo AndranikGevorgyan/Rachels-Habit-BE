@@ -11,6 +11,7 @@ import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { db } from '../db/connection';
 import { orderItems } from '../entities';
 import { eq, and, inArray } from 'drizzle-orm';
+import { getOrderCutoffDate } from '../helpers/order.helper';
 
 export class SubscriptionService {
   constructor(
@@ -68,7 +69,12 @@ export class SubscriptionService {
   }
 
   async getUserActiveSubscription(userId: string): Promise<SubscriptionWithItems | null> {
-    return this.subscriptionRepository.findActiveByUserId(userId);
+    const sub = await this.subscriptionRepository.findActiveByUserId(userId);
+    if (!sub) return null;
+    return {
+      ...sub,
+      orderCutoffDate: getOrderCutoffDate(sub.nextDeliveryDate),
+    };
   }
 
   async skipWeek(subscriptionId: string, userId: string): Promise<SubscriptionWithItems> {
