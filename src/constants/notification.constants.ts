@@ -137,16 +137,43 @@ export const NOTIFICATION_TRIGGERS: NotificationTriggerItem[] = [
   },
   {
     key: 'weekly_cutoff_deadline',
-    name: 'Weekly Order Cutoff',
+    name: 'Hurry Up! Deadline Is Coming',
     category: 'deliveryReminders',
     action: '/api/v1/orders/cutoff',
     httpMethod: 'POST',
-    defaultTitle: 'Deadline Date Is Near',
+    defaultTitle: 'Hurry Up! Deadline Is Coming',
     defaultBody:
-      'This weekʼs deadline is coming soon! Remember to check your order if you want to edit or update the items set to be purchased. Your current order status is ${{orderTotal}} to be charged on {{deadlineDate}}.',
+      'This week’s order deadline is coming soon! Review your order and make any changes to your items before the deadline.',
     defaultIconId: 'alert',
     allowedTimings: ['before', 'after'],
-    description: 'Triggered before or at the cutoff date so customers can modify their basket',
+    description: 'Triggered 6 hours before the weekly order cutoff deadline',
+  },
+  {
+    key: 'weekly_order_below_minimum',
+    name: 'Your Order Is Below $100',
+    category: 'deliveryReminders',
+    action: '/api/v1/orders/cutoff-below-minimum',
+    httpMethod: 'POST',
+    defaultTitle: 'Your Order Is Below $100',
+    defaultBody:
+      'Your order is below the $100 minimum. Add more items to reach $100 and prevent your order from being canceled.',
+    defaultIconId: 'alert',
+    allowedTimings: ['before', 'after'],
+    description: 'Triggered 6 hours before cutoff when a weekly order total is below $100',
+  },
+  {
+    key: 'weekly_order_cancelled_below_minimum',
+    name: 'This Week’s Order Has Been Canceled',
+    category: 'orderUpdates',
+    action: '/api/v1/orders/cutoff-cancelled',
+    httpMethod: 'POST',
+    defaultTitle: 'This Week’s Order Has Been Canceled',
+    defaultBody:
+      'Your order was canceled because the total was below $100. Make sure your next order reaches the $100 minimum to avoid cancellation.',
+    defaultIconId: 'alert',
+    allowedTimings: ['after'],
+    description:
+      'Triggered when a weekly order is canceled because it is below the $100 minimum at cutoff',
   },
   {
     key: 'weekly_order_locked',

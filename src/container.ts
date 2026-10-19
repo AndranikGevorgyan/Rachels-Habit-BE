@@ -132,6 +132,12 @@ export const subscriptionService = new SubscriptionService(
   orderCreationService,
   orderRepository,
 );
+export const scheduledNotificationService = new ScheduledNotificationService(
+  pushService,
+  scheduledNotificationRepository,
+  userRepository,
+  userNotificationRepository,
+);
 export const orderService = new OrderService(
   orderRepository,
   distributorRepository,
@@ -139,6 +145,7 @@ export const orderService = new OrderService(
   roleRepository,
   cacheService,
   subscriptionRepository,
+  scheduledNotificationService,
 );
 export const orderFulfillmentService = new OrderFulfillmentService(
   orderRepository,
@@ -151,12 +158,6 @@ export const sourceService = new SourceService(sourceRepository);
 export const inventoryService = new InventoryService(inventoryRepository);
 export const productService = new ProductService(productRepository);
 export const roleService = new RoleService(roleRepository, userRepository);
-export const scheduledNotificationService = new ScheduledNotificationService(
-  pushService,
-  scheduledNotificationRepository,
-  userRepository,
-  userNotificationRepository,
-);
 export const notificationRuleService = new NotificationRuleService(notificationRuleRepository);
 export const uploadService = new UploadService();
 export const userService = new UserService(

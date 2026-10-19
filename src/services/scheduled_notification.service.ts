@@ -193,4 +193,104 @@ export class ScheduledNotificationService {
   async delete(ids: string[]): Promise<void> {
     return this.notificationRepository.delete(ids);
   }
+
+  async sendDirectNotification(
+    userId: string,
+    title: string,
+    body: string,
+    options: {
+      type?: string;
+      category?:
+        'orderUpdates' | 'deliveryReminders' | 'subscriptionAlerts' | 'promotions' | 'system';
+      iconUrl?: string;
+      data?: Record<string, unknown>;
+    } = {},
+  ): Promise<void> {
+    const rawCategory = options.category || 'orderUpdates';
+    const notificationType = options.type || 'order';
+    const iconUrl =
+      options.iconUrl ||
+      'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png';
+    const rawData = options.data || {};
+
+    const cleanTitle = (title || '')
+      .replace(/GetReal Food/g, "Rachel's Habit")
+      .replace(/GetReal Box/g, "Rachel's Habit Cooler")
+      .replace(/GetReal/g, "Rachel's Habit")
+      .replace(/#\{\{[^}]+\}\}/g, '')
+      .replace(/\{\{[^}]+\}\}/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+
+    const cleanBody = (body || '')
+      .replace(/GetReal Food/g, "Rachel's Habit")
+      .replace(/GetReal Box/g, "Rachel's Habit Cooler")
+      .replace(/GetReal/g, "Rachel's Habit")
+      .replace(/#\{\{[^}]+\}\}/g, '')
+      .replace(/\{\{[^}]+\}\}/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+
+    // 1. Create In-App Notification in user_notifications
+    await this.userNotificationRepository.create({
+      userId,
+      title: cleanTitle,
+      body: cleanBody,
+      type: notificationType,
+      category: rawCategory,
+      iconUrl,
+      isRead: false,
+      data: rawData,
+    });
+
+    const unreadCount = await this.userNotificationRepository.countUnread(userId);
+
+    // 2. Check user preferences before sending targeted push notification
+    const user = await this.userRepository.findById(userId);
+    const prefs = user?.notificationPreferences || {};
+    const pushMasterEnabled = prefs.pushEnabled !== false;
+
+    let categoryAllowed = true;
+    if (rawCategory === 'orderUpdates') {
+      categoryAllowed = prefs.orderUpdates !== false;
+    } else if (rawCategory === 'deliveryReminders') {
+      categoryAllowed = prefs.deliveryReminders !== false;
+    } else if (rawCategory === 'subscriptionAlerts') {
+      categoryAllowed = prefs.subscriptionAlerts !== false;
+    } else if (rawCategory === 'promotions') {
+      categoryAllowed = prefs.promotions !== false;
+    }
+
+    const fcmData: { [key: string]: string } = {};
+    for (const [key, val] of Object.entries(rawData)) {
+      if (val !== undefined && val !== null) {
+        fcmData[key] = typeof val === 'object' ? JSON.stringify(val) : String(val);
+      }
+    }
+    if (iconUrl) {
+      fcmData.iconUrl = iconUrl;
+      fcmData.imageUrl = iconUrl;
+    }
+    if (rawCategory) {
+      fcmData.category = rawCategory;
+    }
+
+    if (user?.pushToken && pushMasterEnabled && categoryAllowed) {
+      await this.pushService.sendNotification(
+        user.pushToken,
+        cleanTitle,
+        cleanBody,
+        fcmData,
+        `direct notification for user ${userId}`,
+        unreadCount,
+        iconUrl,
+      );
+    } else if (!user?.pushToken) {
+      logger.info(`User ${userId} has no push token. In-app notification created only.`);
+    } else {
+      logger.info(
+        `User ${userId} muted ${rawCategory || notificationType} notifications. In-app notification created only.`,
+      );
+    }
+  }
 }

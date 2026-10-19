@@ -4,13 +4,17 @@ import {
   verifyAndProcessOrderItems,
   validateOrderEditable,
   isOrderPastCustomerCutoff,
+  getOrderCutoffDate,
 } from '../helpers/order.helper';
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { IDistributorRepository } from '../interfaces/repositories/distributor.repository.interface';
 import { ForbiddenError, NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { OrderWithDetails, orders, orderUsers } from '../entities';
+import { notificationRules } from '../entities/notification_rule.entity';
+import { userNotifications } from '../entities/user_notification.entity';
 import { ICacheService } from '../interfaces/services/cache.service.interface';
 import { NotificationService } from './notification.service';
+import { ScheduledNotificationService } from './scheduled_notification.service';
 import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
 import { logger } from '../shared/logger';
 import {
@@ -19,7 +23,7 @@ import {
   DISTRIBUTOR_ORDER_TRANSITIONS,
   BUSINESS_RULES,
 } from '../shared/constants';
-import { eq, and, lt } from 'drizzle-orm';
+import { eq, and, lt, or, sql } from 'drizzle-orm';
 import crypto from 'crypto';
 
 import { ISubscriptionRepository } from '../interfaces/repositories/subscription.repository.interface';
@@ -32,6 +36,7 @@ export class OrderService {
     private readonly roleRepository: IRoleRepository,
     private readonly cacheService: ICacheService,
     private readonly subscriptionRepository?: ISubscriptionRepository,
+    private readonly scheduledNotificationService?: ScheduledNotificationService,
   ) {}
 
   private formatOrderForCustomer(order: OrderWithDetails): OrderWithDetails {
@@ -566,8 +571,9 @@ export class OrderService {
   }
 
   async advanceScheduledOrders(
-    now?: Date,
+    now: Date = new Date(),
   ): Promise<{ onRouteCount: number; coolerPickupCount: number }> {
+    await this.processDeadlineReminders(now);
     await this.processCutoffOrders(now);
     return this.orderRepository.advanceScheduledOrders(now);
   }
@@ -700,6 +706,45 @@ export class OrderService {
         });
 
         await this.cacheService.del(`order:${order.id}`);
+
+        // Notification #3: This Week’s Order Has Been Canceled
+        if (primaryUser && this.scheduledNotificationService) {
+          try {
+            const customRule = await db.query.notificationRules.findFirst({
+              where: or(
+                eq(notificationRules.trigger, 'This Week’s Order Has Been Canceled'),
+                eq(notificationRules.action, '/api/v1/orders/cutoff-cancelled'),
+              ),
+            });
+            const title = customRule?.title || 'This Week’s Order Has Been Canceled';
+            const body =
+              customRule?.subtext ||
+              'Your order was canceled because the total was below $100. Make sure your next order reaches the $100 minimum to avoid cancellation.';
+            const iconUrl =
+              customRule?.iconUrl ||
+              'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png';
+
+            await this.scheduledNotificationService.sendDirectNotification(
+              primaryUser.userId,
+              title,
+              body,
+              {
+                type: 'order',
+                category: 'orderUpdates',
+                iconUrl,
+                data: {
+                  orderId: order.id,
+                  orderCode: order.orderCode,
+                  type: 'weekly_order_cancelled_below_minimum',
+                },
+              },
+            );
+          } catch (notifErr) {
+            logger.error(
+              `Failed to send cancellation notification for order ${order.id}: ${(notifErr as Error).message}`,
+            );
+          }
+        }
       } catch (err) {
         logger.error(
           `Failed to auto-cancel and reschedule low-value weekly order ${order.id}: ${(err as Error).message}`,
@@ -708,5 +753,146 @@ export class OrderService {
     }
 
     return { cancelledCount, rescheduledCount };
+  }
+
+  async processDeadlineReminders(now: Date = new Date()): Promise<{
+    deadlineRemindersCount: number;
+    belowMinimumRemindersCount: number;
+  }> {
+    if (!this.scheduledNotificationService) {
+      return { deadlineRemindersCount: 0, belowMinimumRemindersCount: 0 };
+    }
+
+    const candidateOrders = await db.query.orders.findMany({
+      where: eq(orders.status, 'requested'),
+      with: {
+        items: true,
+        users: {
+          with: { role: true },
+        },
+      },
+    });
+
+    let deadlineRemindersCount = 0;
+    let belowMinimumRemindersCount = 0;
+
+    const [deadlineRule, belowMinRule] = await Promise.all([
+      db.query.notificationRules.findFirst({
+        where: or(
+          eq(notificationRules.trigger, 'Hurry Up! Deadline Is Coming'),
+          eq(notificationRules.action, '/api/v1/orders/cutoff'),
+        ),
+      }),
+      db.query.notificationRules.findFirst({
+        where: or(
+          eq(notificationRules.trigger, 'Your Order Is Below $100'),
+          eq(notificationRules.action, '/api/v1/orders/cutoff-below-minimum'),
+        ),
+      }),
+    ]);
+
+    for (const order of candidateOrders) {
+      const hasWeeklyItems = order.items.some((i) => i.frequency === 'weekly');
+      const primaryUser = order.users.find((u) => u.role?.name === 'customer') || order.users[0];
+      let isWeekly = hasWeeklyItems;
+
+      if (!isWeekly && primaryUser && this.subscriptionRepository) {
+        const sub = await this.subscriptionRepository.findActiveByUserId(primaryUser.userId);
+        if (sub) {
+          isWeekly = true;
+        }
+      }
+
+      if (!isWeekly || !primaryUser) {
+        continue;
+      }
+
+      const cutoff = getOrderCutoffDate(order.deliveryDate);
+      if (!cutoff) continue;
+
+      // 6 hours before cutoff
+      const reminderWindowStart = new Date(cutoff.getTime() - 6 * 60 * 60 * 1000);
+
+      // Check if we are between 6 hours before cutoff and cutoff
+      if (now.getTime() >= reminderWindowStart.getTime() && now.getTime() < cutoff.getTime()) {
+        const isBelowMinimum = order.totalPrice < BUSINESS_RULES.MIN_STANDARD_ORDER_SUBTOTAL_CENTS;
+
+        // 1. Notification #1: Hurry Up! Deadline Is Coming
+        const deadlineSent = await db.query.userNotifications.findFirst({
+          where: and(
+            eq(userNotifications.userId, primaryUser.userId),
+            sql`${userNotifications.data}->>'orderId' = ${order.id}`,
+            sql`${userNotifications.data}->>'type' = 'weekly_cutoff_deadline'`,
+          ),
+        });
+
+        if (!deadlineSent) {
+          const title = deadlineRule?.title || 'Hurry Up! Deadline Is Coming';
+          const body =
+            deadlineRule?.subtext ||
+            'This week’s order deadline is coming soon! Review your order and make any changes to your items before the deadline.';
+          const iconUrl =
+            deadlineRule?.iconUrl ||
+            'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png';
+
+          await this.scheduledNotificationService.sendDirectNotification(
+            primaryUser.userId,
+            title,
+            body,
+            {
+              type: 'delivery',
+              category: 'deliveryReminders',
+              iconUrl,
+              data: {
+                orderId: order.id,
+                orderCode: order.orderCode,
+                type: 'weekly_cutoff_deadline',
+              },
+            },
+          );
+          deadlineRemindersCount++;
+        }
+
+        // 2. Notification #2: Your Order Is Below $100
+        if (isBelowMinimum) {
+          const belowMinSent = await db.query.userNotifications.findFirst({
+            where: and(
+              eq(userNotifications.userId, primaryUser.userId),
+              sql`${userNotifications.data}->>'orderId' = ${order.id}`,
+              sql`${userNotifications.data}->>'type' = 'weekly_order_below_minimum'`,
+            ),
+          });
+
+          if (!belowMinSent) {
+            const title = belowMinRule?.title || 'Your Order Is Below $100';
+            const body =
+              belowMinRule?.subtext ||
+              'Your order is below the $100 minimum. Add more items to reach $100 and prevent your order from being canceled.';
+            const iconUrl =
+              belowMinRule?.iconUrl ||
+              'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png';
+
+            await this.scheduledNotificationService.sendDirectNotification(
+              primaryUser.userId,
+              title,
+              body,
+              {
+                type: 'delivery',
+                category: 'deliveryReminders',
+                iconUrl,
+                data: {
+                  orderId: order.id,
+                  orderCode: order.orderCode,
+                  type: 'weekly_order_below_minimum',
+                },
+              },
+            );
+            belowMinimumRemindersCount++;
+          }
+        }
+      }
+    }
+
+    return { deadlineRemindersCount, belowMinimumRemindersCount };
   }
 }

@@ -45,9 +45,19 @@ export const startOrderScheduler = () => {
     }
   });
 
-  // Run every 10 minutes to process cutoff deadlines (cancel low-value weekly orders <$100 & reschedule for next week)
+  // Run every 10 minutes to process cutoff deadlines (reminders 6h before & cancel/reschedule low-value weekly orders <$100)
   cron.schedule('*/10 * * * *', async () => {
     try {
+      const remindersResult = await orderService.processDeadlineReminders();
+      if (
+        remindersResult.deadlineRemindersCount > 0 ||
+        remindersResult.belowMinimumRemindersCount > 0
+      ) {
+        logger.info(
+          `Order scheduler: Dispatched ${remindersResult.deadlineRemindersCount} deadline reminders and ${remindersResult.belowMinimumRemindersCount} below-minimum ($100) alerts.`,
+        );
+      }
+
       const result = await orderService.processCutoffOrders();
       if (result.cancelledCount > 0) {
         logger.info(
@@ -55,7 +65,9 @@ export const startOrderScheduler = () => {
         );
       }
     } catch (error: unknown) {
-      logger.error(`Error in order scheduler (cutoff orders): ${(error as Error).message}`);
+      logger.error(
+        `Error in order scheduler (cutoff orders/reminders): ${(error as Error).message}`,
+      );
     }
   });
 
