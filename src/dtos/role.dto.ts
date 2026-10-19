@@ -6,6 +6,7 @@ export const getRolesQuerySchema = z.object({
     limit: z.coerce.number().int().min(1).max(100).default(10),
     search: z.string().optional(),
     roleId: z.string().uuid().optional(),
+    includeCustomer: z.preprocess((val) => val === 'true' || val === true, z.boolean()).optional(),
   }),
 });
 

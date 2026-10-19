@@ -70,6 +70,14 @@ export class UserService {
       const roleRecord = await this.roleRepository.findByName(userData.role);
       if (!roleRecord) throw new BadRequestError('Invalid role');
       roleId = roleRecord.id;
+    } else if (roleId) {
+      const roleRecord = await this.roleRepository.findById(roleId);
+      if (!roleRecord) throw new BadRequestError('Invalid role');
+      if (roleRecord.name === 'customer') {
+        throw new BadRequestError(
+          'Admin cannot create customers. Customers must register/login via social login.',
+        );
+      }
     }
 
     const dataToInsert = { ...userData };
@@ -96,11 +104,17 @@ export class UserService {
     if (!roleId && updateData.role) {
       const roleRecord = await this.roleRepository.findByName(updateData.role);
       if (!roleRecord) throw new BadRequestError('Invalid role specified');
+      if (roleRecord.name === 'customer') {
+        throw new BadRequestError('Cannot update user to customer role.');
+      }
       roleId = roleRecord.id;
       roleName = roleRecord.name;
     } else if (roleId) {
       const roleRecord = await this.roleRepository.findById(roleId);
       if (!roleRecord) throw new BadRequestError('Invalid roleId specified');
+      if (roleRecord.name === 'customer') {
+        throw new BadRequestError('Cannot update user to customer role.');
+      }
       roleName = roleRecord.name;
     }
 

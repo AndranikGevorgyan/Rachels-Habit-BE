@@ -28,21 +28,30 @@ export class RoleRepository implements IRoleRepository {
   async findAll(
     page: number,
     limit: number,
-    filters: { search?: string; roleId?: string },
+    filters: { search?: string; roleId?: string; includeCustomer?: boolean },
   ): Promise<{ data: Record<string, unknown>[]; total: number }> {
     const { users } = await import('../entities/user.entity');
-    const { ilike, eq, inArray, count } = await import('drizzle-orm');
+    const { ilike, eq, inArray, count, ne, and } = await import('drizzle-orm');
 
     let baseQuery = db.select().from(roles).$dynamic();
     let countQuery = db.select({ count: count() }).from(roles).$dynamic();
 
+    const conditions = [];
+
+    if (!filters.includeCustomer) {
+      conditions.push(ne(roles.name, 'customer'));
+    }
+
     if (filters.roleId) {
-      baseQuery = baseQuery.where(eq(roles.id, filters.roleId));
-      countQuery = countQuery.where(eq(roles.id, filters.roleId));
+      conditions.push(eq(roles.id, filters.roleId));
     } else if (filters.search) {
       const searchPattern = `%${filters.search}%`;
-      baseQuery = baseQuery.where(ilike(roles.name, searchPattern));
-      countQuery = countQuery.where(ilike(roles.name, searchPattern));
+      conditions.push(ilike(roles.name, searchPattern));
+    }
+
+    if (conditions.length > 0) {
+      baseQuery = baseQuery.where(and(...conditions));
+      countQuery = countQuery.where(and(...conditions));
     }
 
     const [totalResult] = await countQuery;
