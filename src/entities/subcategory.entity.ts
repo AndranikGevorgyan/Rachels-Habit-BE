@@ -6,7 +6,7 @@ export const subcategories = pgTable(
   {
     id: uuid('id').defaultRandom().primaryKey(),
     categoryId: uuid('category_id')
-      .references(() => categories.id)
+      .references(() => categories.id, { onDelete: 'cascade' })
       .notNull(),
     name: varchar('name', { length: 100 }).notNull(),
     position: integer('position').default(0).notNull(),

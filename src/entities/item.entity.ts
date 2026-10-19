@@ -24,10 +24,12 @@ export const items = pgTable(
     merchandiseWeight: varchar('merchandise_weight', { length: 100 }),
     description: text('description'),
     preOrderInformation: text('pre_order_information'),
-    categoryId: uuid('category_id')
-      .references(() => categories.id)
-      .notNull(),
-    subcategoryId: uuid('subcategory_id').references(() => subcategories.id),
+    categoryId: uuid('category_id').references(() => categories.id, {
+      onDelete: 'set null',
+    }),
+    subcategoryId: uuid('subcategory_id').references(() => subcategories.id, {
+      onDelete: 'set null',
+    }),
 
     // Media
     photos: jsonb('photos').$type<ItemPhoto[]>(), // Array of up to 3 photos with isPrimary flag
