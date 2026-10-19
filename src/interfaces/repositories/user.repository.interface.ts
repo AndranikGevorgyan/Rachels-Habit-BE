@@ -12,6 +12,7 @@ export interface IUserRepository {
       status?: string;
       search?: string;
       userCode?: string;
+      customerCode?: string;
       location?: string;
       distributorId?: string;
     },

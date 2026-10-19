@@ -7,6 +7,8 @@ export const getProductsQuerySchema = z.object({
     search: z.string().optional(),
     itemCode: z.string().optional(),
     productId: z.string().optional(),
+    distributorCode: z.string().optional(),
+    sourceCode: z.string().optional(),
     isLive: z
       .enum(['true', 'false'])
       .optional()

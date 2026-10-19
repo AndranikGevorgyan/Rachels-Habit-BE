@@ -23,6 +23,10 @@ export const getInventoryQuerySchema = z.object({
     itemId: z.string().optional(),
     location: z.string().optional(),
     distributorOrderId: z.string().optional(),
+    search: z.string().optional(),
+    itemCode: z.string().optional(),
+    orderCode: z.string().optional(),
+    distributorCode: z.string().optional(),
   }),
 });
 
@@ -30,6 +34,10 @@ export interface GetInventoryQueryInput {
   itemId?: string;
   location?: string;
   distributorOrderId?: string;
+  search?: string;
+  itemCode?: string;
+  orderCode?: string;
+  distributorCode?: string;
 }
 
 export const storeInventorySchema = z.object({

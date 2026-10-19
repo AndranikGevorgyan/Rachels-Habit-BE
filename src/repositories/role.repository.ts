@@ -47,11 +47,11 @@ export class RoleRepository implements IRoleRepository {
     }
 
     if (filters.roleCode) {
-      conditions.push(ilike(roles.roleCode, `%${filters.roleCode}%`));
+      conditions.push(ilike(roles.roleCode, `%${filters.roleCode.trim()}%`));
     }
 
     if (filters.search) {
-      const searchPattern = `%${filters.search}%`;
+      const searchPattern = `%${filters.search.trim()}%`;
       const searchCondition = or(
         ilike(roles.name, searchPattern),
         ilike(roles.roleCode, searchPattern),

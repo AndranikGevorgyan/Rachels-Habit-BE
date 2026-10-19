@@ -71,6 +71,10 @@ export class OrderService {
       search?: string;
       orderCode?: string;
       deliveryCode?: string;
+      customerCode?: string;
+      userCode?: string;
+      itemCode?: string;
+      distributorCode?: string;
     },
   ): Promise<{ data: OrderWithDetails[]; total: number }> {
     await this.processCutoffOrders();

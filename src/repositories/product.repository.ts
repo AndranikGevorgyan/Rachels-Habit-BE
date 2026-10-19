@@ -1,6 +1,15 @@
 import { NotFoundError } from '../shared/errors/app-error';
 import { db } from '../db/connection';
-import { products, Product, NewProduct, items, productCategories, categories } from '../entities';
+import {
+  products,
+  Product,
+  NewProduct,
+  items,
+  productCategories,
+  categories,
+  distributors,
+  sources,
+} from '../entities';
 import { eq, ilike, asc, and, inArray, or } from 'drizzle-orm';
 import { IProductRepository } from '../interfaces/repositories/product.repository.interface';
 
@@ -9,6 +18,8 @@ export class ProductRepository implements IProductRepository {
     search?: string;
     itemCode?: string;
     productId?: string;
+    distributorCode?: string;
+    sourceCode?: string;
     isLive?: boolean;
     category?: string;
     type?: string;
@@ -34,6 +45,8 @@ export class ProductRepository implements IProductRepository {
       })
       .from(products)
       .leftJoin(items, eq(products.itemId, items.id))
+      .leftJoin(distributors, eq(items.distributorId, distributors.id))
+      .leftJoin(sources, eq(items.sourceId, sources.id))
       .orderBy(asc(products.position));
 
     let needsCategoryJoin = false;
@@ -51,12 +64,16 @@ export class ProductRepository implements IProductRepository {
     const conditions = [eq(products.isArchived, false)];
 
     if (filters.search) {
-      const searchPattern = `%${filters.search}%`;
+      const searchPattern = `%${filters.search.trim()}%`;
       const searchCondition = or(
         ilike(products.merchandisingName, searchPattern),
         ilike(products.productId, searchPattern),
         ilike(items.name, searchPattern),
         ilike(items.itemCode, searchPattern),
+        ilike(distributors.distributorCode, searchPattern),
+        ilike(distributors.name, searchPattern),
+        ilike(sources.sourceCode, searchPattern),
+        ilike(sources.name, searchPattern),
       );
       if (searchCondition) {
         conditions.push(searchCondition);
@@ -64,11 +81,19 @@ export class ProductRepository implements IProductRepository {
     }
 
     if (filters.itemCode) {
-      conditions.push(ilike(items.itemCode, `%${filters.itemCode}%`));
+      conditions.push(ilike(items.itemCode, `%${filters.itemCode.trim()}%`));
     }
 
     if (filters.productId) {
-      conditions.push(ilike(products.productId, `%${filters.productId}%`));
+      conditions.push(ilike(products.productId, `%${filters.productId.trim()}%`));
+    }
+
+    if (filters.distributorCode) {
+      conditions.push(ilike(distributors.distributorCode, `%${filters.distributorCode.trim()}%`));
+    }
+
+    if (filters.sourceCode) {
+      conditions.push(ilike(sources.sourceCode, `%${filters.sourceCode.trim()}%`));
     }
 
     if (filters.isLive !== undefined) {

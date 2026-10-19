@@ -9,7 +9,7 @@ export class DistributorRepository implements IDistributorRepository {
     const conditions = [];
 
     if (filters?.search) {
-      const searchPattern = `%${filters.search}%`;
+      const searchPattern = `%${filters.search.trim()}%`;
       const searchCondition = or(
         ilike(distributors.name, searchPattern),
         ilike(distributors.distributorCode, searchPattern),
@@ -19,7 +19,7 @@ export class DistributorRepository implements IDistributorRepository {
       }
     }
     if (filters?.distributorCode) {
-      conditions.push(ilike(distributors.distributorCode, `%${filters.distributorCode}%`));
+      conditions.push(ilike(distributors.distributorCode, `%${filters.distributorCode.trim()}%`));
     }
 
     const query = db.select().from(distributors);

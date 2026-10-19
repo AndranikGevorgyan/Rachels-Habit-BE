@@ -40,6 +40,10 @@ export interface IOrderRepository {
     search?: string;
     orderCode?: string;
     deliveryCode?: string;
+    customerCode?: string;
+    userCode?: string;
+    itemCode?: string;
+    distributorCode?: string;
   }): Promise<{ data: OrderWithDetails[]; total: number }>;
   findById(orderId: string): Promise<OrderWithDetails | null>;
   findByIdOrThrow(orderId: string): Promise<OrderWithDetails>;

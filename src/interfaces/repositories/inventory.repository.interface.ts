@@ -6,6 +6,10 @@ export interface IInventoryRepository {
     itemId?: string;
     location?: string;
     distributorOrderId?: string;
+    search?: string;
+    itemCode?: string;
+    orderCode?: string;
+    distributorCode?: string;
   }): Promise<Record<string, unknown>[]>;
   findById(id: string): Promise<Inventory | null>;
   findByIdOrThrow(id: string): Promise<Inventory>;

@@ -7,6 +7,10 @@ import {
   categories,
   OrderWithDetails,
   inventory,
+  users,
+  products,
+  items,
+  distributors,
 } from '../entities';
 import {
   eq,
@@ -163,6 +167,10 @@ export class OrderRepository implements IOrderRepository {
     search?: string;
     orderCode?: string;
     deliveryCode?: string;
+    customerCode?: string;
+    userCode?: string;
+    itemCode?: string;
+    distributorCode?: string;
   }): Promise<{ data: OrderWithDetails[]; total: number }> {
     const { page = 1, limit = 10 } = filter;
     const conditions = [];
@@ -184,19 +192,116 @@ export class OrderRepository implements IOrderRepository {
     }
 
     if (filter.orderCode) {
-      conditions.push(ilike(orders.orderCode, `%${filter.orderCode}%`));
+      conditions.push(ilike(orders.orderCode, `%${filter.orderCode.trim()}%`));
     }
 
     if (filter.deliveryCode) {
-      conditions.push(ilike(orders.deliveryCode, `%${filter.deliveryCode}%`));
+      conditions.push(ilike(orders.deliveryCode, `%${filter.deliveryCode.trim()}%`));
+    }
+
+    const effectiveCustomerCode = filter.customerCode || filter.userCode;
+    if (effectiveCustomerCode) {
+      const matchingUsers = await db
+        .select({ orderId: orderUsers.orderId })
+        .from(orderUsers)
+        .innerJoin(users, eq(orderUsers.userId, users.id))
+        .where(ilike(users.userCode, `%${effectiveCustomerCode.trim()}%`));
+      const ids = matchingUsers.map((m) => m.orderId);
+      if (ids.length > 0) {
+        conditions.push(inArray(orders.id, ids));
+      } else {
+        return { data: [], total: 0 };
+      }
+    }
+
+    if (filter.itemCode) {
+      const matchingItems = await db
+        .select({ orderId: orderItems.orderId })
+        .from(orderItems)
+        .innerJoin(products, eq(orderItems.productId, products.id))
+        .innerJoin(items, eq(products.itemId, items.id))
+        .where(ilike(items.itemCode, `%${filter.itemCode.trim()}%`));
+      const ids = matchingItems.map((m) => m.orderId);
+      if (ids.length > 0) {
+        conditions.push(inArray(orders.id, ids));
+      } else {
+        return { data: [], total: 0 };
+      }
+    }
+
+    if (filter.distributorCode) {
+      const matchingDist = await db
+        .select({ id: orders.id })
+        .from(orders)
+        .innerJoin(distributors, eq(orders.distributorId, distributors.id))
+        .where(ilike(distributors.distributorCode, `%${filter.distributorCode.trim()}%`));
+      const ids = matchingDist.map((m) => m.id);
+      if (ids.length > 0) {
+        conditions.push(inArray(orders.id, ids));
+      } else {
+        return { data: [], total: 0 };
+      }
     }
 
     if (filter.search) {
-      const searchPattern = `%${filter.search}%`;
-      const searchCondition = or(
+      const searchPattern = `%${filter.search.trim()}%`;
+
+      // 1. Linked customer: name, email, phoneNumber, userCode (customerCode)
+      const matchingUsers = await db
+        .select({ orderId: orderUsers.orderId })
+        .from(orderUsers)
+        .innerJoin(users, eq(orderUsers.userId, users.id))
+        .where(
+          or(
+            ilike(users.name, searchPattern),
+            ilike(users.email, searchPattern),
+            ilike(users.phoneNumber, searchPattern),
+            ilike(users.userCode, searchPattern),
+          ),
+        );
+      const userOrderIds = matchingUsers.map((m) => m.orderId);
+
+      // 2. Linked items/products: item name, itemCode, merchandisingName, productId
+      const matchingItems = await db
+        .select({ orderId: orderItems.orderId })
+        .from(orderItems)
+        .innerJoin(products, eq(orderItems.productId, products.id))
+        .innerJoin(items, eq(products.itemId, items.id))
+        .where(
+          or(
+            ilike(items.name, searchPattern),
+            ilike(items.itemCode, searchPattern),
+            ilike(products.merchandisingName, searchPattern),
+            ilike(products.productId, searchPattern),
+          ),
+        );
+      const itemOrderIds = matchingItems.map((m) => m.orderId);
+
+      // 3. Linked distributor: distributor name or distributorCode
+      const matchingDistributors = await db
+        .select({ id: orders.id })
+        .from(orders)
+        .innerJoin(distributors, eq(orders.distributorId, distributors.id))
+        .where(
+          or(
+            ilike(distributors.name, searchPattern),
+            ilike(distributors.distributorCode, searchPattern),
+          ),
+        );
+      const distOrderIds = matchingDistributors.map((m) => m.id);
+
+      const allMatchingIds = Array.from(
+        new Set([...userOrderIds, ...itemOrderIds, ...distOrderIds]),
+      );
+
+      const searchConditions = [
         ilike(orders.orderCode, searchPattern),
         ilike(orders.deliveryCode, searchPattern),
-      );
+      ];
+      if (allMatchingIds.length > 0) {
+        searchConditions.push(inArray(orders.id, allMatchingIds));
+      }
+      const searchCondition = or(...searchConditions);
       if (searchCondition) conditions.push(searchCondition);
     }
 

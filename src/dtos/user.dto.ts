@@ -10,6 +10,7 @@ export const getUsersQuerySchema = z.object({
     status: z.string().optional(),
     search: z.string().optional(), // For searching by name, email, phone, or userCode
     userCode: z.string().optional(),
+    customerCode: z.string().optional(),
     location: z.string().optional(), // For filtering by city or state
     distributorId: z.string().uuid().optional(), // For filtering sources by distributor
     export: z.enum(['csv']).optional(),

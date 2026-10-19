@@ -9,6 +9,10 @@ export class InventoryRepository implements IInventoryRepository {
     itemId?: string;
     location?: string;
     distributorOrderId?: string;
+    search?: string;
+    itemCode?: string;
+    orderCode?: string;
+    distributorCode?: string;
   }): Promise<Record<string, unknown>[]> {
     const conditions = [];
 
@@ -39,7 +43,7 @@ export class InventoryRepository implements IInventoryRepository {
       },
     });
 
-    return rawInventory.map((inv) => ({
+    let mapped = rawInventory.map((inv) => ({
       id: inv.id,
       itemId: inv.itemId,
       itemCode: inv.item?.itemCode || null,
@@ -47,7 +51,9 @@ export class InventoryRepository implements IInventoryRepository {
       distributorOrderId: inv.distributorOrderId || null,
       orderCode: inv.distributorOrder?.orderCode || null,
       distributorName: inv.item?.distributor?.name || null,
+      distributorCode: inv.item?.distributor?.distributorCode || null,
       sourceName: inv.item?.source?.name || null,
+      sourceCode: inv.item?.source?.sourceCode || null,
       category: inv.item?.category?.name || null,
       categoryPosition: inv.item?.category?.position ?? 999999,
       subcategory: inv.item?.subcategory?.name || null,
@@ -63,6 +69,38 @@ export class InventoryRepository implements IInventoryRepository {
       address: inv.item?.distributor?.address || null,
       status: inv.status,
     }));
+
+    if (filters?.itemCode) {
+      const code = filters.itemCode.trim().toLowerCase();
+      mapped = mapped.filter((inv) => inv.itemCode?.toLowerCase().includes(code));
+    }
+
+    if (filters?.orderCode) {
+      const code = filters.orderCode.trim().toLowerCase();
+      mapped = mapped.filter((inv) => inv.orderCode?.toLowerCase().includes(code));
+    }
+
+    if (filters?.distributorCode) {
+      const code = filters.distributorCode.trim().toLowerCase();
+      mapped = mapped.filter((inv) => inv.distributorCode?.toLowerCase().includes(code));
+    }
+
+    if (filters?.search) {
+      const search = filters.search.trim().toLowerCase();
+      mapped = mapped.filter(
+        (inv) =>
+          inv.itemName?.toLowerCase().includes(search) ||
+          inv.itemCode?.toLowerCase().includes(search) ||
+          inv.orderCode?.toLowerCase().includes(search) ||
+          inv.distributorName?.toLowerCase().includes(search) ||
+          inv.distributorCode?.toLowerCase().includes(search) ||
+          inv.sourceName?.toLowerCase().includes(search) ||
+          inv.sourceCode?.toLowerCase().includes(search) ||
+          inv.location?.toLowerCase().includes(search),
+      );
+    }
+
+    return mapped;
   }
 
   async findById(id: string): Promise<Inventory | null> {

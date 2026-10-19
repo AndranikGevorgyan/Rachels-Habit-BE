@@ -17,6 +17,7 @@ export class UserRepository implements IUserRepository {
       status?: string;
       search?: string;
       userCode?: string;
+      customerCode?: string;
       location?: string;
       distributorId?: string;
     },
@@ -34,7 +35,7 @@ export class UserRepository implements IUserRepository {
     // New filters for Module 2: Source Setup / Distributor Setup
     if (filters.distributorId) conditions.push(eq(users.distributorId, filters.distributorId));
     if (filters.search) {
-      const searchPattern = `%${filters.search}%`;
+      const searchPattern = `%${filters.search.trim()}%`;
       const searchCondition = or(
         ilike(users.name, searchPattern),
         ilike(users.email, searchPattern),
@@ -43,8 +44,9 @@ export class UserRepository implements IUserRepository {
       );
       if (searchCondition) conditions.push(searchCondition);
     }
-    if (filters.userCode) {
-      conditions.push(ilike(users.userCode, `%${filters.userCode}%`));
+    const effectiveUserCode = filters.userCode || filters.customerCode;
+    if (effectiveUserCode) {
+      conditions.push(ilike(users.userCode, `%${effectiveUserCode.trim()}%`));
     }
     if (filters.location) {
       const locationPattern = `%${filters.location}%`;

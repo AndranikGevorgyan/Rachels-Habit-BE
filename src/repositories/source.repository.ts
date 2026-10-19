@@ -13,7 +13,7 @@ export class SourceRepository implements ISourceRepository {
     const conditions = [];
 
     if (filters?.search) {
-      const searchPattern = `%${filters.search}%`;
+      const searchPattern = `%${filters.search.trim()}%`;
       const searchCondition = or(
         ilike(sources.name, searchPattern),
         ilike(sources.sourceCode, searchPattern),
@@ -23,7 +23,7 @@ export class SourceRepository implements ISourceRepository {
       }
     }
     if (filters?.sourceCode) {
-      conditions.push(ilike(sources.sourceCode, `%${filters.sourceCode}%`));
+      conditions.push(ilike(sources.sourceCode, `%${filters.sourceCode.trim()}%`));
     }
     if (filters?.distributorId) {
       conditions.push(eq(sources.distributorId, filters.distributorId));

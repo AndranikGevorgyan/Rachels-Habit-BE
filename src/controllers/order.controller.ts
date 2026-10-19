@@ -51,6 +51,10 @@ export class OrderController {
       search,
       orderCode,
       deliveryCode,
+      customerCode,
+      userCode,
+      itemCode,
+      distributorCode,
     } = req.query;
     let { page, limit } = req.query;
 
@@ -71,6 +75,10 @@ export class OrderController {
       search,
       orderCode,
       deliveryCode,
+      customerCode,
+      userCode,
+      itemCode,
+      distributorCode,
     });
 
     if (exportFormat === 'csv') {

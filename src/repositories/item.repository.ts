@@ -27,7 +27,7 @@ export class ItemRepository implements IItemRepository {
     const conditions = [eq(items.isArchived, false)];
 
     if (filters?.search) {
-      const searchPattern = `%${filters.search}%`;
+      const searchPattern = `%${filters.search.trim()}%`;
       const searchCondition = or(
         ilike(items.name, searchPattern),
         ilike(items.merchandisingName, searchPattern),
@@ -42,13 +42,13 @@ export class ItemRepository implements IItemRepository {
       }
     }
     if (filters?.itemCode) {
-      conditions.push(ilike(items.itemCode, `%${filters.itemCode}%`));
+      conditions.push(ilike(items.itemCode, `%${filters.itemCode.trim()}%`));
     }
     if (filters?.distributorCode) {
-      conditions.push(ilike(distributors.distributorCode, `%${filters.distributorCode}%`));
+      conditions.push(ilike(distributors.distributorCode, `%${filters.distributorCode.trim()}%`));
     }
     if (filters?.sourceCode) {
-      conditions.push(ilike(sources.sourceCode, `%${filters.sourceCode}%`));
+      conditions.push(ilike(sources.sourceCode, `%${filters.sourceCode.trim()}%`));
     }
     if (filters?.category) {
       conditions.push(ilike(categories.name, filters.category));

@@ -5,6 +5,8 @@ export interface IProductRepository {
     search?: string;
     itemCode?: string;
     productId?: string;
+    distributorCode?: string;
+    sourceCode?: string;
     isLive?: boolean;
     category?: string;
     type?: string;
