@@ -92,6 +92,20 @@
       "when": 1791546000000,
       "tag": "0012_add_item_merchandising_name",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1791546100000,
+      "tag": "0013_notification_features",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1791546200000,
+      "tag": "0014_category_subcategory_cascade",
+      "breakpoints": true
     }
   ]
 }
