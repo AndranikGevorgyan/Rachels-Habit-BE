@@ -15,6 +15,7 @@ import {
   ResetPasswordInput,
   SendSignupVerificationInput,
   VerifyAuthCodeInput,
+  ChangePasswordInput,
 } from '../dtos/auth.dto';
 import {
   ConflictError,
@@ -275,6 +276,34 @@ export class AuthService {
 
     // Delete the code so it cannot be reused
     await this.cacheService.del(`${prefix}:${input.email}`);
+  }
+
+  async changePassword(userId: string, input: ChangePasswordInput): Promise<void> {
+    const user = await this.authRepository.findById(userId);
+    if (!user) {
+      throw new NotFoundError('User not found');
+    }
+
+    if (user.authProvider !== 'email' || !user.password) {
+      throw new BadRequestError(
+        `Cannot change password for an account using ${user.authProvider} login.`,
+      );
+    }
+
+    const isMatch = await this.passwordService.comparePassword(
+      input.currentPassword,
+      user.password,
+    );
+    if (!isMatch) {
+      throw new BadRequestError('Current password is incorrect');
+    }
+
+    if (input.currentPassword === input.newPassword) {
+      throw new BadRequestError('New password must be different from current password');
+    }
+
+    const hashedPassword = await this.passwordService.hashPassword(input.newPassword);
+    await this.authRepository.updatePassword(user.id, hashedPassword);
   }
 
   async logout(token: string): Promise<void> {

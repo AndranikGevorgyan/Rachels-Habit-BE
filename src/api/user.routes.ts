@@ -1,7 +1,9 @@
 import { Router } from 'express';
-import { userService } from '../container';
+import { userService, authService } from '../container';
 import { UserController } from '../controllers/user.controller';
+import { AuthController } from '../controllers/auth.controller';
 import { validate } from '../middlewares/validation.middleware';
+import { changePasswordSchema } from '../dtos/auth.dto';
 import {
   getUsersQuerySchema,
   createUserSchema,
@@ -17,6 +19,7 @@ import { authenticate, requirePermission } from '../middlewares/auth.middleware'
 
 const router = Router();
 const userController = new UserController(userService);
+const authController = new AuthController(authService);
 
 // Authenticated user routes (any role)
 router.use(authenticate);
@@ -37,6 +40,11 @@ router.patch(
 );
 
 router.patch('/me', validate(updateMeSchema), catchAsync(userController.updateMe));
+router.patch(
+  '/me/password',
+  validate(changePasswordSchema),
+  catchAsync(authController.changePassword),
+);
 router.delete('/me', validate(deleteMeSchema), catchAsync(userController.deleteMe));
 
 import { paymentMethodController } from '../container';

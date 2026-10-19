@@ -37,6 +37,9 @@ export interface IOrderRepository {
     active?: boolean;
     pendingStorage?: boolean;
     packerId?: string;
+    search?: string;
+    orderCode?: string;
+    deliveryCode?: string;
   }): Promise<{ data: OrderWithDetails[]; total: number }>;
   findById(orderId: string): Promise<OrderWithDetails | null>;
   findByIdOrThrow(orderId: string): Promise<OrderWithDetails>;

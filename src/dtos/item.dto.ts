@@ -52,15 +52,27 @@ export type UpdateItemInput = z.infer<typeof updateItemSchema>['body'];
 
 export const getItemsQuerySchema = z.object({
   query: z.object({
+    search: z.string().optional(),
+    itemCode: z.string().optional(),
+    distributorCode: z.string().optional(),
+    sourceCode: z.string().optional(),
     distributorId: z.string().optional(),
+    sourceId: z.string().optional(),
     category: z.string().optional(),
+    categoryId: z.string().optional(),
     subcategoryId: z.string().optional(),
     export: z.enum(['csv']).optional(),
   }),
 });
 
 export interface GetItemsQueryInput {
+  search?: string;
+  itemCode?: string;
+  distributorCode?: string;
+  sourceCode?: string;
   distributorId?: string;
+  sourceId?: string;
   category?: string;
+  categoryId?: string;
   subcategoryId?: string;
 }

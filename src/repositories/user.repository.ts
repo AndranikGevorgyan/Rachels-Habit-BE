@@ -16,6 +16,7 @@ export class UserRepository implements IUserRepository {
       isBlocked?: boolean;
       status?: string;
       search?: string;
+      userCode?: string;
       location?: string;
       distributorId?: string;
     },
@@ -34,17 +35,25 @@ export class UserRepository implements IUserRepository {
     if (filters.distributorId) conditions.push(eq(users.distributorId, filters.distributorId));
     if (filters.search) {
       const searchPattern = `%${filters.search}%`;
-      conditions.push(or(ilike(users.name, searchPattern), ilike(users.email, searchPattern)));
+      const searchCondition = or(
+        ilike(users.name, searchPattern),
+        ilike(users.email, searchPattern),
+        ilike(users.userCode, searchPattern),
+        ilike(users.phoneNumber, searchPattern),
+      );
+      if (searchCondition) conditions.push(searchCondition);
+    }
+    if (filters.userCode) {
+      conditions.push(ilike(users.userCode, `%${filters.userCode}%`));
     }
     if (filters.location) {
       const locationPattern = `%${filters.location}%`;
-      conditions.push(
-        or(
-          ilike(users.city, locationPattern),
-          ilike(users.state, locationPattern),
-          ilike(users.address, locationPattern),
-        ),
+      const locCondition = or(
+        ilike(users.city, locationPattern),
+        ilike(users.state, locationPattern),
+        ilike(users.address, locationPattern),
       );
+      if (locCondition) conditions.push(locCondition);
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;

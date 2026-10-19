@@ -21,6 +21,7 @@ import {
   lt,
   lte,
   ne,
+  ilike,
 } from 'drizzle-orm';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 
@@ -159,6 +160,9 @@ export class OrderRepository implements IOrderRepository {
     active?: boolean;
     pendingStorage?: boolean;
     packerId?: string;
+    search?: string;
+    orderCode?: string;
+    deliveryCode?: string;
   }): Promise<{ data: OrderWithDetails[]; total: number }> {
     const { page = 1, limit = 10 } = filter;
     const conditions = [];
@@ -177,6 +181,23 @@ export class OrderRepository implements IOrderRepository {
 
     if (filter.active) {
       conditions.push(inArray(orders.status, ['requested', 'packing', 'on_route']));
+    }
+
+    if (filter.orderCode) {
+      conditions.push(ilike(orders.orderCode, `%${filter.orderCode}%`));
+    }
+
+    if (filter.deliveryCode) {
+      conditions.push(ilike(orders.deliveryCode, `%${filter.deliveryCode}%`));
+    }
+
+    if (filter.search) {
+      const searchPattern = `%${filter.search}%`;
+      const searchCondition = or(
+        ilike(orders.orderCode, searchPattern),
+        ilike(orders.deliveryCode, searchPattern),
+      );
+      if (searchCondition) conditions.push(searchCondition);
     }
 
     if (filter.deliveryDate) {

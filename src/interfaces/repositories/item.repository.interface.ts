@@ -3,7 +3,11 @@ import { Item, NewItem } from '../../entities/item.entity';
 export interface IItemRepository {
   findAll(filters?: {
     search?: string;
+    itemCode?: string;
+    distributorCode?: string;
+    sourceCode?: string;
     categoryId?: string;
+    category?: string;
     subcategoryId?: string;
     distributorId?: string;
     sourceId?: string;

@@ -1,12 +1,14 @@
 import { NotFoundError } from '../shared/errors/app-error';
 import { db } from '../db/connection';
 import { products, Product, NewProduct, items, productCategories, categories } from '../entities';
-import { eq, ilike, asc, and, inArray } from 'drizzle-orm';
+import { eq, ilike, asc, and, inArray, or } from 'drizzle-orm';
 import { IProductRepository } from '../interfaces/repositories/product.repository.interface';
 
 export class ProductRepository implements IProductRepository {
   async findAll(filters: {
     search?: string;
+    itemCode?: string;
+    productId?: string;
     isLive?: boolean;
     category?: string;
     type?: string;
@@ -49,7 +51,24 @@ export class ProductRepository implements IProductRepository {
     const conditions = [eq(products.isArchived, false)];
 
     if (filters.search) {
-      conditions.push(ilike(products.merchandisingName, `%${filters.search}%`));
+      const searchPattern = `%${filters.search}%`;
+      const searchCondition = or(
+        ilike(products.merchandisingName, searchPattern),
+        ilike(products.productId, searchPattern),
+        ilike(items.name, searchPattern),
+        ilike(items.itemCode, searchPattern),
+      );
+      if (searchCondition) {
+        conditions.push(searchCondition);
+      }
+    }
+
+    if (filters.itemCode) {
+      conditions.push(ilike(items.itemCode, `%${filters.itemCode}%`));
+    }
+
+    if (filters.productId) {
+      conditions.push(ilike(products.productId, `%${filters.productId}%`));
     }
 
     if (filters.isLive !== undefined) {

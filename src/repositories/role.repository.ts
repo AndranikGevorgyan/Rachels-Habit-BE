@@ -28,10 +28,10 @@ export class RoleRepository implements IRoleRepository {
   async findAll(
     page: number,
     limit: number,
-    filters: { search?: string; roleId?: string; includeCustomer?: boolean },
+    filters: { search?: string; roleId?: string; roleCode?: string; includeCustomer?: boolean },
   ): Promise<{ data: Record<string, unknown>[]; total: number }> {
     const { users } = await import('../entities/user.entity');
-    const { ilike, eq, inArray, count, ne, and } = await import('drizzle-orm');
+    const { ilike, eq, inArray, count, ne, and, or } = await import('drizzle-orm');
 
     let baseQuery = db.select().from(roles).$dynamic();
     let countQuery = db.select({ count: count() }).from(roles).$dynamic();
@@ -44,9 +44,19 @@ export class RoleRepository implements IRoleRepository {
 
     if (filters.roleId) {
       conditions.push(eq(roles.id, filters.roleId));
-    } else if (filters.search) {
+    }
+
+    if (filters.roleCode) {
+      conditions.push(ilike(roles.roleCode, `%${filters.roleCode}%`));
+    }
+
+    if (filters.search) {
       const searchPattern = `%${filters.search}%`;
-      conditions.push(ilike(roles.name, searchPattern));
+      const searchCondition = or(
+        ilike(roles.name, searchPattern),
+        ilike(roles.roleCode, searchPattern),
+      );
+      if (searchCondition) conditions.push(searchCondition);
     }
 
     if (conditions.length > 0) {

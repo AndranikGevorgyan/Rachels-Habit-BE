@@ -11,6 +11,7 @@ export interface IUserRepository {
       isBlocked?: boolean;
       status?: string;
       search?: string;
+      userCode?: string;
       location?: string;
       distributorId?: string;
     },

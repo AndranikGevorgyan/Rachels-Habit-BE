@@ -15,7 +15,11 @@ import { IItemRepository } from '../interfaces/repositories/item.repository.inte
 export class ItemRepository implements IItemRepository {
   async findAll(filters?: {
     search?: string;
+    itemCode?: string;
+    distributorCode?: string;
+    sourceCode?: string;
     category?: string;
+    categoryId?: string;
     subcategoryId?: string;
     distributorId?: string;
     sourceId?: string;
@@ -23,16 +27,34 @@ export class ItemRepository implements IItemRepository {
     const conditions = [eq(items.isArchived, false)];
 
     if (filters?.search) {
+      const searchPattern = `%${filters.search}%`;
       const searchCondition = or(
-        ilike(items.name, `%${filters.search}%`),
-        ilike(items.merchandisingName, `%${filters.search}%`),
+        ilike(items.name, searchPattern),
+        ilike(items.merchandisingName, searchPattern),
+        ilike(items.itemCode, searchPattern),
+        ilike(distributors.distributorCode, searchPattern),
+        ilike(distributors.name, searchPattern),
+        ilike(sources.sourceCode, searchPattern),
+        ilike(sources.name, searchPattern),
       );
       if (searchCondition) {
         conditions.push(searchCondition);
       }
     }
+    if (filters?.itemCode) {
+      conditions.push(ilike(items.itemCode, `%${filters.itemCode}%`));
+    }
+    if (filters?.distributorCode) {
+      conditions.push(ilike(distributors.distributorCode, `%${filters.distributorCode}%`));
+    }
+    if (filters?.sourceCode) {
+      conditions.push(ilike(sources.sourceCode, `%${filters.sourceCode}%`));
+    }
     if (filters?.category) {
       conditions.push(ilike(categories.name, filters.category));
+    }
+    if (filters?.categoryId) {
+      conditions.push(eq(items.categoryId, filters.categoryId));
     }
     if (filters?.subcategoryId) {
       conditions.push(eq(items.subcategoryId, filters.subcategoryId));

@@ -5,6 +5,8 @@ export const getProductsQuerySchema = z.object({
     category: z.string().optional(),
     type: z.string().optional(),
     search: z.string().optional(),
+    itemCode: z.string().optional(),
+    productId: z.string().optional(),
     isLive: z
       .enum(['true', 'false'])
       .optional()

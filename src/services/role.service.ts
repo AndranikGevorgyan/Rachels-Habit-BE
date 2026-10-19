@@ -15,7 +15,7 @@ export class RoleService {
   async getRoles(
     page: number,
     limit: number,
-    filters: { search?: string; roleId?: string; includeCustomer?: boolean },
+    filters: { search?: string; roleId?: string; roleCode?: string; includeCustomer?: boolean },
   ): Promise<{ data: Record<string, unknown>[]; total: number }> {
     return this.roleRepository.findAll(page, limit, filters);
   }

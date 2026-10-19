@@ -48,6 +48,9 @@ export class OrderController {
       export: exportFormat,
       active,
       packerId,
+      search,
+      orderCode,
+      deliveryCode,
     } = req.query;
     let { page, limit } = req.query;
 
@@ -65,6 +68,9 @@ export class OrderController {
       deliveryDate,
       active,
       packerId,
+      search,
+      orderCode,
+      deliveryCode,
     });
 
     if (exportFormat === 'csv') {

@@ -21,11 +21,15 @@ export type CreateSourceInput = z.infer<typeof createSourceSchema>['body'];
 export type UpdateSourceInput = z.infer<typeof updateSourceSchema>['body'];
 
 export interface GetSourcesQueryInput {
+  search?: string;
+  sourceCode?: string;
   distributorId?: string;
 }
 
 export const getSourcesQuerySchema = z.object({
   query: z.object({
+    search: z.string().optional(),
+    sourceCode: z.string().optional(),
     distributorId: z.string().optional(),
     export: z.enum(['csv']).optional(),
   }),

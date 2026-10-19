@@ -11,6 +11,7 @@ import {
   resetPasswordSchema,
   sendSignupVerificationSchema,
   verifyAuthCodeSchema,
+  changePasswordSchema,
 } from '../dtos/auth.dto';
 import { catchAsync } from '../middlewares/async.middleware';
 import { authenticate } from '../middlewares/auth.middleware';
@@ -75,6 +76,13 @@ router.post(
   authLimiter,
   validate(resetPasswordSchema),
   catchAsync(authController.resetPassword),
+);
+router.post(
+  '/change-password',
+  authenticate,
+  authLimiter,
+  validate(changePasswordSchema),
+  catchAsync(authController.changePassword),
 );
 
 export default router;

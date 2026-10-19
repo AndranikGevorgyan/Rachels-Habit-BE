@@ -1,15 +1,25 @@
 import { NotFoundError } from '../shared/errors/app-error';
 import { db } from '../db/connection';
 import { distributors, Distributor, NewDistributor } from '../entities';
-import { eq, ilike, and } from 'drizzle-orm';
+import { eq, ilike, and, or } from 'drizzle-orm';
 import { IDistributorRepository } from '../interfaces/repositories/distributor.repository.interface';
 
 export class DistributorRepository implements IDistributorRepository {
-  async findAll(filters?: { search?: string }): Promise<Distributor[]> {
+  async findAll(filters?: { search?: string; distributorCode?: string }): Promise<Distributor[]> {
     const conditions = [];
 
     if (filters?.search) {
-      conditions.push(ilike(distributors.name, `%${filters.search}%`));
+      const searchPattern = `%${filters.search}%`;
+      const searchCondition = or(
+        ilike(distributors.name, searchPattern),
+        ilike(distributors.distributorCode, searchPattern),
+      );
+      if (searchCondition) {
+        conditions.push(searchCondition);
+      }
+    }
+    if (filters?.distributorCode) {
+      conditions.push(ilike(distributors.distributorCode, `%${filters.distributorCode}%`));
     }
 
     const query = db.select().from(distributors);

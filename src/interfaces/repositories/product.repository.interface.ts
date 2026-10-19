@@ -3,6 +3,8 @@ import { Product, NewProduct } from '../../entities';
 export interface IProductRepository {
   findAll(filters: {
     search?: string;
+    itemCode?: string;
+    productId?: string;
     isLive?: boolean;
     category?: string;
     type?: string;

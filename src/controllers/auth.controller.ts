@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { AuthService } from '../services/auth.service';
+import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
@@ -86,6 +87,16 @@ export class AuthController {
     res.status(200).json({
       status: 'success',
       message: 'Code successfully verified. You can now proceed.',
+    });
+  };
+
+  changePassword = async (req: Request, res: Response): Promise<void> => {
+    const user = (req as AuthenticatedRequest).user!;
+    await this.authService.changePassword(user.id, req.body);
+
+    res.status(200).json({
+      status: 'success',
+      message: 'Password has been successfully changed.',
     });
   };
 }
