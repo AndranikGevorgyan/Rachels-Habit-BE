@@ -945,8 +945,8 @@ export class OrderRepository implements IOrderRepository {
           receiving.date_receiving_by as "dateReceivingBy"
       FROM items i
       JOIN categories c ON c.id = i.category_id
-      LEFT JOIN distributors d ON d.id = i.distributor_id
       LEFT JOIN sources s ON s.id = i.source_id
+      LEFT JOIN distributors d ON d.id = COALESCE(i.distributor_id, s.distributor_id)
       LEFT JOIN (
           SELECT 
               p.item_id, 
