@@ -12,3 +12,5 @@ BEGIN
     END IF;
   END IF;
 END $$;
+--> statement-breakpoint
+ALTER TABLE "categories" ADD COLUMN IF NOT EXISTS "position" integer DEFAULT 0 NOT NULL;
