@@ -16,3 +16,19 @@ END $$;
 ALTER TABLE "categories" ADD COLUMN IF NOT EXISTS "position" integer DEFAULT 0 NOT NULL;
 --> statement-breakpoint
 ALTER TABLE "items" ADD COLUMN IF NOT EXISTS "merchandise_weight" varchar(100);
+--> statement-breakpoint
+ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "cooler_id" uuid REFERENCES "coolers"("id") ON DELETE SET NULL;
+--> statement-breakpoint
+ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "inventory_record_id" uuid REFERENCES "inventory"("id") ON DELETE SET NULL;
+--> statement-breakpoint
+ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "packed" boolean DEFAULT false NOT NULL;
+--> statement-breakpoint
+ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "pre_order_information" text;
+--> statement-breakpoint
+ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "status" varchar(50);
+--> statement-breakpoint
+ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "reasons" jsonb;
+--> statement-breakpoint
+ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "evidence_urls" jsonb;
+--> statement-breakpoint
+ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "expiration_date" timestamp;
