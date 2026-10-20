@@ -12,7 +12,9 @@
     "format": "prettier --write \"src/**/*.ts\"",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
-    "db:seed": "tsx src/db/seedings/index.seed.ts"
+    "db:migrate:prod": "node dist/db/migrate.js",
+    "db:seed": "tsx src/db/seedings/index.seed.ts",
+    "db:seed:prod": "node dist/db/seedings/index.seed.js"
   },
   "keywords": [],
   "author": "",
