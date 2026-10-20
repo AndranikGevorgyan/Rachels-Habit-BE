@@ -3,6 +3,7 @@ import { TokenService } from './token.service';
 import { PasswordService } from './password.service';
 import { getAuth } from 'firebase-admin/auth';
 import { firebaseApp } from '../config/firebase';
+import { logger } from '../shared/logger';
 import {
   IAuthRepository,
   UserWithRole,
@@ -221,7 +222,14 @@ export class AuthService {
       EX: BUSINESS_RULES.OTP_TTL_SECONDS,
     });
 
-    await this.emailService.sendPasswordResetEmail(user.email, resetCode);
+    try {
+      await this.emailService.sendPasswordResetEmail(user.email, resetCode);
+    } catch (err) {
+      logger.warn(
+        `Failed to send password reset email to ${user.email}. Verification code for manual use: [ ${resetCode} ]`,
+      );
+      throw err;
+    }
   }
 
   async resetPassword(input: ResetPasswordInput): Promise<void> {
@@ -258,7 +266,14 @@ export class AuthService {
       EX: BUSINESS_RULES.OTP_TTL_SECONDS,
     });
 
-    await this.emailService.sendSignupVerificationEmail(input.email, verificationCode);
+    try {
+      await this.emailService.sendSignupVerificationEmail(input.email, verificationCode);
+    } catch (err) {
+      logger.warn(
+        `Failed to send signup verification email to ${input.email}. Verification code for manual use: [ ${verificationCode} ]`,
+      );
+      throw err;
+    }
   }
 
   async verifyAuthCode(input: VerifyAuthCodeInput): Promise<void> {

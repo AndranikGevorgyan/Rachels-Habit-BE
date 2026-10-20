@@ -4,8 +4,22 @@ import { ZodError } from 'zod';
 import { logger } from '../shared/logger';
 import { env } from '../config/env';
 
+import multer from 'multer';
+
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+  // Handle Multer upload errors
+  if (err instanceof multer.MulterError) {
+    res.status(400).json({
+      status: 'error',
+      message:
+        err.code === 'LIMIT_FILE_SIZE'
+          ? 'File too large. Maximum allowed file size is 25MB.'
+          : err.message,
+    });
+    return;
+  }
+
   // Handle JSON parsing errors from body-parser
   if (err instanceof SyntaxError && 'status' in err && err.status === 400 && 'body' in err) {
     res.status(400).json({

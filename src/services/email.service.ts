@@ -3,21 +3,48 @@ import { env } from '../config/env';
 import { logger } from '../shared/logger';
 
 export class EmailService {
-  private transporter: nodemailer.Transporter;
-
-  constructor() {
-    this.transporter = nodemailer.createTransport({
+  private getTransporter(port: number, secure: boolean): nodemailer.Transporter {
+    return nodemailer.createTransport({
       host: env.SMTP_HOST,
-      port: env.SMTP_PORT,
-      secure: env.SMTP_PORT === 465, // true for 465, false for other ports
+      port,
+      secure,
       auth: {
         user: env.SMTP_USER,
         pass: env.SMTP_PASS,
       },
-      connectionTimeout: 5000, // Fail fast after 5 seconds instead of hanging
+      connectionTimeout: 5000,
       greetingTimeout: 5000,
       socketTimeout: 5000,
     });
+  }
+
+  private async sendWithFallback(mailOptions: nodemailer.SendMailOptions): Promise<nodemailer.SentMessageInfo> {
+    const primaryPort = env.SMTP_PORT;
+    const primarySecure = primaryPort === 465;
+    const primaryTransporter = this.getTransporter(primaryPort, primarySecure);
+
+    try {
+      return await primaryTransporter.sendMail(mailOptions);
+    } catch (primaryError: unknown) {
+      const errCode = (primaryError as { code?: string })?.code;
+      // If timed out or refused on primary port (e.g. 587 blocked by cloud provider), attempt port 465 (SSL)
+      if ((errCode === 'ETIMEDOUT' || errCode === 'ECONNREFUSED') && primaryPort !== 465) {
+        logger.warn(
+          `SMTP connection on port ${primaryPort} timed out (${errCode}). Retrying via port 465 (SSL)...`,
+        );
+        try {
+          const fallbackTransporter = this.getTransporter(465, true);
+          return await fallbackTransporter.sendMail(mailOptions);
+        } catch (fallbackError) {
+          logger.error(
+            `SMTP connection failed on both port ${primaryPort} and port 465. Note: Cloud providers like DigitalOcean block outbound SMTP (ports 25, 465, 587) by default until unblocked via support ticket or third-party relay.`,
+            fallbackError,
+          );
+          throw primaryError;
+        }
+      }
+      throw primaryError;
+    }
   }
 
   async sendPasswordResetEmail(to: string, code: string): Promise<void> {
@@ -41,7 +68,7 @@ export class EmailService {
     };
 
     try {
-      const info = await this.transporter.sendMail(mailOptions);
+      const info = await this.sendWithFallback(mailOptions);
       logger.info(`Password reset email sent to ${to}. MessageId: ${info.messageId}`);
       if (env.SMTP_HOST === 'smtp.ethereal.email') {
         logger.info(`Preview URL: ${nodemailer.getTestMessageUrl(info)}`);
@@ -72,7 +99,7 @@ export class EmailService {
     };
 
     try {
-      const info = await this.transporter.sendMail(mailOptions);
+      const info = await this.sendWithFallback(mailOptions);
       logger.info(`Signup verification email sent to ${to}. MessageId: ${info.messageId}`);
       if (env.SMTP_HOST === 'smtp.ethereal.email') {
         logger.info(`Preview URL: ${nodemailer.getTestMessageUrl(info)}`);
