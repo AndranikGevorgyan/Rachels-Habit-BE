@@ -26,27 +26,24 @@ import { RedisStore } from 'rate-limit-redis';
 import { env } from '../config/env';
 
 // Stricter rate limiter for sensitive auth endpoints (brute-force protection)
-let limiterInstance: RequestHandler | null = null;
+const authRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // 100 attempts per window for easier testing
+  message: { status: 'error', message: 'Too many attempts. Please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  passOnStoreError: true,
+  store: new RedisStore({
+    prefix: `rl:auth:${Date.now()}:`, // Dynamic prefix resets the limit immediately upon restart
+    sendCommand: (...args: string[]) => redisClient.sendCommand(args),
+  }),
+});
 
-const authLimiter = (req: Request, res: Response, next: NextFunction) => {
+const authLimiter: RequestHandler = (req: Request, res: Response, next: NextFunction) => {
   if (env.NODE_ENV === 'development') {
     return next();
   }
-
-  if (!limiterInstance) {
-    limiterInstance = rateLimit({
-      windowMs: 15 * 60 * 1000, // 15 minutes
-      max: 100, // 100 attempts per window for easier testing
-      message: { status: 'error', message: 'Too many attempts. Please try again later.' },
-      standardHeaders: true,
-      legacyHeaders: false,
-      store: new RedisStore({
-        prefix: `rl:auth:${Date.now()}:`, // Dynamic prefix resets the limit immediately upon restart
-        sendCommand: (...args: string[]) => redisClient.sendCommand(args),
-      }),
-    });
-  }
-  return limiterInstance(req, res, next);
+  return authRateLimiter(req, res, next);
 };
 
 router.post(
