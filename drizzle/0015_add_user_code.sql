@@ -32,3 +32,5 @@ ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "reasons" jsonb;
 ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "evidence_urls" jsonb;
 --> statement-breakpoint
 ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "expiration_date" timestamp;
+--> statement-breakpoint
+ALTER TABLE "subcategories" ADD COLUMN IF NOT EXISTS "position" integer DEFAULT 0 NOT NULL;
