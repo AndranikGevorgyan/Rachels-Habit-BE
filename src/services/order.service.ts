@@ -607,7 +607,7 @@ export class OrderService {
 
     for (const order of candidateOrders) {
       const hasWeeklyItems = order.items.some((i) => i.frequency === 'weekly');
-      const primaryUser = order.users.find((u) => u.role?.name === 'customer') || order.users[0];
+      const primaryUser = order.users.find((u) => u.role?.name === 'customer');
       let isWeekly = hasWeeklyItems;
 
       if (!isWeekly && primaryUser && this.subscriptionRepository) {
@@ -617,7 +617,7 @@ export class OrderService {
         }
       }
 
-      if (!isWeekly) {
+      if (!isWeekly || !primaryUser || !primaryUser.role) {
         continue;
       }
 
@@ -715,7 +715,7 @@ export class OrderService {
         await this.cacheService.del(`order:${order.id}`);
 
         // Notification #3: This Week’s Order Has Been Canceled
-        if (primaryUser && this.scheduledNotificationService) {
+        if (primaryUser && primaryUser.role && this.scheduledNotificationService) {
           try {
             const customRule = await db.query.notificationRules.findFirst({
               where: or(
@@ -723,29 +723,29 @@ export class OrderService {
                 eq(notificationRules.action, '/api/v1/orders/cutoff-cancelled'),
               ),
             });
-            const title = customRule?.title || 'This Week’s Order Has Been Canceled';
-            const body =
-              customRule?.subtext ||
-              'Your order was canceled because the total was below $100. Make sure your next order reaches the $100 minimum to avoid cancellation.';
-            const iconUrl =
-              customRule?.iconUrl ||
-              'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png';
+            if (customRule) {
+              const title = customRule.title;
+              const body = customRule.subtext;
+              const iconUrl =
+                customRule.iconUrl ||
+                'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png';
 
-            await this.scheduledNotificationService.sendDirectNotification(
-              primaryUser.userId,
-              title,
-              body,
-              {
-                type: 'order',
-                category: 'orderUpdates',
-                iconUrl,
-                data: {
-                  orderId: order.id,
-                  orderCode: order.orderCode,
-                  type: 'weekly_order_cancelled_below_minimum',
+              await this.scheduledNotificationService.sendDirectNotification(
+                primaryUser.userId,
+                title,
+                body,
+                {
+                  type: 'order',
+                  category: 'orderUpdates',
+                  iconUrl,
+                  data: {
+                    orderId: order.id,
+                    orderCode: order.orderCode,
+                    type: 'weekly_order_cancelled_below_minimum',
+                  },
                 },
-              },
-            );
+              );
+            }
           } catch (notifErr) {
             logger.error(
               `Failed to send cancellation notification for order ${order.id}: ${(notifErr as Error).message}`,
@@ -800,7 +800,7 @@ export class OrderService {
 
     for (const order of candidateOrders) {
       const hasWeeklyItems = order.items.some((i) => i.frequency === 'weekly');
-      const primaryUser = order.users.find((u) => u.role?.name === 'customer') || order.users[0];
+      const primaryUser = order.users.find((u) => u.role?.name === 'customer');
       let isWeekly = hasWeeklyItems;
 
       if (!isWeekly && primaryUser && this.subscriptionRepository) {
@@ -810,7 +810,7 @@ export class OrderService {
         }
       }
 
-      if (!isWeekly || !primaryUser) {
+      if (!isWeekly || !primaryUser || !primaryUser.role) {
         continue;
       }
 
@@ -825,43 +825,43 @@ export class OrderService {
         const isBelowMinimum = order.totalPrice < BUSINESS_RULES.MIN_STANDARD_ORDER_SUBTOTAL_CENTS;
 
         // 1. Notification #1: Hurry Up! Deadline Is Coming
-        const deadlineSent = await db.query.userNotifications.findFirst({
-          where: and(
-            eq(userNotifications.userId, primaryUser.userId),
-            sql`${userNotifications.data}->>'orderId' = ${order.id}`,
-            sql`${userNotifications.data}->>'type' = 'weekly_cutoff_deadline'`,
-          ),
-        });
+        if (deadlineRule) {
+          const deadlineSent = await db.query.userNotifications.findFirst({
+            where: and(
+              eq(userNotifications.userId, primaryUser.userId),
+              sql`${userNotifications.data}->>'orderId' = ${order.id}`,
+              sql`${userNotifications.data}->>'type' = 'weekly_cutoff_deadline'`,
+            ),
+          });
 
-        if (!deadlineSent) {
-          const title = deadlineRule?.title || 'Hurry Up! Deadline Is Coming';
-          const body =
-            deadlineRule?.subtext ||
-            'This week’s order deadline is coming soon! Review your order and make any changes to your items before the deadline.';
-          const iconUrl =
-            deadlineRule?.iconUrl ||
-            'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png';
+          if (!deadlineSent) {
+            const title = deadlineRule.title;
+            const body = deadlineRule.subtext;
+            const iconUrl =
+              deadlineRule.iconUrl ||
+              'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png';
 
-          await this.scheduledNotificationService.sendDirectNotification(
-            primaryUser.userId,
-            title,
-            body,
-            {
-              type: 'delivery',
-              category: 'deliveryReminders',
-              iconUrl,
-              data: {
-                orderId: order.id,
-                orderCode: order.orderCode,
-                type: 'weekly_cutoff_deadline',
+            await this.scheduledNotificationService.sendDirectNotification(
+              primaryUser.userId,
+              title,
+              body,
+              {
+                type: 'delivery',
+                category: 'deliveryReminders',
+                iconUrl,
+                data: {
+                  orderId: order.id,
+                  orderCode: order.orderCode,
+                  type: 'weekly_cutoff_deadline',
+                },
               },
-            },
-          );
-          deadlineRemindersCount++;
+            );
+            deadlineRemindersCount++;
+          }
         }
 
         // 2. Notification #2: Your Order Is Below $100
-        if (isBelowMinimum) {
+        if (belowMinRule && isBelowMinimum) {
           const belowMinSent = await db.query.userNotifications.findFirst({
             where: and(
               eq(userNotifications.userId, primaryUser.userId),
@@ -871,12 +871,10 @@ export class OrderService {
           });
 
           if (!belowMinSent) {
-            const title = belowMinRule?.title || 'Your Order Is Below $100';
-            const body =
-              belowMinRule?.subtext ||
-              'Your order is below the $100 minimum. Add more items to reach $100 and prevent your order from being canceled.';
+            const title = belowMinRule.title;
+            const body = belowMinRule.subtext;
             const iconUrl =
-              belowMinRule?.iconUrl ||
+              belowMinRule.iconUrl ||
               'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png';
 
             await this.scheduledNotificationService.sendDirectNotification(
