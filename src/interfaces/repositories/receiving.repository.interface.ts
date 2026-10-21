@@ -8,6 +8,8 @@ export interface ExpectedDelivery {
       itemId?: string | null;
       product: { id?: string; name: string; itemId?: string | null };
       unit?: string | null;
+      buyingUnit?: string | null;
+      singleItemUnit?: string | null;
       sourceName?: string | null;
       sourceId?: string | null;
       categoryName?: string | null;

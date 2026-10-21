@@ -166,6 +166,8 @@ export interface OrderWithDetails extends Order {
     cost: number;
     frequency: 'one_time' | 'weekly';
     unit?: string | null;
+    buyingUnit?: string | null;
+    singleItemUnit?: string | null;
     sourceName?: string | null;
     sourceId?: string | null;
     categoryId?: string | null;

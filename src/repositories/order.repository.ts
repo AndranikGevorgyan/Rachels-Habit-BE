@@ -1024,6 +1024,7 @@ export class OrderRepository implements IOrderRepository {
       sourceId: r.sourceId || null,
       sourceName: r.sourceName || null,
       buyingPrice: Number(r.buyingPrice) || 0,
+      unit: r.singleItemUnit || r.buyingUnit || null,
       buyingUnit: r.buyingUnit || null,
       singleItemUnit: r.singleItemUnit || null,
       qtyPerUnit: Number(r.qtyPerUnit) || 1,

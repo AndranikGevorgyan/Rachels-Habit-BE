@@ -21,6 +21,7 @@ export function mapRelationalOrderToDetails(
           merchandisingName?: string | null;
           merchandiseWeight?: string | null;
           singleItemUnit?: string | null;
+          buyingUnit?: string | null;
           source?: { id: string; name: string } | null;
           category?: { id?: string; name: string; position?: number } | null;
           subcategory?: { id?: string; name: string; position?: number } | null;
@@ -144,7 +145,10 @@ export function mapRelationalOrderToDetails(
           price: item.price,
           cost: item.cost,
           frequency: item.frequency || 'one_time',
-          unit: item.product?.item?.singleItemUnit || null,
+          unit:
+            item.product?.item?.singleItemUnit || item.product?.item?.buyingUnit || null,
+          buyingUnit: item.product?.item?.buyingUnit || null,
+          singleItemUnit: item.product?.item?.singleItemUnit || null,
           sourceName: item.product?.item?.source?.name || null,
           sourceId: item.product?.item?.source?.id || null,
           categoryId: item.product?.item?.category?.id || null,

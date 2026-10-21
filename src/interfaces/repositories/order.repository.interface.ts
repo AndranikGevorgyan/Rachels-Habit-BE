@@ -146,6 +146,7 @@ export interface DistributorDemandItem {
   sourceId: string | null;
   sourceName: string | null;
   buyingPrice: number;
+  unit?: string | null;
   buyingUnit: string | null;
   singleItemUnit: string | null;
   qtyPerUnit: number;
