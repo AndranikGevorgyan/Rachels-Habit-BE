@@ -105,18 +105,20 @@ export class InventoryRepository implements IInventoryRepository {
     return mapped;
   }
 
-  async findById(id: string): Promise<Inventory | null> {
-    const result = await db.select().from(inventory).where(eq(inventory.id, id)).limit(1);
+  async findById(id: string, tx?: Transaction): Promise<Inventory | null> {
+    const exec = tx || db;
+    const result = await exec.select().from(inventory).where(eq(inventory.id, id)).limit(1);
     return result[0] || null;
   }
-  async findByIdOrThrow(id: string): Promise<Inventory> {
-    const record = await this.findById(id);
+  async findByIdOrThrow(id: string, tx?: Transaction): Promise<Inventory> {
+    const record = await this.findById(id, tx);
     if (!record) throw new NotFoundError(`Record with ID ${id} not found`);
     return record;
   }
 
-  async create(data: NewInventory): Promise<Inventory> {
-    const [created] = await db.insert(inventory).values(data).returning();
+  async create(data: NewInventory, tx?: Transaction): Promise<Inventory> {
+    const exec = tx || db;
+    const [created] = await exec.insert(inventory).values(data).returning();
     return created;
   }
 

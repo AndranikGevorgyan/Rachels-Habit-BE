@@ -1,6 +1,7 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { env } from '../config/env';
+import { logger } from '../shared/logger';
 import * as schema from '../entities';
 
 export const pool = new Pool({
@@ -8,6 +9,10 @@ export const pool = new Pool({
   max: 20,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000,
+});
+
+pool.on('error', (err) => {
+  logger.error(`Unexpected error on idle PostgreSQL client: ${err.message}`, { stack: err.stack });
 });
 
 export const db = drizzle(pool, { schema });

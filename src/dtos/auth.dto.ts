@@ -20,6 +20,7 @@ export const loginSchema = z.object({
   body: z.object({
     email: z.string().email('Please provide a valid email address'),
     password: z.string().min(1, 'Password is required'),
+    restore: z.boolean().optional(),
   }),
 });
 
@@ -32,6 +33,7 @@ export const socialLoginSchema = z.object({
     }),
     providerId: z.string().min(1, 'Provider ID is required'),
     idToken: z.string().min(1, 'ID Token is required'),
+    restore: z.boolean().optional(),
   }),
 });
 

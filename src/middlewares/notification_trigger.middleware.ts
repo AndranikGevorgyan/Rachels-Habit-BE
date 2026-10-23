@@ -1,8 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
-import { eq } from 'drizzle-orm';
+import { eq, and } from 'drizzle-orm';
 import { notificationRuleRepository, scheduledNotificationRepository } from '../container';
 import { db } from '../db/connection';
-import { orders, orderUsers, users } from '../entities';
+import { orders, orderUsers, users, roles } from '../entities';
 import { logger } from '../shared/logger';
 
 function formatOrderDate(d: Date | string | undefined | null): string {
@@ -192,10 +192,20 @@ export const notificationTriggerMiddleware = (req: Request, res: Response, next:
             const [orderCustomer] = await db
               .select({ userId: orderUsers.userId })
               .from(orderUsers)
-              .where(eq(orderUsers.orderId, orderId))
+              .innerJoin(roles, eq(orderUsers.roleId, roles.id))
+              .where(and(eq(orderUsers.orderId, orderId), eq(roles.name, 'customer')))
               .limit(1);
             if (orderCustomer) {
               targetUserId = orderCustomer.userId;
+            } else {
+              const [fallbackOrderUser] = await db
+                .select({ userId: orderUsers.userId })
+                .from(orderUsers)
+                .where(eq(orderUsers.orderId, orderId))
+                .limit(1);
+              if (fallbackOrderUser) {
+                targetUserId = fallbackOrderUser.userId;
+              }
             }
           } catch {
             // Fallback to req.user?.id

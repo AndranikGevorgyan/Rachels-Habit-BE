@@ -7,11 +7,14 @@ import {
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { IReceivingRepository } from '../interfaces/repositories/receiving.repository.interface';
+import { ICacheService } from '../interfaces/services/cache.service.interface';
+import { logger } from '../shared/logger';
 
 export class ReceivingService implements IReceivingService {
   constructor(
     private readonly receivingRepository: IReceivingRepository,
     private readonly orderRepository: IOrderRepository,
+    private readonly cacheService?: ICacheService,
   ) {}
 
   async getExpectedDeliveries(): Promise<ExpectedDelivery[]> {
@@ -71,5 +74,13 @@ export class ReceivingService implements IReceivingService {
     }
 
     await this.receivingRepository.markOrderReceived(orderId, normalizedInputItems);
+
+    if (this.cacheService) {
+      try {
+        await this.cacheService.del(`order:${orderId}`);
+      } catch (err) {
+        logger.warn(`Redis delete failed for order ${orderId}: ${(err as Error).message}`);
+      }
+    }
   }
 }

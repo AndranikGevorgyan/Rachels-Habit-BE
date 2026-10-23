@@ -44,6 +44,13 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
       message: err.message,
     };
 
+    if ('code' in err) {
+      errorResponse.code = (err as Record<string, unknown>).code;
+    }
+    if ('data' in err) {
+      errorResponse.data = (err as Record<string, unknown>).data;
+    }
+
     if (err instanceof ValidationError) {
       errorResponse.errors = err.errors;
     }

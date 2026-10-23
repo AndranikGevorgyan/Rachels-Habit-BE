@@ -95,8 +95,8 @@ export interface IOrderRepository {
     tx?: Transaction,
   ): Promise<OrderWithDetails | null>;
   updatePaymentStatusByIntentId(intentId: string, status: 'paid' | 'failed'): Promise<void>;
-  updateStripeIntentId(orderId: string, intentId: string): Promise<void>;
-  updateQuickbooksInvoiceId(orderId: string, invoiceId: string): Promise<void>;
+  updateStripeIntentId(orderId: string, intentId: string, tx?: Transaction): Promise<void>;
+  updateQuickbooksInvoiceId(orderId: string, invoiceId: string, tx?: Transaction): Promise<void>;
   archiveOldOrders(daysOld: number): Promise<number>;
   findActiveWeeklySubscriptions(): Promise<
     {

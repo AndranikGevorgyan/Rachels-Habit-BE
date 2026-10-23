@@ -21,7 +21,8 @@ export const users = pgTable(
     pushToken: varchar('push_token', { length: 255 }),
     quickbooksCustomerId: varchar('quickbooks_customer_id', { length: 255 }),
     isBlocked: boolean('is_blocked').default(false).notNull(),
-    status: varchar('status', { length: 50 }).default('regular').notNull(),
+    status: varchar('status', { length: 50 }).default('regular').notNull(), // 'regular', 'inactive', 'pending_deletion', 'deleted'
+    deletedAt: timestamp('deleted_at'),
     stripeCustomerId: varchar('stripe_customer_id', { length: 255 }),
 
     // New Delivery Information Fields

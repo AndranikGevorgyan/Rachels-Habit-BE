@@ -1,7 +1,7 @@
 import { db } from '../db/connection';
 import { users, User, UserWithRole, NewUser } from '../entities/user.entity';
 import { roles } from '../entities/role.entity';
-import { eq, and, or, ilike, desc, count, sql } from 'drizzle-orm';
+import { eq, and, or, ilike, desc, count, sql, lte } from 'drizzle-orm';
 import { NotFoundError } from '../shared/errors/app-error';
 import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
 import crypto from 'crypto';
@@ -282,6 +282,64 @@ export class UserRepository implements IUserRepository {
       .where(eq(users.id, userId))
       .returning();
     return !!deletedUser;
+  }
+
+  async scheduleDeletion(userId: string): Promise<boolean> {
+    const [deletedUser] = await db
+      .update(users)
+      .set({
+        status: 'pending_deletion',
+        deletedAt: new Date(),
+        pushToken: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return !!deletedUser;
+  }
+
+  async purgeExpiredDeletedUsers(retentionDays = 30): Promise<number> {
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
+
+    const expiredUsers = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(
+        and(
+          eq(users.status, 'pending_deletion'),
+          lte(users.deletedAt, cutoffDate),
+        ),
+      );
+
+    if (expiredUsers.length === 0) return 0;
+
+    for (const expUser of expiredUsers) {
+      const scrambledEmail = `deleted_${expUser.id.replace(/-/g, '')}@deleted.rachelshabit.com`;
+      await db
+        .update(users)
+        .set({
+          email: scrambledEmail,
+          name: 'Deleted Customer',
+          firstName: 'Deleted',
+          lastName: 'Customer',
+          phoneNumber: null,
+          address: null,
+          aptUnit: null,
+          city: null,
+          state: null,
+          zipCode: null,
+          password: null,
+          providerId: null,
+          pushToken: null,
+          notificationPreferences: null,
+          status: 'deleted',
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, expUser.id));
+    }
+
+    return expiredUsers.length;
   }
 
   async updatePersonalPermissions(userId: string, permissions: string[]): Promise<UserWithRole> {

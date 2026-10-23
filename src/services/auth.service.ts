@@ -25,6 +25,7 @@ import {
   NotFoundError,
   ForbiddenError,
   InternalServerError,
+  AccountPendingDeletionError,
 } from '../shared/errors/app-error';
 import { ICacheService } from '../interfaces/services/cache.service.interface';
 import { EmailService } from './email.service';
@@ -117,9 +118,29 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password');
     }
 
-    if (user.status === 'inactive') {
-      await this.authRepository.updateStatus(user.id, 'regular');
-      user.status = 'regular';
+    if (user.status === 'deleted') {
+      throw new UnauthorizedError('Invalid email or password');
+    }
+
+    if (user.status === 'pending_deletion') {
+      if (input.restore === true) {
+        await this.authRepository.restoreUser(user.id);
+        user.status = 'regular';
+        user.deletedAt = null;
+      } else {
+        const deletedTimestamp = user.deletedAt ? new Date(user.deletedAt).getTime() : Date.now();
+        const elapsedDays = Math.floor((Date.now() - deletedTimestamp) / (1000 * 60 * 60 * 24));
+        const daysRemaining = Math.max(0, 30 - elapsedDays);
+        throw new AccountPendingDeletionError(
+          'Your account is scheduled for permanent deletion. Do you want to restore your account?',
+          {
+            deletedAt: user.deletedAt || new Date(),
+            daysRemaining,
+          },
+        );
+      }
+    } else if (user.status === 'inactive') {
+      throw new ForbiddenError('Your account has been deactivated. Please contact support.');
     }
 
     const token = this.tokenService.generateToken(user);
@@ -166,9 +187,31 @@ export class AuthService {
         );
       }
 
-      if (existingUser.status === 'inactive') {
-        await this.authRepository.updateStatus(existingUser.id, 'regular');
-        existingUser.status = 'regular';
+      if (existingUser.status === 'deleted') {
+        throw new UnauthorizedError('Account has been deleted');
+      }
+
+      if (existingUser.status === 'pending_deletion') {
+        if (input.restore === true) {
+          await this.authRepository.restoreUser(existingUser.id);
+          existingUser.status = 'regular';
+          existingUser.deletedAt = null;
+        } else {
+          const deletedTimestamp = existingUser.deletedAt
+            ? new Date(existingUser.deletedAt).getTime()
+            : Date.now();
+          const elapsedDays = Math.floor((Date.now() - deletedTimestamp) / (1000 * 60 * 60 * 24));
+          const daysRemaining = Math.max(0, 30 - elapsedDays);
+          throw new AccountPendingDeletionError(
+            'Your account is scheduled for permanent deletion. Do you want to restore your account?',
+            {
+              deletedAt: existingUser.deletedAt || new Date(),
+              daysRemaining,
+            },
+          );
+        }
+      } else if (existingUser.status === 'inactive') {
+        throw new ForbiddenError('Your account has been deactivated. Please contact support.');
       }
 
       const token = this.tokenService.generateToken(existingUser);

@@ -81,6 +81,9 @@ export class ItemService {
         ? String(rawWeight).trim()
         : null;
 
+    const effectiveBuyingPrice = input.buyingPrice ?? 0;
+    const effectiveContents = input.contents ?? 1;
+
     const itemData: NewItem = {
       itemCode: `IT-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
       name: input.name,
@@ -92,18 +95,23 @@ export class ItemService {
       subcategoryId: input.subcategoryId ?? null,
       photos: input.photos ? this.normalizePhotos(input.photos) : undefined,
       buyingUnit: input.buyingUnit ?? null,
-      buyingPrice: input.buyingPrice ?? 0,
-      contents: input.contents ?? 1,
+      buyingPrice: effectiveBuyingPrice,
+      contents: effectiveContents,
       singleItemUnit: input.singleItemUnit ?? null,
       distributorId: input.distributorId,
       sourceId: input.sourceId ?? null,
-      ...this.calculatePrices(input.buyingPrice, input.contents),
+      ...this.calculatePrices(effectiveBuyingPrice, effectiveContents),
     };
 
     return this.itemRepository.create(itemData);
   }
 
   async updateItem(itemId: string, input: UpdateItemInput): Promise<Item> {
+    const existingItem = await this.itemRepository.findById(itemId);
+    if (!existingItem) {
+      throw new NotFoundError(`Item with ID ${itemId} not found`);
+    }
+
     let categoryId: string | undefined;
     if (input.category) {
       categoryId = await this.getCategoryIdByName(input.category);
@@ -148,7 +156,12 @@ export class ItemService {
     if (input.sourceId !== undefined) itemData.sourceId = input.sourceId;
     if (input.photos !== undefined) itemData.photos = this.normalizePhotos(input.photos);
     if (hasWeight) itemData.merchandiseWeight = merchandiseWeight;
-    Object.assign(itemData, this.calculatePrices(input.buyingPrice, input.contents));
+
+    if (input.buyingPrice !== undefined || input.contents !== undefined) {
+      const effectiveBuyingPrice = input.buyingPrice ?? existingItem.buyingPrice;
+      const effectiveContents = input.contents ?? existingItem.contents;
+      Object.assign(itemData, this.calculatePrices(effectiveBuyingPrice, effectiveContents));
+    }
 
     const updated = await this.itemRepository.update(itemId, itemData);
     if (!updated) {

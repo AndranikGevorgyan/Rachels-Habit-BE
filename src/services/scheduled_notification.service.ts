@@ -6,6 +6,8 @@ import { IUserRepository } from '../interfaces/repositories/user.repository.inte
 import { IUserNotificationRepository } from '../interfaces/repositories/user_notification.repository.interface';
 
 export class ScheduledNotificationService {
+  private isProcessing = false;
+
   constructor(
     private readonly pushService: PushService,
     private readonly notificationRepository: IScheduledNotificationRepository,
@@ -24,12 +26,19 @@ export class ScheduledNotificationService {
   }
 
   async processPendingNotifications(): Promise<void> {
+    if (this.isProcessing) {
+      return;
+    }
+
+    this.isProcessing = true;
     try {
       const now = new Date();
 
       const pending = await this.notificationRepository.getPending(now);
 
       if (pending.length === 0) return;
+
+      let dispatchedCount = 0;
 
       for (const notification of pending) {
         try {
@@ -173,6 +182,9 @@ export class ScheduledNotificationService {
               );
             }
           }
+
+          await this.notificationRepository.delete([notification.id]);
+          dispatchedCount++;
         } catch (itemError: unknown) {
           logger.error(
             `Error processing scheduled notification ${notification.id}: ${(itemError as Error).message}`,
@@ -180,13 +192,11 @@ export class ScheduledNotificationService {
         }
       }
 
-      // Delete processed notifications from queue since they are delivered and saved in user_notifications
-      const ids = pending.map((n) => n.id);
-      await this.notificationRepository.delete(ids);
-
-      logger.info(`Processed and dispatched ${pending.length} scheduled notifications.`);
+      logger.info(`Processed and dispatched ${dispatchedCount} scheduled notifications.`);
     } catch (error: unknown) {
       logger.error(`Error processing scheduled notifications: ${(error as Error).message}`);
+    } finally {
+      this.isProcessing = false;
     }
   }
 

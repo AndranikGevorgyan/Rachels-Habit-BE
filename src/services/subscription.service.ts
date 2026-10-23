@@ -181,7 +181,11 @@ export class SubscriptionService {
         const nextSaturday = new Date(upcomingSaturday);
         nextSaturday.setHours(0, 0, 0, 0);
 
-        const systemUser = { id: sub.userId, role: 'system', permissions: ['manage:orders'] };
+        const systemUser = {
+          id: sub.userId,
+          role: sub.type === 'standard' ? 'customer' : 'admin',
+          permissions: ['manage:orders'],
+        };
 
         await db.transaction(async (tx) => {
           await this.orderCreationService.createOrder(

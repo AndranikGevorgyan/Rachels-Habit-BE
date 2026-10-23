@@ -139,77 +139,90 @@ export class PushService {
     const pictureUrl = imageUrl || data?.imageUrl || data?.iconUrl;
     const resolvedBadge = typeof badgeCount === 'number' ? badgeCount : 1;
 
-    const message: MulticastMessage = {
-      tokens: pushTokens,
-      notification: {
-        title,
-        body,
-        ...(pictureUrl ? { imageUrl: pictureUrl } : {}),
-      },
-      data: payloadData,
-      android: {
-        priority: 'high',
+    const BATCH_SIZE = 500;
+    const invalidTokens: string[] = [];
+    let totalSuccess = 0;
+    let totalFailure = 0;
+
+    for (let i = 0; i < pushTokens.length; i += BATCH_SIZE) {
+      const tokenChunk = pushTokens.slice(i, i + BATCH_SIZE);
+      const message: MulticastMessage = {
+        tokens: tokenChunk,
         notification: {
-          sound: 'default',
-          channelId: 'default',
-          priority: 'high',
-          defaultSound: true,
-          defaultVibrateTimings: true,
-          notificationCount: resolvedBadge,
+          title,
+          body,
           ...(pictureUrl ? { imageUrl: pictureUrl } : {}),
         },
-      },
-      apns: {
-        headers: {
-          'apns-priority': '10',
-          'apns-push-type': 'alert',
-        },
-        payload: {
-          aps: {
-            alert: {
-              title,
-              body,
-            },
+        data: payloadData,
+        android: {
+          priority: 'high',
+          notification: {
             sound: 'default',
-            badge: resolvedBadge,
-            contentAvailable: true,
-            ...(pictureUrl ? { mutableContent: true } : {}),
+            channelId: 'default',
+            priority: 'high',
+            defaultSound: true,
+            defaultVibrateTimings: true,
+            notificationCount: resolvedBadge,
+            ...(pictureUrl ? { imageUrl: pictureUrl } : {}),
           },
         },
-      },
-    };
+        apns: {
+          headers: {
+            'apns-priority': '10',
+            'apns-push-type': 'alert',
+          },
+          payload: {
+            aps: {
+              alert: {
+                title,
+                body,
+              },
+              sound: 'default',
+              badge: resolvedBadge,
+              contentAvailable: true,
+              ...(pictureUrl ? { mutableContent: true } : {}),
+            },
+          },
+        },
+      };
 
-    try {
-      const response = await getMessaging().sendEachForMulticast(message);
-      logger.info(
-        `Sent push notifications to ${pushTokens.length} users. Success: ${response.successCount}, Failed: ${response.failureCount}`,
-      );
+      try {
+        const response = await getMessaging().sendEachForMulticast(message);
+        totalSuccess += response.successCount;
+        totalFailure += response.failureCount;
 
-      const invalidTokens: string[] = [];
-      response.responses.forEach((res, idx) => {
-        if (!res.success && res.error) {
-          const errCode = res.error.code;
-          if (
-            errCode === 'messaging/registration-token-not-registered' ||
-            errCode === 'messaging/invalid-registration-token'
-          ) {
-            invalidTokens.push(pushTokens[idx]);
+        response.responses.forEach((res, idx) => {
+          if (!res.success && res.error) {
+            const errCode = res.error.code;
+            if (
+              errCode === 'messaging/registration-token-not-registered' ||
+              errCode === 'messaging/invalid-registration-token'
+            ) {
+              invalidTokens.push(tokenChunk[idx]);
+            }
           }
-        }
-      });
-      if (invalidTokens.length > 0) {
-        logger.warn(`Clearing ${invalidTokens.length} expired push tokens from database.`);
-        try {
-          await db
-            .update(users)
-            .set({ pushToken: null })
-            .where(inArray(users.pushToken, invalidTokens));
-        } catch {
-          // ignore DB cleanup errors
-        }
+        });
+      } catch (error: unknown) {
+        logger.error(
+          `Error sending multiple push notifications batch: ${(error as Error).message}`,
+        );
       }
-    } catch (error: unknown) {
-      logger.error(`Error sending multiple push notifications: ${(error as Error).message}`);
+    }
+
+    logger.info(
+      `Sent push notifications to ${pushTokens.length} users. Success: ${totalSuccess}, Failed: ${totalFailure}`,
+    );
+
+    if (invalidTokens.length > 0) {
+      logger.warn(`Clearing ${invalidTokens.length} expired push tokens from database.`);
+      try {
+        await db
+          .update(users)
+          .set({ pushToken: null })
+          .where(inArray(users.pushToken, invalidTokens));
+      } catch {
+        // ignore DB cleanup errors
+      }
     }
   }
 }

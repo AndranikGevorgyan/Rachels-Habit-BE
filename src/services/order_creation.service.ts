@@ -112,11 +112,13 @@ export class OrderCreationService {
       communicationChannel?: 'quickbooks';
       deliveryDate?: string;
       deliveryCode?: string;
-      items: { productId: string; quantity: number }[];
+      items: { productId: string; quantity: number; frequency?: 'one_time' | 'weekly' }[];
     },
     externalTx?: Transaction,
   ): Promise<OrderWithDetails & { clientSecret?: string }> {
-    const creatorRoleRecord = await this.roleRepository.findByName(user.role);
+    const roleNameToLookup =
+      user.role === 'system' ? (orderData.type === 'standard' ? 'customer' : 'admin') : user.role;
+    const creatorRoleRecord = await this.roleRepository.findByName(roleNameToLookup);
     if (!creatorRoleRecord) throw new BadRequestError('Invalid creator role');
 
     const orderUserLinks: { userId: string; roleId: string }[] = [];
@@ -181,6 +183,11 @@ export class OrderCreationService {
         );
       });
 
+      // Set fallback Quickbooks PO ID before async QuickBooks sync so real QB ID (if connected) can overwrite it without racing
+      const fakeQbId = `QB-PO-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+      await this.orderRepository.updateQuickbooksInvoiceId(created.id, fakeQbId, externalTx);
+      created.quickbooksInvoiceId = fakeQbId;
+
       this.notificationService.sendOrderToDistributor(created);
 
       await this.handleWeeklyItems(
@@ -189,12 +196,8 @@ export class OrderCreationService {
         'distributor',
         orderData.distributorId,
         created.deliveryDate,
+        externalTx,
       );
-
-      // Simulate Quickbooks sync for distributor PO
-      const fakeQbId = `QB-PO-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
-      await this.orderRepository.updateQuickbooksInvoiceId(created.id, fakeQbId);
-      created.quickbooksInvoiceId = fakeQbId;
 
       return created;
     } else {
@@ -254,19 +257,20 @@ export class OrderCreationService {
       try {
         const { clientSecret, intentId } =
           await this.stripeService.createBankTransferIntent(created);
-        await this.orderRepository.updateStripeIntentId(created.id, intentId);
+        await this.orderRepository.updateStripeIntentId(created.id, intentId, externalTx);
 
         await this.handleWeeklyItems(
-          user.id,
+          customerId,
           created.items,
           'standard',
           undefined,
           created.deliveryDate,
+          externalTx,
         );
 
         // Simulate Quickbooks sync for standard order invoice as well (for QA testing)
         const fakeQbId = `QB-INV-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
-        await this.orderRepository.updateQuickbooksInvoiceId(created.id, fakeQbId);
+        await this.orderRepository.updateQuickbooksInvoiceId(created.id, fakeQbId, externalTx);
         created.quickbooksInvoiceId = fakeQbId;
 
         return {
@@ -275,7 +279,9 @@ export class OrderCreationService {
         };
       } catch (stripeError) {
         logger.error(`Stripe intent creation failed: ${(stripeError as Error).message}`);
-        await this.orderRepository.update(created.id, { status: 'cancelled' });
+        if (!externalTx) {
+          await this.orderRepository.update(created.id, { status: 'cancelled' });
+        }
         throw new BadRequestError('Payment initialization failed. Order cancelled.');
       }
     }
@@ -293,6 +299,7 @@ export class OrderCreationService {
     type: 'standard' | 'distributor',
     distributorId?: string,
     deliveryDate?: Date,
+    tx?: Transaction,
   ) {
     const weeklyItems = items.filter((i) => i.frequency === 'weekly');
     if (weeklyItems.length === 0) return;
@@ -301,18 +308,7 @@ export class OrderCreationService {
     const nextDeliveryDate = deliveryDate ? new Date(deliveryDate) : this.calculateDeliveryDate();
     nextDeliveryDate.setDate(nextDeliveryDate.getDate() + 7);
 
-    const activeSub = await this.subscriptionRepository.findActiveByUserId(userId);
-
-    // Simplification for the sake of getting it working fast:
-    // When a user makes a new order containing weekly items, we completely replace their subscription items.
-    // This allows them to "update" their subscription by simply placing a new order with the items they want.
-    // If they already have an active subscription, we update its items.
-
-    // But wait, the user's requirement was: "he can update his order, for example he ordered beef but now he wants chiken instead".
-    // They usually do this via a dedicated /subscriptions/:id/items endpoint, which I already added to SubscriptionService.
-    // Let's just create a new subscription if they don't have one, or update the items if they do.
-    // Wait, updating items via checkout is tricky because we'd need to know the price/cost which verifyAndProcessOrderItems has.
-    // Let's just fetch the products to get the price. Wait, for now let's just do a simple insert.
+    const activeSub = await this.subscriptionRepository.findActiveByUserId(userId, tx);
 
     const itemsForSub = weeklyItems.map((item) => ({
       productId: item.productId,
@@ -322,7 +318,7 @@ export class OrderCreationService {
     }));
 
     if (activeSub) {
-      await this.subscriptionRepository.updateItems(activeSub.id, itemsForSub);
+      await this.subscriptionRepository.updateItems(activeSub.id, itemsForSub, tx);
     } else {
       await this.subscriptionRepository.create(
         {
@@ -334,6 +330,7 @@ export class OrderCreationService {
           nextDeliveryDate,
         },
         itemsForSub,
+        tx,
       );
     }
   }

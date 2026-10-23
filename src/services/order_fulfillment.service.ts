@@ -1,17 +1,29 @@
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { IInventoryRepository } from '../interfaces/repositories/inventory.repository.interface';
 import { ICoolerRepository } from '../interfaces/repositories/cooler.repository.interface';
+import { ICacheService } from '../interfaces/services/cache.service.interface';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { OrderWithDetails } from '../entities';
 import { OrderStatus, STANDARD_ORDER_TRANSITIONS } from '../shared/constants';
 import { db } from '../db/connection';
+import { logger } from '../shared/logger';
 
 export class OrderFulfillmentService {
   constructor(
     private readonly orderRepository: IOrderRepository,
     private readonly inventoryRepository: IInventoryRepository,
     private readonly coolerRepository: ICoolerRepository,
+    private readonly cacheService?: ICacheService,
   ) {}
+
+  private async invalidateOrderCache(orderId: string): Promise<void> {
+    if (!this.cacheService) return;
+    try {
+      await this.cacheService.del(`order:${orderId}`);
+    } catch (err) {
+      logger.warn(`Redis delete failed for order ${orderId}: ${(err as Error).message}`);
+    }
+  }
 
   async assignPacker(orderId: string, packerId: string | null): Promise<OrderWithDetails> {
     const order = await this.orderRepository.findById(orderId);
@@ -22,6 +34,7 @@ export class OrderFulfillmentService {
     }
 
     const updated = await this.orderRepository.update(orderId, { packerId });
+    await this.invalidateOrderCache(orderId);
     return updated!;
   }
 
@@ -76,6 +89,7 @@ export class OrderFulfillmentService {
     }
 
     const updated = await this.orderRepository.findById(orderId);
+    await this.invalidateOrderCache(orderId);
     return updated!;
   }
 
@@ -107,6 +121,7 @@ export class OrderFulfillmentService {
       status: 'packing',
     });
     if (!updated) throw new NotFoundError(`Order with ID ${orderId} not found`);
+    await this.invalidateOrderCache(orderId);
     return updated;
   }
 
@@ -133,6 +148,7 @@ export class OrderFulfillmentService {
       status: 'cooler_ready',
     });
     if (!updated) throw new NotFoundError(`Order with ID ${orderId} not found`);
+    await this.invalidateOrderCache(orderId);
     return updated;
   }
 
@@ -154,6 +170,7 @@ export class OrderFulfillmentService {
       status: 'loaded',
     });
     if (!updated) throw new NotFoundError(`Order with ID ${orderId} not found`);
+    await this.invalidateOrderCache(orderId);
     return updated;
   }
 
@@ -192,7 +209,7 @@ export class OrderFulfillmentService {
       // 1. If item was previously packed with picks, restore previous quantities first (idempotent re-packing)
       if (item.picks && item.picks.length > 0) {
         for (const prevPick of item.picks) {
-          const inv = await this.inventoryRepository.findById(prevPick.inventoryRecordId);
+          const inv = await this.inventoryRepository.findById(prevPick.inventoryRecordId, tx);
           if (inv) {
             await this.inventoryRepository.update(
               inv.id,
@@ -205,7 +222,14 @@ export class OrderFulfillmentService {
           }
         }
       } else if (item.inventoryRecordId) {
-        await this.inventoryRepository.update(item.inventoryRecordId, { status: 'in_stock' }, tx);
+        const inv = await this.inventoryRepository.findById(item.inventoryRecordId, tx);
+        if (inv) {
+          await this.inventoryRepository.update(
+            item.inventoryRecordId,
+            { quantity: inv.quantity + item.quantity, status: 'in_stock' },
+            tx,
+          );
+        }
       }
 
       let finalPicks: { inventoryRecordId: string; location: string; quantity: number }[] | null =
@@ -223,7 +247,7 @@ export class OrderFulfillmentService {
         finalPicks = [];
 
         for (const pick of requestedPicks) {
-          const invRecord = await this.inventoryRepository.findById(pick.inventoryRecordId);
+          const invRecord = await this.inventoryRepository.findById(pick.inventoryRecordId, tx);
           if (!invRecord) {
             throw new NotFoundError(`Inventory record ${pick.inventoryRecordId} not found`);
           }
@@ -344,6 +368,7 @@ export class OrderFulfillmentService {
     });
 
     const updatedOrder = await this.orderRepository.findById(orderId);
+    await this.invalidateOrderCache(orderId);
     return updatedOrder!;
   }
 
@@ -358,7 +383,7 @@ export class OrderFulfillmentService {
     await db.transaction(async (tx) => {
       if (item.picks && item.picks.length > 0) {
         for (const pick of item.picks) {
-          const inv = await this.inventoryRepository.findById(pick.inventoryRecordId);
+          const inv = await this.inventoryRepository.findById(pick.inventoryRecordId, tx);
           if (inv) {
             await this.inventoryRepository.update(
               inv.id,
@@ -369,16 +394,26 @@ export class OrderFulfillmentService {
               tx,
             );
           } else if (item.itemId) {
-            await this.inventoryRepository.create({
-              itemId: item.itemId,
-              quantity: pick.quantity,
-              location: pick.location,
-              status: 'in_stock',
-            });
+            await this.inventoryRepository.create(
+              {
+                itemId: item.itemId,
+                quantity: pick.quantity,
+                location: pick.location,
+                status: 'in_stock',
+              },
+              tx,
+            );
           }
         }
       } else if (item.inventoryRecordId) {
-        await this.inventoryRepository.update(item.inventoryRecordId, { status: 'in_stock' }, tx);
+        const inv = await this.inventoryRepository.findById(item.inventoryRecordId, tx);
+        if (inv) {
+          await this.inventoryRepository.update(
+            item.inventoryRecordId,
+            { quantity: inv.quantity + item.quantity, status: 'in_stock' },
+            tx,
+          );
+        }
       }
 
       const updatedItem = await this.orderRepository.updateOrderItem(
@@ -424,6 +459,7 @@ export class OrderFulfillmentService {
     });
 
     const updatedOrder = await this.orderRepository.findById(orderId);
+    await this.invalidateOrderCache(orderId);
     return updatedOrder!;
   }
 }

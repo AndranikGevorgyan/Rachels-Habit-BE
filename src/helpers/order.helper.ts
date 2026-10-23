@@ -105,8 +105,25 @@ export function getOrderCutoffDate(deliveryDate: Date | string | null): Date | n
   const satMonth = String(saturdayDate.getUTCMonth() + 1).padStart(2, '0');
   const satDay = String(saturdayDate.getUTCDate()).padStart(2, '0');
 
-  // Order update/cancel deadline is Saturday 9:00 PM (GMT-4)
-  return new Date(`${satYear}-${satMonth}-${satDay}T21:00:00-04:00`);
+  const probeUtc = new Date(
+    Date.UTC(
+      saturdayDate.getUTCFullYear(),
+      saturdayDate.getUTCMonth(),
+      saturdayDate.getUTCDate(),
+      21,
+      0,
+      0,
+    ),
+  );
+  const offsetParts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    timeZoneName: 'longOffset',
+  }).formatToParts(probeUtc);
+  const tzOffsetRaw = offsetParts.find((p) => p.type === 'timeZoneName')?.value || 'GMT-04:00';
+  const isoOffset = tzOffsetRaw.replace('GMT', '') || '-04:00';
+
+  // Order update/cancel deadline is Saturday 9:00 PM America/New_York (EST/EDT)
+  return new Date(`${satYear}-${satMonth}-${satDay}T21:00:00${isoOffset}`);
 }
 
 export function isOrderPastCustomerCutoff(

@@ -40,22 +40,31 @@ export class CategoryRepository implements ICategoryRepository {
   }
 
   async create(name: string, position?: number) {
-    const [existing] = await db.select().from(categories).where(eq(categories.name, name)).limit(1);
+    return db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(categories)
+        .where(eq(categories.name, name))
+        .limit(1);
 
-    if (existing) {
-      throw new BadRequestError(`Category ${name} already exists`);
-    }
+      if (existing) {
+        throw new BadRequestError(`Category ${name} already exists`);
+      }
 
-    let finalPos = position;
-    if (finalPos === undefined) {
-      const [maxPos] = await db
-        .select({ max: sql<number>`COALESCE(MAX(${categories.position}), 0)` })
-        .from(categories);
-      finalPos = Number(maxPos?.max ?? 0) + 1;
-    }
+      let finalPos = position;
+      if (finalPos === undefined) {
+        const [maxPos] = await tx
+          .select({ max: sql<number>`COALESCE(MAX(${categories.position}), 0)` })
+          .from(categories);
+        finalPos = Number(maxPos?.max ?? 0) + 1;
+      }
 
-    const [category] = await db.insert(categories).values({ name, position: finalPos }).returning();
-    return category;
+      const [category] = await tx
+        .insert(categories)
+        .values({ name, position: finalPos })
+        .returning();
+      return category;
+    });
   }
 
   async update(id: string, data: string | { name?: string; position?: number }) {

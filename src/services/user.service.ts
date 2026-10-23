@@ -182,11 +182,15 @@ export class UserService {
       }
     }
 
-    const deactivated = await this.userRepository.deactivate(userId);
-    if (!deactivated) {
+    const scheduled = await this.userRepository.scheduleDeletion(userId);
+    if (!scheduled) {
       throw new NotFoundError(`User with ID ${userId} not found`);
     }
-    return deactivated;
+    return scheduled;
+  }
+
+  async purgeExpiredDeletedUsers(retentionDays = 30): Promise<number> {
+    return this.userRepository.purgeExpiredDeletedUsers(retentionDays);
   }
 
   async getNotificationSettings(userId: string): Promise<UserNotificationPreferences> {

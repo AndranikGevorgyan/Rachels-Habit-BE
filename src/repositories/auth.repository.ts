@@ -76,4 +76,11 @@ export class AuthRepository implements IAuthRepository {
   async updateStatus(userId: string, status: string): Promise<void> {
     await db.update(users).set({ status, updatedAt: new Date() }).where(eq(users.id, userId));
   }
+
+  async restoreUser(userId: string): Promise<void> {
+    await db
+      .update(users)
+      .set({ status: 'regular', deletedAt: null, updatedAt: new Date() })
+      .where(eq(users.id, userId));
+  }
 }

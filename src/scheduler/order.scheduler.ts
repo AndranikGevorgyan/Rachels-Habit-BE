@@ -1,6 +1,6 @@
 import cron from 'node-cron';
 import { logger } from '../shared/logger';
-import { orderService, subscriptionService } from '../container';
+import { orderService, subscriptionService, userService } from '../container';
 
 export const startOrderScheduler = () => {
   // Run daily at midnight
@@ -11,7 +11,20 @@ export const startOrderScheduler = () => {
         logger.info(`Order scheduler: Automatically archived ${archivedCount} old orders.`);
       }
     } catch (error: unknown) {
-      logger.error(`Error in order scheduler cron job: ${(error as Error).message}`);
+      logger.error(`Error in order scheduler cron job (archive orders): ${(error as Error).message}`);
+    }
+
+    try {
+      const purgedCount = await userService.purgeExpiredDeletedUsers(30);
+      if (purgedCount > 0) {
+        logger.info(
+          `Order scheduler: Automatically purged and anonymized ${purgedCount} accounts pending deletion >30 days.`,
+        );
+      }
+    } catch (error: unknown) {
+      logger.error(
+        `Error in order scheduler cron job (purge deleted users): ${(error as Error).message}`,
+      );
     }
   });
 

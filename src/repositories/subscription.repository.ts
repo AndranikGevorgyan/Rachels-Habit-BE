@@ -8,8 +8,12 @@ import {
 import { NotFoundError } from '../shared/errors/app-error';
 
 export class SubscriptionRepository implements ISubscriptionRepository {
-  async findActiveByUserId(userId: string): Promise<SubscriptionWithItems | null> {
-    const sub = await db.query.subscriptions.findFirst({
+  async findActiveByUserId(
+    userId: string,
+    tx?: Transaction,
+  ): Promise<SubscriptionWithItems | null> {
+    const exec = tx || db;
+    const sub = await exec.query.subscriptions.findFirst({
       where: and(eq(subscriptions.userId, userId), eq(subscriptions.status, 'active')),
       with: {
         items: true,
@@ -30,8 +34,9 @@ export class SubscriptionRepository implements ISubscriptionRepository {
     });
   }
 
-  async findById(id: string): Promise<SubscriptionWithItems | null> {
-    const sub = await db.query.subscriptions.findFirst({
+  async findById(id: string, tx?: Transaction): Promise<SubscriptionWithItems | null> {
+    const exec = tx || db;
+    const sub = await exec.query.subscriptions.findFirst({
       where: eq(subscriptions.id, id),
       with: {
         items: true,
@@ -43,29 +48,41 @@ export class SubscriptionRepository implements ISubscriptionRepository {
   async create(
     subscription: NewSubscription,
     items: { productId: string; quantity: number; price: number; cost: number }[],
-    tx: Transaction = db as unknown as Transaction, // fallback to db if no tx
+    tx?: Transaction,
   ): Promise<SubscriptionWithItems> {
-    const [created] = await tx.insert(subscriptions).values(subscription).returning();
+    const runInTx = async (txClient: Transaction): Promise<SubscriptionWithItems> => {
+      const [created] = await txClient.insert(subscriptions).values(subscription).returning();
 
-    const itemsToInsert = items.map((item) => ({
-      subscriptionId: created.id,
-      productId: item.productId,
-      quantity: item.quantity,
-      price: item.price,
-      cost: item.cost,
-    }));
+      const itemsToInsert = items.map((item) => ({
+        subscriptionId: created.id,
+        productId: item.productId,
+        quantity: item.quantity,
+        price: item.price,
+        cost: item.cost,
+      }));
 
-    if (itemsToInsert.length > 0) {
-      await tx.insert(subscriptionItems).values(itemsToInsert);
+      if (itemsToInsert.length > 0) {
+        await txClient.insert(subscriptionItems).values(itemsToInsert);
+      }
+
+      const createdWithItems = await this.findById(created.id, txClient);
+      if (!createdWithItems) throw new Error('Failed to retrieve created subscription');
+      return createdWithItems;
+    };
+
+    if (tx) {
+      return runInTx(tx);
     }
-
-    const createdWithItems = await this.findById(created.id);
-    if (!createdWithItems) throw new Error('Failed to retrieve created subscription');
-    return createdWithItems;
+    return db.transaction(runInTx);
   }
 
-  async updateStatus(id: string, status: 'active' | 'skipped' | 'cancelled'): Promise<void> {
-    await db
+  async updateStatus(
+    id: string,
+    status: 'active' | 'skipped' | 'cancelled',
+    tx?: Transaction,
+  ): Promise<void> {
+    const exec = tx || db;
+    await exec
       .update(subscriptions)
       .set({ status, updatedAt: new Date() })
       .where(eq(subscriptions.id, id));
@@ -82,10 +99,11 @@ export class SubscriptionRepository implements ISubscriptionRepository {
   async updateItems(
     subscriptionId: string,
     items: { productId: string; quantity: number; price: number; cost: number }[],
+    tx?: Transaction,
   ): Promise<SubscriptionWithItems> {
-    await db.transaction(async (tx) => {
+    const runInTx = async (txClient: Transaction): Promise<SubscriptionWithItems> => {
       // Delete existing items
-      await tx
+      await txClient
         .delete(subscriptionItems)
         .where(eq(subscriptionItems.subscriptionId, subscriptionId));
 
@@ -99,17 +117,22 @@ export class SubscriptionRepository implements ISubscriptionRepository {
       }));
 
       if (itemsToInsert.length > 0) {
-        await tx.insert(subscriptionItems).values(itemsToInsert);
+        await txClient.insert(subscriptionItems).values(itemsToInsert);
       }
 
-      await tx
+      await txClient
         .update(subscriptions)
         .set({ updatedAt: new Date() })
         .where(eq(subscriptions.id, subscriptionId));
-    });
 
-    const updated = await this.findById(subscriptionId);
-    if (!updated) throw new NotFoundError('Subscription not found after update');
-    return updated;
+      const updated = await this.findById(subscriptionId, txClient);
+      if (!updated) throw new NotFoundError('Subscription not found after update');
+      return updated;
+    };
+
+    if (tx) {
+      return runInTx(tx);
+    }
+    return db.transaction(runInTx);
   }
 }

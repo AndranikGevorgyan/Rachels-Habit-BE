@@ -151,6 +151,7 @@ export const orderFulfillmentService = new OrderFulfillmentService(
   orderRepository,
   inventoryRepository,
   coolerRepository,
+  cacheService,
 );
 export const itemService = new ItemService(itemRepository);
 export const distributorService = new DistributorService(distributorRepository);
@@ -166,7 +167,11 @@ export const userService = new UserService(
   orderRepository,
   subscriptionRepository,
 );
-export const receivingService = new ReceivingService(receivingRepository, orderRepository);
+export const receivingService = new ReceivingService(
+  receivingRepository,
+  orderRepository,
+  cacheService,
+);
 export const userNotificationService = new UserNotificationService(userNotificationRepository);
 export const userNotificationController = new UserNotificationController(userNotificationService);
 export const subscriptionController = new SubscriptionController(subscriptionService);
