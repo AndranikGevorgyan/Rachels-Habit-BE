@@ -1,12 +1,22 @@
 import { z } from 'zod';
 
+const optionalBooleanQuerySchema = z.preprocess((val) => {
+  if (typeof val === 'boolean') return val;
+  if (typeof val === 'string') {
+    const normalized = val.trim().toLowerCase();
+    if (normalized === 'true' || normalized === '1') return true;
+    if (normalized === 'false' || normalized === '0') return false;
+  }
+  return val;
+}, z.boolean().optional());
+
 export const getUsersQuerySchema = z.object({
   query: z.object({
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(10),
     role: z.string().optional(),
     roleId: z.string().uuid().optional(),
-    isBlocked: z.coerce.boolean().optional(),
+    isBlocked: optionalBooleanQuerySchema,
     status: z.string().optional(),
     search: z.string().optional(), // For searching by name, email, phone, or userCode
     userCode: z.string().optional(),
@@ -109,6 +119,13 @@ export const updateMeSchema = z.object({
   }),
 });
 
+export const updateMyPasswordSchema = z.object({
+  body: z.object({
+    currentPassword: z.string().min(1, 'Current password is required'),
+    newPassword: z.string().min(8, 'New password must be at least 8 characters long'),
+  }),
+});
+
 export const updatePushTokenSchema = z.object({
   body: z.object({
     pushToken: z.string().min(1, 'Push token is required'),
@@ -126,6 +143,7 @@ export type CreateUserInput = z.infer<typeof createUserSchema>['body'];
 export type AdminAddUserInput = z.infer<typeof adminAddUserSchema>['body'];
 export type UpdateUserInput = z.infer<typeof updateUserSchema>['body'];
 export type UpdateMeInput = z.infer<typeof updateMeSchema>['body'];
+export type UpdateMyPasswordInput = z.infer<typeof updateMyPasswordSchema>['body'];
 export type UpdatePushTokenInput = z.infer<typeof updatePushTokenSchema>['body'];
 export type DeleteMeInput = z.infer<typeof deleteMeSchema>['body'];
 

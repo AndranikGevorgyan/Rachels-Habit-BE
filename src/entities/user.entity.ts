@@ -73,4 +73,5 @@ export interface UserWithRole extends User {
   deliveryDate?: Date | null;
   orderCount?: number;
   totalAmount?: number;
+  packerActiveOrderCount?: number;
 }

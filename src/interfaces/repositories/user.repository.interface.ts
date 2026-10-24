@@ -1,5 +1,4 @@
-import { User } from '../../entities/user.entity';
-import { UserWithRole } from './auth.repository.interface';
+import { User, UserWithRole } from '../../entities/user.entity';
 
 export interface IUserRepository {
   findAll(

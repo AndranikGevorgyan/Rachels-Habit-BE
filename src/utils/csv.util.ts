@@ -40,6 +40,9 @@ export const generateCsv = <T>(data: T[]): string => {
       } else {
         val = String(rawVal);
       }
+      if (/^[=+\-@\t\r]/.test(val) && typeof rawVal === 'string') {
+        val = `'${val}`;
+      }
       val = val.replace(/"/g, '""');
       if (val.search(/("|,|\n)/g) >= 0) {
         val = `"${val}"`;

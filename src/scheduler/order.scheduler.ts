@@ -11,7 +11,9 @@ export const startOrderScheduler = () => {
         logger.info(`Order scheduler: Automatically archived ${archivedCount} old orders.`);
       }
     } catch (error: unknown) {
-      logger.error(`Error in order scheduler cron job (archive orders): ${(error as Error).message}`);
+      logger.error(
+        `Error in order scheduler cron job (archive orders): ${(error as Error).message}`,
+      );
     }
 
     try {

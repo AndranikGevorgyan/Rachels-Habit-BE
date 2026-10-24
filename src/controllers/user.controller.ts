@@ -6,10 +6,17 @@ import {
   UpdateUserInput,
   AdminAddUserInput,
   UpdateMeInput,
+  UpdateMyPasswordInput,
   DeleteMeInput,
 } from '../dtos/user.dto';
 import { UnauthorizedError } from '../shared/errors/app-error';
 import { generateCsv } from '../utils/csv.util';
+import {
+  mapToAdminUserResponse,
+  mapToAdminAddedUserResponse,
+  mapToRoleScopedUserResponse,
+  mapToMyProfileResponse,
+} from '../mappers/user.mapper';
 
 export class UserController {
   constructor(private readonly userService: UserService) {}
@@ -61,7 +68,7 @@ export class UserController {
 
     res.status(200).json({
       status: 'success',
-      data: { user },
+      data: { user: mapToAdminUserResponse(user) },
     });
   };
 
@@ -73,7 +80,7 @@ export class UserController {
 
     res.status(201).json({
       status: 'success',
-      data: { user },
+      data: { user: mapToAdminUserResponse(user) },
     });
   };
 
@@ -81,11 +88,11 @@ export class UserController {
     req: Request<Record<string, never>, Record<string, never>, AdminAddUserInput>,
     res: Response,
   ): Promise<void> => {
-    const user = await this.userService.createUser(req.body);
+    const user = await this.userService.adminAddUser(req.body);
 
     res.status(201).json({
       status: 'success',
-      data: { user },
+      data: { user: mapToAdminAddedUserResponse(user) },
     });
   };
 
@@ -97,7 +104,7 @@ export class UserController {
 
     res.status(200).json({
       status: 'success',
-      data: { user },
+      data: { user: mapToAdminUserResponse(user) },
     });
   };
 
@@ -134,7 +141,7 @@ export class UserController {
 
     res.status(200).json({
       status: 'success',
-      data: { user },
+      data: { user: mapToMyProfileResponse(user) },
     });
   };
 
@@ -151,7 +158,24 @@ export class UserController {
 
     res.status(200).json({
       status: 'success',
-      data: { user },
+      data: { user: mapToMyProfileResponse(user) },
+    });
+  };
+
+  updateMyPassword = async (
+    req: Request<Record<string, never>, Record<string, never>, UpdateMyPasswordInput> & {
+      user?: { id: string };
+    },
+    res: Response,
+  ): Promise<void> => {
+    const userId = req.user?.id;
+    if (!userId) throw new UnauthorizedError('User not authenticated');
+
+    await this.userService.updateMyPassword(userId, req.body);
+
+    res.status(200).json({
+      status: 'success',
+      message: 'Password has been successfully changed.',
     });
   };
 
@@ -219,7 +243,7 @@ export class UserController {
 
     res.status(200).json({
       status: 'success',
-      data: { user },
+      data: { user: mapToRoleScopedUserResponse(user) },
     });
   };
 
@@ -232,7 +256,7 @@ export class UserController {
 
     res.status(201).json({
       status: 'success',
-      data: { user },
+      data: { user: mapToRoleScopedUserResponse(user) },
     });
   };
 
@@ -245,7 +269,7 @@ export class UserController {
 
     res.status(200).json({
       status: 'success',
-      data: { user },
+      data: { user: mapToRoleScopedUserResponse(user) },
     });
   };
 

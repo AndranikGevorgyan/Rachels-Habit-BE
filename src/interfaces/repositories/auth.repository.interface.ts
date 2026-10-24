@@ -1,9 +1,6 @@
-import { User, NewUser } from '../../entities/user.entity';
+import { NewUser, UserWithRole } from '../../entities/user.entity';
 
-export interface UserWithRole extends User {
-  role: string;
-  permissions: string[];
-}
+export { UserWithRole };
 
 export interface IAuthRepository {
   findByEmail(email: string): Promise<UserWithRole | null>;

@@ -19,6 +19,16 @@ const statusTransform = (val: unknown) => {
 
 const OrderStatusSchema = z.preprocess(statusTransform, z.enum(ORDER_STATUSES));
 
+const optionalBooleanQuerySchema = z.preprocess((val) => {
+  if (typeof val === 'boolean') return val;
+  if (typeof val === 'string') {
+    const normalized = val.trim().toLowerCase();
+    if (normalized === 'true' || normalized === '1') return true;
+    if (normalized === 'false' || normalized === '0') return false;
+  }
+  return val;
+}, z.boolean().optional());
+
 export const getOrdersQuerySchema = z.object({
   query: z.object({
     page: z.coerce.number().int().min(1).default(1),
@@ -38,8 +48,8 @@ export const getOrdersQuerySchema = z.object({
     itemCode: z.string().optional(),
     distributorCode: z.string().optional(),
     export: z.enum(['csv']).optional(),
-    active: z.coerce.boolean().optional(),
-    pendingStorage: z.coerce.boolean().optional(),
+    active: optionalBooleanQuerySchema,
+    pendingStorage: optionalBooleanQuerySchema,
     packerId: z.string().uuid('Packer ID must be a valid UUID').optional(),
   }),
 });

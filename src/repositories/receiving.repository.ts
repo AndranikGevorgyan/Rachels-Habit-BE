@@ -93,49 +93,32 @@ export class ReceivingRepository implements IReceivingRepository {
       evidenceUrls?: string[];
       expirationDate?: string;
     }[],
-  ): Promise<void> {
-    await db.transaction(async (tx) => {
-      // Update order status
-      await tx
-        .update(orders)
-        .set({
-          status: 'delivered',
-          receivedAt: new Date(),
-          validatedAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(eq(orders.id, orderId));
-
-      const acceptedItemsForStock: {
-        productId: string;
-        quantity: number;
-        expirationDate?: string;
-      }[] = [];
-      const rejectedItemsDataToInsert: {
+    options?: {
+      newTotalPrice?: number;
+      rejectedItemsToInsert?: {
         orderId: string;
         productId: string;
         quantity: number;
         reasons: string[];
         evidenceUrls?: string[];
-      }[] = [];
+      }[];
+    },
+  ): Promise<void> {
+    await db.transaction(async (tx) => {
+      const now = new Date();
+      const orderUpdatePayload: Partial<typeof orders.$inferInsert> = {
+        status: 'delivered',
+        receivedAt: now,
+        validatedAt: now,
+        updatedAt: now,
+      };
+      if (options?.newTotalPrice !== undefined) {
+        orderUpdatePayload.totalPrice = options.newTotalPrice;
+      }
 
-      // Fetch all order items for this order to get their quantities and prices
-      const existingOrderItems = await tx
-        .select({
-          productId: orderItems.productId,
-          quantity: orderItems.quantity,
-          price: orderItems.price,
-        })
-        .from(orderItems)
-        .where(eq(orderItems.orderId, orderId));
-
-      let priceDeduction = 0;
+      await tx.update(orders).set(orderUpdatePayload).where(eq(orders.id, orderId));
 
       for (const itemData of itemsData) {
-        const orderItem = existingOrderItems.find((oi) => oi.productId === itemData.productId);
-        if (!orderItem) continue;
-
-        // Update the order_items table with validation fields
         await tx
           .update(orderItems)
           .set({
@@ -147,44 +130,10 @@ export class ReceivingRepository implements IReceivingRepository {
           .where(
             and(eq(orderItems.orderId, orderId), eq(orderItems.productId, itemData.productId)),
           );
-
-        if (itemData.status === 'accepted') {
-          acceptedItemsForStock.push({
-            productId: itemData.productId,
-            quantity: orderItem.quantity,
-            expirationDate: itemData.expirationDate,
-          });
-        } else {
-          rejectedItemsDataToInsert.push({
-            orderId,
-            productId: itemData.productId,
-            quantity: orderItem.quantity,
-            reasons: itemData.reasons || [],
-            evidenceUrls: itemData.evidenceUrls || [],
-          });
-
-          priceDeduction += orderItem.price * orderItem.quantity;
-        }
       }
 
-      if (priceDeduction > 0) {
-        const [currentOrder] = await tx
-          .select({ totalPrice: orders.totalPrice })
-          .from(orders)
-          .where(eq(orders.id, orderId))
-          .limit(1);
-        if (currentOrder) {
-          const newTotal = Math.max(0, currentOrder.totalPrice - priceDeduction);
-          await tx.update(orders).set({ totalPrice: newTotal }).where(eq(orders.id, orderId));
-        }
-      }
-
-      // Note: We no longer add accepted items directly to inventory here.
-      // This is now handled when the user calls POST /inventory/store after picking locations.
-
-      // If any rejections, insert them into rejected_items table as well (for backward compatibility if needed)
-      if (rejectedItemsDataToInsert.length > 0) {
-        await tx.insert(rejectedItems).values(rejectedItemsDataToInsert);
+      if (options?.rejectedItemsToInsert && options.rejectedItemsToInsert.length > 0) {
+        await tx.insert(rejectedItems).values(options.rejectedItemsToInsert);
       }
     });
   }

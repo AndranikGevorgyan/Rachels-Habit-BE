@@ -44,7 +44,10 @@ export class AccountPendingDeletionError extends AppError {
 
   constructor(
     message = 'Your account is scheduled for permanent deletion. Do you want to restore your account?',
-    data: { deletedAt: Date | null; daysRemaining: number } = { deletedAt: null, daysRemaining: 30 },
+    data: { deletedAt: Date | null; daysRemaining: number } = {
+      deletedAt: null,
+      daysRemaining: 30,
+    },
   ) {
     super(message, 403);
     this.data = data;

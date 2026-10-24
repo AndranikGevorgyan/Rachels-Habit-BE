@@ -268,9 +268,13 @@ export class AuthService {
     try {
       await this.emailService.sendPasswordResetEmail(user.email, resetCode);
     } catch (err) {
-      logger.warn(
-        `Failed to send password reset email to ${user.email}. Verification code for manual use: [ ${resetCode} ]`,
-      );
+      if (process.env.NODE_ENV === 'development') {
+        logger.warn(
+          `Failed to send password reset email to ${user.email}. Verification code for manual use: [ ${resetCode} ]`,
+        );
+      } else {
+        logger.error(`Failed to send password reset email to ${user.email}`);
+      }
       throw err;
     }
   }
@@ -312,9 +316,13 @@ export class AuthService {
     try {
       await this.emailService.sendSignupVerificationEmail(input.email, verificationCode);
     } catch (err) {
-      logger.warn(
-        `Failed to send signup verification email to ${input.email}. Verification code for manual use: [ ${verificationCode} ]`,
-      );
+      if (process.env.NODE_ENV === 'development') {
+        logger.warn(
+          `Failed to send signup verification email to ${input.email}. Verification code for manual use: [ ${verificationCode} ]`,
+        );
+      } else {
+        logger.error(`Failed to send signup verification email to ${input.email}`);
+      }
       throw err;
     }
   }

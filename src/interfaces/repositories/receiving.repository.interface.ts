@@ -29,9 +29,19 @@ export interface IReceivingRepository {
     itemsData: {
       productId: string;
       status: 'accepted' | 'rejected';
-      reason?: string;
-      evidenceUrl?: string;
+      reasons?: string[];
+      evidenceUrls?: string[];
       expirationDate?: string;
     }[],
+    options?: {
+      newTotalPrice?: number;
+      rejectedItemsToInsert?: {
+        orderId: string;
+        productId: string;
+        quantity: number;
+        reasons: string[];
+        evidenceUrls?: string[];
+      }[];
+    },
   ): Promise<void>;
 }

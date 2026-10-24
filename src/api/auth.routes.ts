@@ -39,7 +39,7 @@ const getAuthLimiter = (): RequestHandler => {
       passOnStoreError: true,
       validate: { creationStack: false },
       store: new RedisStore({
-        prefix: `rl:auth:${Date.now()}:`,
+        prefix: 'rl:auth:',
         sendCommand: (...args: string[]) => redisClient.sendCommand(args),
       }),
     });
@@ -47,7 +47,7 @@ const getAuthLimiter = (): RequestHandler => {
   return authRateLimiter;
 };
 
-const authLimiter: RequestHandler = (req: Request, res: Response, next: NextFunction) => {
+export const authLimiter: RequestHandler = (req: Request, res: Response, next: NextFunction) => {
   if (env.NODE_ENV === 'development') {
     return next();
   }
@@ -66,9 +66,19 @@ router.post(
   validate(verifyAuthCodeSchema),
   catchAsync(authController.verifyAuthCode),
 );
-router.post('/register', validate(registerSchema), catchAsync(authController.register));
+router.post(
+  '/register',
+  authLimiter,
+  validate(registerSchema),
+  catchAsync(authController.register),
+);
 router.post('/login', authLimiter, validate(loginSchema), catchAsync(authController.login));
-router.post('/social-login', validate(socialLoginSchema), catchAsync(authController.socialLogin));
+router.post(
+  '/social-login',
+  authLimiter,
+  validate(socialLoginSchema),
+  catchAsync(authController.socialLogin),
+);
 router.post('/logout', authenticate, catchAsync(authController.logout));
 router.post(
   '/forgot-password',

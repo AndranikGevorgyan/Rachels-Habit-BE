@@ -23,7 +23,7 @@ import {
   DISTRIBUTOR_ORDER_TRANSITIONS,
   BUSINESS_RULES,
 } from '../shared/constants';
-import { eq, and, lt, or, sql } from 'drizzle-orm';
+import { eq, and, lt, lte, or, sql } from 'drizzle-orm';
 import crypto from 'crypto';
 
 import { ISubscriptionRepository } from '../interfaces/repositories/subscription.repository.interface';
@@ -151,8 +151,19 @@ export class OrderService {
     orderId: string,
     user: { id: string; role: string; permissions?: string[] },
   ): Promise<OrderWithDetails['users']> {
-    const order = await this.getOrderById(orderId, user);
-    return order.users;
+    const usersList = await this.orderRepository.findOrderUsers(orderId);
+    if (!usersList) {
+      throw new NotFoundError(`Order with ID ${orderId} not found`);
+    }
+
+    if (!user.permissions?.includes('manage:orders')) {
+      const isLinked = usersList.some((u) => u.id === user.id);
+      if (!isLinked) {
+        throw new ForbiddenError('You do not have permission to access this order');
+      }
+    }
+
+    return usersList;
   }
 
   async assignOrder(orderId: string, staffId: string): Promise<OrderWithDetails | null> {
@@ -342,6 +353,10 @@ export class OrderService {
 
     const isLinked = order.users.some((u) => u.id === user.id);
 
+    if (order.status === 'delivered') {
+      throw new BadRequestError('Delivered distributor orders cannot be edited');
+    }
+
     if (order.type === 'distributor') {
       if (!user.permissions?.includes('manage:orders')) {
         throw new ForbiddenError('Only users with manage:orders can edit distributor orders');
@@ -393,7 +408,11 @@ export class OrderService {
       let deliveryCode = updateData.deliveryCode;
 
       if (updateData.status === 'delivered' && order.status !== 'delivered') {
-        deliveryCode = deliveryCode || Math.random().toString(36).substring(2, 8).toUpperCase();
+        deliveryCode =
+          deliveryCode ||
+          (order.type === 'distributor'
+            ? `DLV-${crypto.randomBytes(4).toString('hex').toUpperCase()}`
+            : Math.random().toString(36).substring(2, 8).toUpperCase());
       }
 
       const res = await this.orderRepository.edit(
@@ -478,7 +497,14 @@ export class OrderService {
   }
 
   async aggregateDistributorDemand(deliveryDate?: string) {
-    const dateObj = deliveryDate ? new Date(deliveryDate) : undefined;
+    let dateObj: Date | undefined;
+    if (deliveryDate) {
+      const parsed = new Date(deliveryDate);
+      if (isNaN(parsed.getTime())) {
+        throw new BadRequestError('Invalid deliveryDate query parameter');
+      }
+      dateObj = parsed;
+    }
     const flatItems = await this.orderRepository.aggregateDistributorDemand(dateObj);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -585,7 +611,54 @@ export class OrderService {
   ): Promise<{ onRouteCount: number; coolerPickupCount: number }> {
     await this.processDeadlineReminders(now);
     await this.processCutoffOrders(now);
-    return this.orderRepository.advanceScheduledOrders(now);
+
+    const dueStandardOrders = await db.query.orders.findMany({
+      where: and(eq(orders.status, 'loaded'), lte(orders.deliveryDate, now)),
+      with: { items: true },
+    });
+
+    let standardAdvancedCount = 0;
+    for (const dueOrder of dueStandardOrders) {
+      let advanced = false;
+      await db.transaction(async (tx) => {
+        const [claimed] = await tx
+          .update(orders)
+          .set({
+            status: 'on_route',
+            onRouteAt: now,
+            updatedAt: now,
+          })
+          .where(and(eq(orders.id, dueOrder.id), eq(orders.status, 'loaded')))
+          .returning({ id: orders.id });
+
+        if (!claimed) return;
+        advanced = true;
+
+        await adjustStockForStatusChange(
+          tx,
+          dueOrder.type,
+          'loaded',
+          'on_route',
+          dueOrder.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+          dueOrder.id,
+        );
+      });
+
+      if (advanced) {
+        standardAdvancedCount++;
+        try {
+          await this.cacheService.del(`order:${dueOrder.id}`);
+        } catch (err) {
+          logger.warn(`Redis delete failed for order ${dueOrder.id}: ${(err as Error).message}`);
+        }
+      }
+    }
+
+    const result = await this.orderRepository.advanceScheduledOrders(now);
+    return {
+      onRouteCount: standardAdvancedCount + result.onRouteCount,
+      coolerPickupCount: result.coolerPickupCount,
+    };
   }
 
   async processCutoffOrders(now: Date = new Date()): Promise<{

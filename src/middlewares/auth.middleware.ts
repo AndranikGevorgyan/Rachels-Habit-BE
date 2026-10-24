@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env';
 import { UnauthorizedError, ForbiddenError } from '../shared/errors/app-error';
-import { redisClient } from '../db/redis';
+import { tokenService } from '../container';
 
 export type RequiredAuthRequest = Request & {
   user: {
@@ -32,7 +32,7 @@ export const authenticate = async (
 
   const token = authHeader.split(' ')[1];
   try {
-    const isBlacklisted = await redisClient.get(`blacklist:${token}`);
+    const isBlacklisted = await tokenService.isTokenBlacklisted(token);
     if (isBlacklisted) {
       return next(new UnauthorizedError('Session has expired or you are logged out'));
     }

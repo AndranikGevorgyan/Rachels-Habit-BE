@@ -73,7 +73,38 @@ export class ReceivingService implements IReceivingService {
       }
     }
 
-    await this.receivingRepository.markOrderReceived(orderId, normalizedInputItems);
+    let priceDeduction = 0;
+    const rejectedItemsToInsert: {
+      orderId: string;
+      productId: string;
+      quantity: number;
+      reasons: string[];
+      evidenceUrls?: string[];
+    }[] = [];
+
+    for (const itemData of normalizedInputItems) {
+      const matchedOrderItem = orderItems.find((oi) => oi.productId === itemData.productId);
+      if (!matchedOrderItem) continue;
+
+      if (itemData.status === 'rejected') {
+        priceDeduction += matchedOrderItem.price * matchedOrderItem.quantity;
+        rejectedItemsToInsert.push({
+          orderId,
+          productId: itemData.productId,
+          quantity: matchedOrderItem.quantity,
+          reasons: itemData.reasons || [],
+          evidenceUrls: itemData.evidenceUrls || [],
+        });
+      }
+    }
+
+    const newTotalPrice =
+      priceDeduction > 0 ? Math.max(0, order.totalPrice - priceDeduction) : undefined;
+
+    await this.receivingRepository.markOrderReceived(orderId, normalizedInputItems, {
+      newTotalPrice,
+      rejectedItemsToInsert,
+    });
 
     if (this.cacheService) {
       try {

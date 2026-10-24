@@ -1,20 +1,27 @@
 import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
 import { User, UserWithRole, UserNotificationPreferences } from '../entities/user.entity';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
-import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
 import { sanitizeUser } from '../helpers/user.helper';
+import { PasswordService } from './password.service';
+import { AdminAddUserInput, UpdateMyPasswordInput } from '../dtos/user.dto';
 
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { ISubscriptionRepository } from '../interfaces/repositories/subscription.repository.interface';
 
 export class UserService {
+  private readonly passwordService: PasswordService;
+
   constructor(
     private readonly userRepository: IUserRepository,
     private readonly roleRepository: IRoleRepository,
     private readonly orderRepository: IOrderRepository,
     private readonly subscriptionRepository?: ISubscriptionRepository,
-  ) {}
+    passwordService?: PasswordService,
+  ) {
+    this.passwordService = passwordService || new PasswordService();
+  }
 
   async checkDeliveryMilestone(
     userId: string,
@@ -62,7 +69,7 @@ export class UserService {
       );
     }
     if (userData.password) {
-      userData.password = await bcrypt.hash(userData.password, 10);
+      userData.password = await this.passwordService.hashPassword(userData.password);
     }
 
     let roleId = userData.roleId;
@@ -86,6 +93,40 @@ export class UserService {
 
     const newUser = await this.userRepository.create(dataToInsert);
     return sanitizeUser(newUser);
+  }
+
+  async adminAddUser(userData: AdminAddUserInput): Promise<Omit<UserWithRole, 'password'>> {
+    const email =
+      userData.email ||
+      `pending-${crypto.randomBytes(6).toString('hex')}@placeholder.rachelshabit.com`;
+    return this.createUser({
+      ...userData,
+      email,
+    });
+  }
+
+  async updateMyPassword(userId: string, input: UpdateMyPasswordInput): Promise<void> {
+    const user = await this.userRepository.findByIdOrThrow(userId);
+    if (user.authProvider !== 'email' || !user.password) {
+      throw new BadRequestError(
+        `Cannot change password for an account using ${user.authProvider} login.`,
+      );
+    }
+
+    const isMatch = await this.passwordService.comparePassword(
+      input.currentPassword,
+      user.password,
+    );
+    if (!isMatch) {
+      throw new BadRequestError('Current password is incorrect');
+    }
+
+    if (input.currentPassword === input.newPassword) {
+      throw new BadRequestError('New password must be different from current password');
+    }
+
+    const hashedPassword = await this.passwordService.hashPassword(input.newPassword);
+    await this.userRepository.update(userId, { password: hashedPassword });
   }
 
   async updateUser(
@@ -122,7 +163,7 @@ export class UserService {
     delete dataToUpdate.role;
 
     if (dataToUpdate.password) {
-      dataToUpdate.password = await bcrypt.hash(dataToUpdate.password, 10);
+      dataToUpdate.password = await this.passwordService.hashPassword(dataToUpdate.password);
     }
 
     if (roleId && roleId !== user.roleId) {
@@ -162,7 +203,7 @@ export class UserService {
       if (!user.password) {
         throw new BadRequestError('Account does not have a password set');
       }
-      const isMatch = await bcrypt.compare(password, user.password);
+      const isMatch = await this.passwordService.comparePassword(password, user.password);
       if (!isMatch) {
         throw new BadRequestError('Invalid password');
       }

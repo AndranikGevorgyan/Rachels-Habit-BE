@@ -27,7 +27,7 @@ import {
   ne,
   ilike,
 } from 'drizzle-orm';
-import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
+import { NotFoundError } from '../shared/errors/app-error';
 
 import {
   IOrderRepository,
@@ -36,7 +36,6 @@ import {
 
 import { mapRelationalOrderToDetails } from '../mappers/order.mapper';
 import { OrderStatus } from '../shared/constants';
-import crypto from 'crypto';
 
 export class OrderRepository implements IOrderRepository {
   async create(
@@ -116,7 +115,15 @@ export class OrderRepository implements IOrderRepository {
               product: {
                 with: {
                   item: {
-                    with: { source: true, category: true, subcategory: true, inventory: true },
+                    with: {
+                      source: true,
+                      category: true,
+                      subcategory: true,
+                      inventory: {
+                        where: (inv, { eq, gt, and }) =>
+                          and(eq(inv.status, 'in_stock'), gt(inv.quantity, 0)),
+                      },
+                    },
                   },
                 },
               },
@@ -423,7 +430,15 @@ export class OrderRepository implements IOrderRepository {
             product: {
               with: {
                 item: {
-                  with: { source: true, category: true, subcategory: true, inventory: true },
+                  with: {
+                    source: true,
+                    category: true,
+                    subcategory: true,
+                    inventory: {
+                      where: (inv, { eq, gt, and }) =>
+                        and(eq(inv.status, 'in_stock'), gt(inv.quantity, 0)),
+                    },
+                  },
                 },
               },
             },
@@ -458,7 +473,15 @@ export class OrderRepository implements IOrderRepository {
             product: {
               with: {
                 item: {
-                  with: { source: true, category: true, subcategory: true, inventory: true },
+                  with: {
+                    source: true,
+                    category: true,
+                    subcategory: true,
+                    inventory: {
+                      where: (inv, { eq, gt, and }) =>
+                        and(eq(inv.status, 'in_stock'), gt(inv.quantity, 0)),
+                    },
+                  },
                 },
               },
             },
@@ -480,6 +503,36 @@ export class OrderRepository implements IOrderRepository {
       order as unknown as Parameters<typeof mapRelationalOrderToDetails>[0],
     );
   }
+
+  async findOrderUsers(orderId: string): Promise<OrderWithDetails['users'] | null> {
+    const order = await db.query.orders.findFirst({
+      where: eq(orders.id, orderId),
+      columns: { id: true },
+      with: {
+        users: {
+          with: { user: true, role: true },
+        },
+      },
+    });
+
+    if (!order) return null;
+
+    return (order.users || []).map((ou) => ({
+      id: ou.user.id,
+      userCode: ou.user.userCode,
+      customerCode: ou.role?.name === 'customer' ? ou.user.userCode : null,
+      name: ou.user.name,
+      email: ou.user.email,
+      role: ou.role?.name || 'customer',
+      phoneNumber: ou.user.phoneNumber,
+      address: ou.user.address,
+      aptUnit: ou.user.aptUnit,
+      city: ou.user.city,
+      state: ou.user.state,
+      zipCode: ou.user.zipCode,
+    }));
+  }
+
   async findByIdOrThrow(orderId: string): Promise<OrderWithDetails> {
     const record = await this.findById(orderId);
     if (!record) throw new NotFoundError(`Record with ID ${orderId} not found`);
@@ -551,7 +604,15 @@ export class OrderRepository implements IOrderRepository {
             product: {
               with: {
                 item: {
-                  with: { source: true, category: true, subcategory: true, inventory: true },
+                  with: {
+                    source: true,
+                    category: true,
+                    subcategory: true,
+                    inventory: {
+                      where: (inv, { eq, gt, and }) =>
+                        and(eq(inv.status, 'in_stock'), gt(inv.quantity, 0)),
+                    },
+                  },
                 },
               },
             },
@@ -604,10 +665,6 @@ export class OrderRepository implements IOrderRepository {
         throw new NotFoundError(`Order with ID ${orderId} not found`);
       }
 
-      if (order.status === 'delivered') {
-        throw new BadRequestError('Delivered distributor orders cannot be edited');
-      }
-
       const fieldsToUpdate: Partial<typeof orders.$inferInsert> = {
         updatedAt: new Date(),
       };
@@ -619,14 +676,6 @@ export class OrderRepository implements IOrderRepository {
       if (updateData.deliveryFee !== undefined) fieldsToUpdate.deliveryFee = updateData.deliveryFee;
       if (updateData.deliveryCode !== undefined)
         fieldsToUpdate.deliveryCode = updateData.deliveryCode;
-
-      if (
-        updateData.status === 'delivered' &&
-        !order.deliveryCode &&
-        updateData.deliveryCode === undefined
-      ) {
-        fieldsToUpdate.deliveryCode = `DLV-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
-      }
 
       if (updateData.items !== undefined) {
         await dbClient.delete(orderItems).where(eq(orderItems.orderId, orderId));
@@ -682,7 +731,15 @@ export class OrderRepository implements IOrderRepository {
               product: {
                 with: {
                   item: {
-                    with: { source: true, category: true, subcategory: true, inventory: true },
+                    with: {
+                      source: true,
+                      category: true,
+                      subcategory: true,
+                      inventory: {
+                        where: (inv, { eq, gt, and }) =>
+                          and(eq(inv.status, 'in_stock'), gt(inv.quantity, 0)),
+                      },
+                    },
                   },
                 },
               },
@@ -945,13 +1002,26 @@ export class OrderRepository implements IOrderRepository {
   }
 
   async aggregateDistributorDemand(deliveryDate?: Date): Promise<DistributorDemandItem[]> {
-    const conditions = ["o.type = 'standard'", "o.status != 'cancelled'"];
-    const dateStr = deliveryDate ? deliveryDate.toISOString().split('T')[0] : undefined;
-    if (dateStr) {
-      conditions.push(`DATE(o.delivery_date) = '${dateStr}'`);
-    }
+    const isValidDate = deliveryDate instanceof Date && !isNaN(deliveryDate.getTime());
+    const dateStr = isValidDate ? deliveryDate.toISOString().split('T')[0] : undefined;
 
-    const query = sql.raw(`
+    const demandDateFilter = dateStr ? sql`AND DATE(o.delivery_date) = ${dateStr}::date` : sql``;
+    const subDemandDateFilter = dateStr
+      ? sql`AND (
+          (EXTRACT(DOW FROM sub.next_delivery_date) = EXTRACT(DOW FROM ${dateStr}::date)
+           AND DATE(sub.next_delivery_date) <= ${dateStr}::date)
+          OR DATE(sub.next_delivery_date) = ${dateStr}::date
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM orders o
+          JOIN order_users ou ON ou.order_id = o.id
+          WHERE ou.user_id = sub.user_id
+            AND o.status != 'cancelled'
+            AND DATE(o.delivery_date) = ${dateStr}::date
+        )`
+      : sql``;
+
+    const query = sql`
       SELECT 
           i.id as "itemId",
           COALESCE(demand.product_id, sub_demand.product_id) as "productId",
@@ -984,7 +1054,7 @@ export class OrderRepository implements IOrderRepository {
           FROM order_items oi
           JOIN orders o ON o.id = oi.order_id
           JOIN products p ON p.id = oi.product_id
-          WHERE ${conditions.join(' AND ')}
+          WHERE o.type = 'standard' AND o.status != 'cancelled' ${demandDateFilter}
           GROUP BY p.item_id
       ) demand ON demand.item_id = i.id
       LEFT JOIN (
@@ -997,22 +1067,7 @@ export class OrderRepository implements IOrderRepository {
           JOIN products p ON p.id = si.product_id
           WHERE sub.status = 'active'
             AND sub.type = 'standard'
-            ${
-              dateStr
-                ? `AND (
-                     (EXTRACT(DOW FROM sub.next_delivery_date) = EXTRACT(DOW FROM DATE '${dateStr}')
-                      AND DATE(sub.next_delivery_date) <= DATE '${dateStr}')
-                     OR DATE(sub.next_delivery_date) = DATE '${dateStr}'
-                   )
-                   AND NOT EXISTS (
-                       SELECT 1 FROM orders o
-                       JOIN order_users ou ON ou.order_id = o.id
-                       WHERE ou.user_id = sub.user_id
-                         AND o.status != 'cancelled'
-                         AND DATE(o.delivery_date) = DATE '${dateStr}'
-                   )`
-                : ''
-            }
+            ${subDemandDateFilter}
           GROUP BY p.item_id
       ) sub_demand ON sub_demand.item_id = i.id
       LEFT JOIN (
@@ -1031,7 +1086,7 @@ export class OrderRepository implements IOrderRepository {
           GROUP BY p.item_id
       ) receiving ON receiving.item_id = i.id
       WHERE (COALESCE(demand.total, 0) + COALESCE(sub_demand.total, 0)) > (COALESCE(stock.total, 0) * COALESCE(i.contents, 1) + COALESCE(receiving.total, 0) * COALESCE(i.contents, 1))
-    `);
+    `;
 
     const result = await db.execute(query);
 

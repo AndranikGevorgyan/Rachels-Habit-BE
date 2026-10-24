@@ -166,6 +166,7 @@ export const userService = new UserService(
   roleRepository,
   orderRepository,
   subscriptionRepository,
+  passwordService,
 );
 export const receivingService = new ReceivingService(
   receivingRepository,
@@ -176,9 +177,11 @@ export const userNotificationService = new UserNotificationService(userNotificat
 export const userNotificationController = new UserNotificationController(userNotificationService);
 export const subscriptionController = new SubscriptionController(subscriptionService);
 
+import { PaymentMethodService } from './services/payment_method.service';
 import { PaymentMethodController } from './controllers/payment_method.controller';
-export const paymentMethodController = new PaymentMethodController(
+export const paymentMethodService = new PaymentMethodService(
   stripeService,
   userService,
   subscriptionRepository,
 );
+export const paymentMethodController = new PaymentMethodController(paymentMethodService);

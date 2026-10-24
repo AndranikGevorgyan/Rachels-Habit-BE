@@ -145,8 +145,7 @@ export function mapRelationalOrderToDetails(
           price: item.price,
           cost: item.cost,
           frequency: item.frequency || 'one_time',
-          unit:
-            item.product?.item?.singleItemUnit || item.product?.item?.buyingUnit || null,
+          unit: item.product?.item?.singleItemUnit || item.product?.item?.buyingUnit || null,
           buyingUnit: item.product?.item?.buyingUnit || null,
           singleItemUnit: item.product?.item?.singleItemUnit || null,
           sourceName: item.product?.item?.source?.name || null,

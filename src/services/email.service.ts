@@ -18,7 +18,9 @@ export class EmailService {
     });
   }
 
-  private async sendWithFallback(mailOptions: nodemailer.SendMailOptions): Promise<nodemailer.SentMessageInfo> {
+  private async sendWithFallback(
+    mailOptions: nodemailer.SendMailOptions,
+  ): Promise<nodemailer.SentMessageInfo> {
     const primaryPort = env.SMTP_PORT;
     const primarySecure = primaryPort === 465;
     const primaryTransporter = this.getTransporter(primaryPort, primarySecure);

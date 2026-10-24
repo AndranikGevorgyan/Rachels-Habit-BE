@@ -305,12 +305,7 @@ export class UserRepository implements IUserRepository {
     const expiredUsers = await db
       .select({ id: users.id })
       .from(users)
-      .where(
-        and(
-          eq(users.status, 'pending_deletion'),
-          lte(users.deletedAt, cutoffDate),
-        ),
-      );
+      .where(and(eq(users.status, 'pending_deletion'), lte(users.deletedAt, cutoffDate)));
 
     if (expiredUsers.length === 0) return 0;
 
