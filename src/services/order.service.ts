@@ -27,6 +27,8 @@ import { eq, and, lt, lte, or, sql } from 'drizzle-orm';
 import crypto from 'crypto';
 
 import { ISubscriptionRepository } from '../interfaces/repositories/subscription.repository.interface';
+import { ISettingRepository } from '../interfaces/repositories/setting.repository.interface';
+import { getDeliveryWeekRange, resolveWeeklyOrderLimit } from '../utils/date.util';
 
 export class OrderService {
   private isProcessingCutoffOrders = false;
@@ -39,6 +41,7 @@ export class OrderService {
     private readonly cacheService: ICacheService,
     private readonly subscriptionRepository?: ISubscriptionRepository,
     private readonly scheduledNotificationService?: ScheduledNotificationService,
+    private readonly settingRepository?: ISettingRepository,
   ) {}
 
   private formatOrderForCustomer(order: OrderWithDetails): OrderWithDetails {
@@ -991,5 +994,59 @@ export class OrderService {
     }
 
     return { deadlineRemindersCount, belowMinimumRemindersCount };
+  }
+
+  async getWeeklyLimit(targetDateInput?: string): Promise<{
+    limit: number;
+    source: 'database' | 'env' | 'default';
+    currentCount: number;
+    remaining: number;
+    deliveryDate: string;
+    startOfWeek: string;
+    endOfWeek: string;
+  }> {
+    if (!this.settingRepository) {
+      throw new BadRequestError('Setting repository is not configured.');
+    }
+
+    const targetDate = targetDateInput ? new Date(targetDateInput) : new Date();
+    const effectiveDate = isNaN(targetDate.getTime()) ? new Date() : targetDate;
+    const { startOfWeek, endOfWeek } = getDeliveryWeekRange(effectiveDate);
+    const { limit, source } = await resolveWeeklyOrderLimit(this.settingRepository);
+
+    const currentCount = await this.orderRepository.countStandardOrdersInDateRange(
+      startOfWeek,
+      endOfWeek,
+    );
+
+    return {
+      limit,
+      source,
+      currentCount,
+      remaining: Math.max(0, limit - currentCount),
+      deliveryDate: effectiveDate.toISOString().split('T')[0],
+      startOfWeek: startOfWeek.toISOString().split('T')[0],
+      endOfWeek: endOfWeek.toISOString().split('T')[0],
+    };
+  }
+
+  async updateWeeklyLimit(limit: number): Promise<{
+    limit: number;
+    message: string;
+  }> {
+    if (!this.settingRepository) {
+      throw new BadRequestError('Setting repository is not configured.');
+    }
+
+    if (typeof limit !== 'number' || isNaN(limit) || limit < 1) {
+      throw new BadRequestError('Limit must be a positive integer greater than or equal to 1.');
+    }
+
+    await this.settingRepository.setSetting('weekly_order_limit', Math.floor(limit).toString());
+
+    return {
+      limit: Math.floor(limit),
+      message: 'Weekly order limit updated successfully.',
+    };
   }
 }

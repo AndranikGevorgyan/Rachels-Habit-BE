@@ -150,3 +150,21 @@ export const packOrderItemSchema = z.object({
 });
 
 export type PackOrderItemInput = z.infer<typeof packOrderItemSchema>['body'];
+
+export const getWeeklyLimitQuerySchema = z.object({
+  query: z.object({
+    deliveryDate: z.string().optional(),
+  }),
+});
+
+export const updateWeeklyLimitSchema = z.object({
+  body: z.object({
+    limit: z
+      .number({ required_error: 'limit is required' })
+      .int('limit must be an integer')
+      .min(1, 'limit must be at least 1'),
+  }),
+});
+
+export type GetWeeklyLimitQueryInput = z.infer<typeof getWeeklyLimitQuerySchema>['query'];
+export type UpdateWeeklyLimitInput = z.infer<typeof updateWeeklyLimitSchema>['body'];

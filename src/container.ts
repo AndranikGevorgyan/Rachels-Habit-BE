@@ -123,6 +123,7 @@ export const orderCreationService = new OrderCreationService(
   stripeService,
   notificationService,
   subscriptionRepository,
+  settingRepository,
 );
 export const subscriptionService = new SubscriptionService(
   subscriptionRepository,
@@ -144,6 +145,7 @@ export const orderService = new OrderService(
   cacheService,
   subscriptionRepository,
   scheduledNotificationService,
+  settingRepository,
 );
 export const orderFulfillmentService = new OrderFulfillmentService(
   orderRepository,

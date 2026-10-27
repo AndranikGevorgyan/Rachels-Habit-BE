@@ -74,6 +74,8 @@ export const createApp = () => {
         env.FRONTEND_URL,
         'https://rachels-habit.vercel.app',
         'https://rachelshabits.massiv.cc',
+        'https://development.rachelshabit.com',
+        'https://development.rachelshabit.com/',
         'https://getreal-xi.vercel.app',
         'http://localhost:3000',
         'http://localhost:5173',

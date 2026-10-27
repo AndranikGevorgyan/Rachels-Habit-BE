@@ -928,6 +928,27 @@ export class OrderRepository implements IOrderRepository {
     return found || null;
   }
 
+  async countStandardOrdersInDateRange(
+    startDate: Date,
+    endDate: Date,
+    tx?: Transaction,
+  ): Promise<number> {
+    const conn = tx || db;
+    const result = await conn
+      .select({ count: sql<number>`COUNT(DISTINCT ${orders.id})` })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.type, 'standard'),
+          ne(orders.status, 'cancelled'),
+          gte(orders.deliveryDate, startDate),
+          lte(orders.deliveryDate, endDate),
+        ),
+      );
+
+    return Number(result[0]?.count || 0);
+  }
+
   async getDemandDates(): Promise<{ deliveryDate: Date; orderCount: number }[]> {
     const ordersResult = await db.execute(sql`
       SELECT DATE(o.delivery_date) as "deliveryDate", COUNT(DISTINCT o.id) as "orderCount"

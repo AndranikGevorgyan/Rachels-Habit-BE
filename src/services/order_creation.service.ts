@@ -6,11 +6,13 @@ import { IUserRepository } from '../interfaces/repositories/user.repository.inte
 import { IDistributorRepository } from '../interfaces/repositories/distributor.repository.interface';
 import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
 import { ISubscriptionRepository } from '../interfaces/repositories/subscription.repository.interface';
+import { ISettingRepository } from '../interfaces/repositories/setting.repository.interface';
 import { OrderWithDetails } from '../entities';
 import { StripeService } from './stripe.service';
 import { NotificationService } from './notification.service';
 import { ForbiddenError, NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { logger } from '../shared/logger';
+import { getDeliveryWeekRange, resolveWeeklyOrderLimit } from '../utils/date.util';
 
 export class OrderCreationService {
   constructor(
@@ -21,6 +23,7 @@ export class OrderCreationService {
     private readonly stripeService: StripeService,
     private readonly notificationService: NotificationService,
     private readonly subscriptionRepository: ISubscriptionRepository,
+    private readonly settingRepository: ISettingRepository,
   ) {}
 
   public calculateDeliveryDate(inputDate?: string): Date {
@@ -224,9 +227,22 @@ export class OrderCreationService {
       }
 
       const deliveryDate = this.calculateDeliveryDate(orderData.deliveryDate);
+      const { startOfWeek, endOfWeek } = getDeliveryWeekRange(deliveryDate);
+      const { limit: weeklyLimit } = await resolveWeeklyOrderLimit(this.settingRepository);
 
       const exec = externalTx || db;
       const created = await exec.transaction(async (tx: Transaction) => {
+        const currentCount = await this.orderRepository.countStandardOrdersInDateRange(
+          startOfWeek,
+          endOfWeek,
+          tx,
+        );
+        if (currentCount >= weeklyLimit) {
+          throw new BadRequestError(
+            `Weekly order capacity reached (limit: ${weeklyLimit}). We cannot accept more orders for the delivery week of ${startOfWeek.toISOString().split('T')[0]}.`,
+          );
+        }
+
         const { totalPrice, deliveryFee, verifiedItems } = await verifyAndProcessOrderItems(
           tx,
           orderData.items,

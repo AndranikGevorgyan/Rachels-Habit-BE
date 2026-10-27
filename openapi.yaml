@@ -327,6 +327,63 @@ paths:
                                   qtyPerUnit: 6
                                   buyingPrice: 12500
                                   lineSubtotal: 37500
+  /api/v1/orders/weekly-limit:
+    get:
+      summary: Get Weekly Order Capacity Limit
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
+      description: Returns the configured weekly order limit, the configuration source (database/env/default), current active order count, and remaining capacity for the target delivery week.
+      parameters:
+        - name: deliveryDate
+          in: query
+          description: Optional delivery date (YYYY-MM-DD or ISO string) to inspect capacity for that specific delivery week. Defaults to current date.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  limit: 30
+                  source: database
+                  currentCount: 12
+                  remaining: 18
+                  deliveryDate: "2026-10-27"
+                  startOfWeek: "2026-10-25"
+                  endOfWeek: "2026-10-31"
+    patch:
+      summary: Update Weekly Order Capacity Limit (Admin)
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
+      description: Updates the maximum standard orders limit per delivery week. Setting is persisted in the database and applied immediately.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - limit
+              properties:
+                limit:
+                  type: integer
+                  minimum: 1
+                  description: Maximum standard orders allowed per week
+            example:
+              limit: 30
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  limit: 30
+                  message: Weekly order limit updated successfully.
   /api/v1/orders:
     post:
       tags:

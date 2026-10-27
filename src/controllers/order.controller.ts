@@ -275,4 +275,24 @@ export class OrderController {
       },
     });
   };
+
+  getWeeklyLimit = async (req: Request, res: Response): Promise<void> => {
+    const deliveryDate = req.query.deliveryDate as string | undefined;
+    const result = await this.orderService.getWeeklyLimit(deliveryDate);
+
+    res.status(200).json({
+      status: 'success',
+      data: result,
+    });
+  };
+
+  updateWeeklyLimit = async (req: Request, res: Response): Promise<void> => {
+    const { limit } = req.body;
+    const result = await this.orderService.updateWeeklyLimit(limit);
+
+    res.status(200).json({
+      status: 'success',
+      data: result,
+    });
+  };
 }

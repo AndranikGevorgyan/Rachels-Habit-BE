@@ -126,6 +126,7 @@ export interface IOrderRepository {
     coolerId: string,
     excludeOrderId?: string,
   ): Promise<{ id: string; orderCode: string | null; status: string } | null>;
+  countStandardOrdersInDateRange(startDate: Date, endDate: Date, tx?: Transaction): Promise<number>;
   aggregateDistributorDemand(deliveryDate?: Date): Promise<DistributorDemandItem[]>;
   getDemandDates(): Promise<{ deliveryDate: Date; orderCount: number }[]>;
   advanceScheduledOrders(now?: Date): Promise<{ onRouteCount: number; coolerPickupCount: number }>;

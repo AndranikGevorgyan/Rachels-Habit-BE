@@ -22,6 +22,7 @@ const envSchema = z.object({
   SMTP_PASS: z.string().optional(),
   FROM_EMAIL: z.string().default('noreply@rachelshabit.com'),
   FRONTEND_URL: z.string().url().default('http://localhost:3000'),
+  WEEKLY_ORDER_LIMIT: z.coerce.number().default(30),
 });
 
 const parseEnv = () => {

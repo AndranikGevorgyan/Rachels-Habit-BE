@@ -16,6 +16,8 @@ import {
   getOrdersQuerySchema,
   editOrderSchema,
   packOrderItemSchema,
+  getWeeklyLimitQuerySchema,
+  updateWeeklyLimitSchema,
 } from '../dtos/order.dto';
 import { catchAsync } from '../middlewares/async.middleware';
 
@@ -46,6 +48,18 @@ router.get(
   '/distributor/aggregate-demand',
   requirePermission('manage:orders'),
   catchAsync(orderController.aggregateDemand),
+);
+router.get(
+  '/weekly-limit',
+  requirePermission('read:orders'),
+  validate(getWeeklyLimitQuerySchema),
+  catchAsync(orderController.getWeeklyLimit),
+);
+router.patch(
+  '/weekly-limit',
+  requirePermission('manage:orders'),
+  validate(updateWeeklyLimitSchema),
+  catchAsync(orderController.updateWeeklyLimit),
 );
 router.get('/:id', requirePermission('read:orders'), catchAsync(orderController.getOrderDetails));
 router.get(
