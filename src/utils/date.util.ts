@@ -43,5 +43,5 @@ export async function resolveWeeklyOrderLimit(
     return { limit: env.WEEKLY_ORDER_LIMIT, source: 'env' };
   }
 
-  return { limit: 30, source: 'default' };
+  return { limit: 3, source: 'default' };
 }
