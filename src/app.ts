@@ -14,7 +14,6 @@ import subcategoryRoutes from './api/subcategory.routes';
 import dashboardRoutes from './api/dashboard.routes';
 import userRoutes from './api/user.routes';
 import roleRoutes from './api/role.routes';
-import quickbooksRoutes from './api/quickbooks.routes';
 import stripeRoutes from './api/stripe.routes';
 import uploadRoutes from './api/upload.routes';
 import coolerRoutes from './api/cooler.routes';
@@ -137,7 +136,6 @@ export const createApp = () => {
   app.use('/api/v1/dashboard', dashboardRoutes);
   app.use('/api/v1/users', userRoutes);
   app.use('/api/v1/roles', roleRoutes);
-  app.use('/api/v1/quickbooks', quickbooksRoutes);
   app.use('/api/v1/upload', uploadRoutes);
   app.use('/api/v1/coolers', coolerRoutes);
   app.use('/api/v1/scheduled-notifications', scheduledNotificationRoutes);

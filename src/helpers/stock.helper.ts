@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { Transaction } from '../db/connection';
-import { products, inventory } from '../entities';
+import { products, inventory, orderItems } from '../entities';
 
 export async function returnItemsStock(
   tx: Transaction,
@@ -68,13 +68,68 @@ export async function deductItemsStock(
   }
 }
 
+async function restorePickedItemsForCancelledOrder(tx: Transaction, orderId: string) {
+  const existingOrderItems = await tx
+    .select()
+    .from(orderItems)
+    .where(eq(orderItems.orderId, orderId));
+
+  for (const item of existingOrderItems) {
+    if (item.picks && item.picks.length > 0) {
+      for (const pick of item.picks) {
+        const [inv] = await tx
+          .select()
+          .from(inventory)
+          .where(eq(inventory.id, pick.inventoryRecordId))
+          .limit(1);
+        if (inv) {
+          await tx
+            .update(inventory)
+            .set({
+              quantity: inv.quantity + pick.quantity,
+              status: 'in_stock',
+              updatedAt: new Date(),
+            })
+            .where(eq(inventory.id, inv.id));
+        }
+      }
+    } else if (item.inventoryRecordId) {
+      const [inv] = await tx
+        .select()
+        .from(inventory)
+        .where(eq(inventory.id, item.inventoryRecordId))
+        .limit(1);
+      if (inv) {
+        await tx
+          .update(inventory)
+          .set({
+            quantity: inv.quantity + item.quantity,
+            status: 'in_stock',
+            updatedAt: new Date(),
+          })
+          .where(eq(inventory.id, inv.id));
+      }
+    }
+  }
+
+  await tx
+    .update(orderItems)
+    .set({
+      packed: false,
+      picks: null,
+      inventoryRecordId: null,
+      coolerId: null,
+    })
+    .where(eq(orderItems.orderId, orderId));
+}
+
 export async function adjustStockForStatusChange(
   tx: Transaction,
   orderType: string,
   oldStatus: string,
   newStatus: string,
   itemsList: { productId: string; quantity: number }[],
-  _orderId?: string,
+  orderId?: string,
 ) {
   if (orderType === 'standard') {
     const postWarehouse = ['on_route', 'delivered', 'cooler_pickup', 'return', 'archived'];
@@ -85,13 +140,21 @@ export async function adjustStockForStatusChange(
       await deductItemsStock(tx, itemsList);
     } else if (wasPost && !isPost) {
       await returnItemsStock(tx, itemsList);
+    } else if (
+      !wasPost &&
+      newStatus === 'cancelled' &&
+      orderId &&
+      ['packing', 'cooler_ready', 'loaded'].includes(oldStatus)
+    ) {
+      await restorePickedItemsForCancelledOrder(tx, orderId);
     }
   } else if (orderType === 'distributor') {
-    // Distributor order stock is stored through the dedicated warehouse receiving workflow
-    // (POST /inventory/store) where items are inspected and assigned physical locations.
-    // Auto-inserting unlocated stock here on status 'delivered' causes double inventory allocation.
     if (oldStatus === 'delivered' && newStatus === 'cancelled') {
-      await deductItemsStock(tx, itemsList);
+      if (orderId) {
+        await tx.delete(inventory).where(eq(inventory.distributorOrderId, orderId));
+      } else {
+        await deductItemsStock(tx, itemsList);
+      }
     }
   }
 }

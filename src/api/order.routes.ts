@@ -1,10 +1,5 @@
 import { Router } from 'express';
-import {
-  orderService,
-  orderCreationService,
-  quickbooksService,
-  orderFulfillmentService,
-} from '../container';
+import { orderService, orderCreationService, orderFulfillmentService } from '../container';
 import { OrderController } from '../controllers/order.controller';
 import { validate } from '../middlewares/validation.middleware';
 import {
@@ -30,7 +25,6 @@ const orderController = new OrderController(
   orderService,
   orderCreationService,
   orderFulfillmentService,
-  quickbooksService,
 );
 
 // Protect all order endpoints

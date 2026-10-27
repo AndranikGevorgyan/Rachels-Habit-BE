@@ -324,10 +324,6 @@ export class OrderService {
       logger.warn(`Redis delete failed for order ${orderId}: ${(err as Error).message}`);
     }
 
-    if (updated && updated.type === 'distributor') {
-      this.notificationService.sendOrderToDistributor(updated);
-    }
-
     if (user.role === 'customer' && updated) {
       return this.formatOrderForCustomer(updated);
     }

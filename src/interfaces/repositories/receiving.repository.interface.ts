@@ -29,6 +29,7 @@ export interface IReceivingRepository {
     itemsData: {
       productId: string;
       status: 'accepted' | 'rejected';
+      quantity?: number;
       reasons?: string[];
       evidenceUrls?: string[];
       expirationDate?: string;

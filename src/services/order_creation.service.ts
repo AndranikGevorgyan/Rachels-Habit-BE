@@ -133,11 +133,6 @@ export class OrderCreationService {
       if (!orderData.distributorId) {
         throw new BadRequestError('Distributor ID is required for distributor orders');
       }
-      if (!orderData.communicationChannel) {
-        throw new BadRequestError(
-          'Communication channel (quickbooks) is required for distributor orders',
-        );
-      }
 
       const distributor = await this.distributorRepository.findById(orderData.distributorId);
       if (!distributor) {

@@ -19,7 +19,6 @@ tags:
   - name: 💻 Web App (Admin/Staff/Distributor) > Subcategories
   - name: 💻 Web App (Admin/Staff/Distributor) > Orders
   - name: 💻 Web App (Admin/Staff/Distributor) > Dashboard
-  - name: 💻 Web App (Admin/Staff/Distributor) > QuickBooks
   - name: 💻 Web App (Admin/Staff/Distributor) > Users
   - name: 💻 Web App (Admin/Staff/Distributor) > Roles
   - name: 💻 Web App (Admin/Staff/Distributor) > Items
@@ -501,7 +500,7 @@ paths:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
       summary: Edit Order
-      description: Note: For customers, editing or cancelling orders is closed on or after Saturday (3 days prior to delivery) as procurement orders have already been sent to distributors. Customers see 'packing' after the cutoff, while the database keeps 'requested' for internal tracking.
+      description: "Note: For customers, editing or cancelling orders is closed on or after Saturday (3 days prior to delivery) as procurement orders have already been sent to distributors. Customers see 'packing' after the cutoff, while the database keeps 'requested' for internal tracking."
       requestBody:
         content:
           application/json:
@@ -561,7 +560,7 @@ paths:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Orders
       summary: Update Order Status
-      description: Note: For customers, editing or cancelling orders is closed on or after Saturday (3 days prior to delivery) as procurement orders have already been sent to distributors. Customers see 'packing' after the cutoff, while the database keeps 'requested' for internal tracking.
+      description: "Note: For customers, editing or cancelling orders is closed on or after Saturday (3 days prior to delivery) as procurement orders have already been sent to distributors. Customers see 'packing' after the cutoff, while the database keeps 'requested' for internal tracking."
       requestBody:
         content:
           application/json:
@@ -1598,32 +1597,6 @@ paths:
                     createdAt: 2026-09-29T12:00:00.000Z
                     updatedAt: 2026-09-29T12:00:00.000Z
                 total: 1
-  /api/v1/quickbooks/auth:
-    get:
-      tags:
-        - 💻 Web App (Admin/Staff/Distributor) > QuickBooks
-      summary: Auth Redirect
-      responses:
-        "200":
-          description: Successful response
-          content:
-            application/json:
-              example:
-                success: true
-                url: https://appcenter.intuit.com/connect/oauth2...
-  /api/v1/quickbooks/callback:
-    get:
-      tags:
-        - 💻 Web App (Admin/Staff/Distributor) > QuickBooks
-      summary: Callback (Internal use)
-      responses:
-        "200":
-          description: Successful response
-          content:
-            application/json:
-              example:
-                success: true
-                message: QuickBooks connected successfully
   /api/v1/users:
     get:
       tags:
@@ -3547,56 +3520,6 @@ paths:
               example:
                 success: true
                 data: {}
-  /api/v1/user-notifications:
-    get:
-      tags:
-        - 📱 Mobile App (Customer)
-      summary: Get My Notifications
-      responses:
-        "200":
-          description: Successful response
-          content:
-            application/json:
-              example:
-                success: true
-                data:
-                  - id: example-uuid-1234
-                    name: Example user-notifications
-                    createdAt: 2026-09-29T12:00:00.000Z
-                    updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
-  /api/v1/user-notifications/{id}/read:
-    patch:
-      tags:
-        - 📱 Mobile App (Customer)
-      summary: Mark Notification Read
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Successful response
-          content:
-            application/json:
-              example:
-                success: true
-                data: {}
-  /api/v1/user-notifications/mark-all-read:
-    post:
-      tags:
-        - 📱 Mobile App (Customer)
-      summary: Mark All Notifications Read
-      responses:
-        "200":
-          description: Successful response
-          content:
-            application/json:
-              example:
-                success: true
-                message: All notifications marked as read
   /api/v1/subscriptions/my-subscription:
     get:
       tags:
@@ -4529,6 +4452,28 @@ paths:
                   validatedAt: 2026-09-29T12:00:00.000Z
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
+  /api/v1/orders/{id}/invoice-pdf:
+    get:
+      summary: Download Order Invoice / Purchase Order PDF
+      description: Generates and downloads the PDF document directly from the order data.
+      tags:
+        - 📱 Mobile App (Customer) > Orders
+        - 💻 Web App (Admin/Staff/Distributor) > Orders
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Order PDF file
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
   /api/v1/users/{id}:
     get:
       summary: Get User Details
@@ -5281,6 +5226,54 @@ paths:
                   distributorId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
+    patch:
+      summary: Update Sources
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Sources
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: string_value
+                  sourceCode: string_value
+                  name: string_value
+                  address: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  logoUrl: string_value
+                  description: string_value
+                  distributorId: string_value
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
+    delete:
+      summary: Delete Sources
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Sources
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  id: string_value
+                  sourceCode: string_value
+                  name: string_value
+                  address: string_value
+                  city: string_value
+                  state: string_value
+                  zipCode: string_value
+                  logoUrl: string_value
+                  description: string_value
+                  distributorId: string_value
+                  createdAt: 2026-09-29T12:00:00.000Z
+                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/receiving/deliveries:
     get:
       summary: Get Expected Deliveries
@@ -5357,16 +5350,30 @@ paths:
                         enum:
                           - accepted
                           - rejected
-                      reason:
-                        type: string
-                        enum:
-                          - Wrong Item
-                          - Damaged
-                          - Not Fresh
-                          - Missing Exp Date
-                      evidenceUrl:
-                        type: string
-                        format: uri
+                      quantity:
+                        type: number
+                        description: Optional quantity for split accept/reject entries
+                      acceptedQuantity:
+                        type: number
+                        description: Optional accepted quantity for partial acceptance
+                      rejectedQuantity:
+                        type: number
+                        description: Optional rejected quantity for partial rejection
+                      reasons:
+                        type: array
+                        items:
+                          type: string
+                          enum:
+                            - Wrong Item
+                            - Damaged
+                            - Not Fresh
+                            - Missing Exp Date
+                      evidenceUrls:
+                        type: array
+                        maxItems: 3
+                        items:
+                          type: string
+                          format: uri
                       expirationDate:
                         type: string
                         format: date-time
@@ -5377,8 +5384,12 @@ paths:
                   expirationDate: "2027-10-19T04:00:00.000Z"
                 - productId: "uuid-456"
                   status: "rejected"
-                  reason: "Damaged"
-                  evidenceUrl: "https://example.com/photo.jpg"
+                  acceptedQuantity: 2
+                  rejectedQuantity: 1
+                  reasons:
+                    - "Damaged"
+                  evidenceUrls:
+                    - "https://example.com/photo.jpg"
       responses:
         "200":
           description: Delivery validated successfully
@@ -5387,54 +5398,6 @@ paths:
               example:
                 success: true
                 data: null
-    patch:
-      summary: Update Sources
-      tags:
-        - 💻 Web App (Admin/Staff/Distributor) > Sources
-      responses:
-        "200":
-          description: Successful response
-          content:
-            application/json:
-              example:
-                success: true
-                data:
-                  id: string_value
-                  sourceCode: string_value
-                  name: string_value
-                  address: string_value
-                  city: string_value
-                  state: string_value
-                  zipCode: string_value
-                  logoUrl: string_value
-                  description: string_value
-                  distributorId: string_value
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
-    delete:
-      summary: Delete Sources
-      tags:
-        - 💻 Web App (Admin/Staff/Distributor) > Sources
-      responses:
-        "200":
-          description: Successful response
-          content:
-            application/json:
-              example:
-                success: true
-                data:
-                  id: string_value
-                  sourceCode: string_value
-                  name: string_value
-                  address: string_value
-                  city: string_value
-                  state: string_value
-                  zipCode: string_value
-                  logoUrl: string_value
-                  description: string_value
-                  distributorId: string_value
-                  createdAt: 2026-09-29T12:00:00.000Z
-                  updatedAt: 2026-09-29T12:00:00.000Z
   /api/v1/inventory/locations:
     get:
       summary: Get Locations
@@ -5646,29 +5609,68 @@ paths:
                   status: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
-  /api/v1/receiving/deliveries:
-    get:
-      summary: Get Deliveries
-      tags:
-        - 💻 Web App (Admin/Staff/Distributor) > Receiving
-      responses:
-        "200":
-          description: Successful response
-          content:
-            application/json:
-              example:
-                success: true
-                data:
-                  - id: example-uuid-1234
-                    name: Example deliveries
-                    createdAt: 2026-09-29T12:00:00.000Z
-                    updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
   /api/v1/receiving/{orderId}/validate:
     post:
-      summary: Validate Delivery
+      summary: Validate Delivery (Supports Full or Partial Accept/Reject)
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Receiving
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - items
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required:
+                      - productId
+                      - status
+                    properties:
+                      productId:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                        enum:
+                          - accepted
+                          - rejected
+                      quantity:
+                        type: number
+                      acceptedQuantity:
+                        type: number
+                      rejectedQuantity:
+                        type: number
+                      reasons:
+                        type: array
+                        items:
+                          type: string
+                          enum:
+                            - Wrong Item
+                            - Damaged
+                            - Not Fresh
+                            - Missing Exp Date
+                      evidenceUrls:
+                        type: array
+                        maxItems: 3
+                        items:
+                          type: string
+                          format: uri
+                      expirationDate:
+                        type: string
+                        format: date-time
       responses:
         "200":
           description: Successful response
@@ -5764,73 +5766,6 @@ paths:
                   customerId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
-  /api/v1/notification-rules:
-    get:
-      summary: Get All Notification Rules
-      tags:
-        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
-      responses:
-        "200":
-          description: Successful response
-          content:
-            application/json:
-              example:
-                success: true
-                data:
-                  - id: example-uuid-1234
-                    name: Example notification-rules
-                    createdAt: 2026-09-29T12:00:00.000Z
-                    updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
-  /api/v1/notification-rules/{id}:
-    get:
-      summary: Get Notification Rules By ID
-      tags:
-        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
-      responses:
-        "200":
-          description: Successful response
-          content:
-            application/json:
-              example:
-                success: true
-                data: {}
-    post:
-      summary: Create Notification Rules
-      tags:
-        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
-      responses:
-        "200":
-          description: Successful response
-          content:
-            application/json:
-              example:
-                success: true
-                data: {}
-    patch:
-      summary: Update Notification Rules
-      tags:
-        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
-      responses:
-        "200":
-          description: Successful response
-          content:
-            application/json:
-              example:
-                success: true
-                data: {}
-    delete:
-      summary: Delete Notification Rules
-      tags:
-        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
-      responses:
-        "200":
-          description: Successful response
-          content:
-            application/json:
-              example:
-                success: true
-                data: {}
   /api/v1/scheduled-notifications:
     get:
       summary: Get All Scheduled Notifications
@@ -6408,79 +6343,6 @@ paths:
                     personalPermissions:
                       - "refund:orders"
                       - "bypass:limits"
-  /api/v1/users/me/notification-settings:
-    get:
-      tags:
-        - 📱 Mobile App (Customer) > Notification Settings
-      summary: Get User Notification Settings
-      description: Returns the authenticated user's notification preferences and category toggles.
-      parameters:
-        - name: Authorization
-          in: header
-          schema:
-            type: string
-          example: Bearer {{authToken}}
-      responses:
-        "200":
-          description: Successful response
-          content:
-            application/json:
-              example:
-                status: success
-                data:
-                  pushEnabled: true
-                  orderUpdates: true
-                  deliveryReminders: true
-                  subscriptionAlerts: true
-                  promotions: true
-    patch:
-      tags:
-        - 📱 Mobile App (Customer) > Notification Settings
-      summary: Update User Notification Settings
-      description: Update the authenticated user's notification preferences.
-      parameters:
-        - name: Authorization
-          in: header
-          schema:
-            type: string
-          example: Bearer {{authToken}}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                pushEnabled:
-                  type: boolean
-                orderUpdates:
-                  type: boolean
-                deliveryReminders:
-                  type: boolean
-                subscriptionAlerts:
-                  type: boolean
-                promotions:
-                  type: boolean
-            example:
-              pushEnabled: true
-              orderUpdates: true
-              deliveryReminders: false
-              subscriptionAlerts: true
-              promotions: false
-      responses:
-        "200":
-          description: Settings updated successfully
-          content:
-            application/json:
-              example:
-                status: success
-                data:
-                  pushEnabled: true
-                  orderUpdates: true
-                  deliveryReminders: false
-                  subscriptionAlerts: true
-                  promotions: false
-                message: Notification settings updated successfully
   /api/v1/notification-rules/triggers:
     get:
       tags:
@@ -7418,7 +7280,8 @@ components:
                     format: uuid
                   quantity:
                     type: number
-                    exclusiveMinimum: 0
+                    minimum: 0
+                    exclusiveMinimum: true
                   frequency:
                     type: string
                     enum:
@@ -7621,7 +7484,8 @@ components:
                     format: uuid
                   quantity:
                     type: number
-                    exclusiveMinimum: 0
+                    minimum: 0
+                    exclusiveMinimum: true
                 required:
                   - inventoryRecordId
                   - quantity
@@ -7666,7 +7530,8 @@ components:
                     format: uuid
                   quantity:
                     type: number
-                    exclusiveMinimum: 0
+                    minimum: 0
+                    exclusiveMinimum: true
                   frequency:
                     type: string
                     enum:
@@ -7912,7 +7777,8 @@ components:
                     format: uuid
                   quantity:
                     type: integer
-                    exclusiveMinimum: 0
+                    minimum: 0
+                    exclusiveMinimum: true
                   location:
                     type: string
                   expirationDate:
@@ -7944,7 +7810,8 @@ components:
                 properties:
                   quantity:
                     type: integer
-                    exclusiveMinimum: 0
+                    minimum: 0
+                    exclusiveMinimum: true
                   location:
                     type: string
                 required:

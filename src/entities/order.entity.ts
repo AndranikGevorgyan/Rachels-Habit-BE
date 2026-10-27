@@ -195,7 +195,9 @@ export interface OrderWithDetails extends Order {
     name: string;
     email: string;
     userCode?: string | null;
+    customerCode?: string | null;
     role: string;
+    phoneNumber?: string | null;
     address?: string | null;
     aptUnit?: string | null;
     city?: string | null;
@@ -231,6 +233,7 @@ export interface OrderWithDetails extends Order {
   }[];
   distributor?: {
     name: string;
+    distributorCode?: string | null;
     zipCode?: string | null;
   } | null;
 }

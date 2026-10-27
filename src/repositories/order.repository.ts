@@ -134,6 +134,7 @@ export class OrderRepository implements IOrderRepository {
           users: { with: { user: true, role: true } },
           packer: true,
           cooler: true,
+          distributor: true,
         },
       });
 
@@ -623,6 +624,7 @@ export class OrderRepository implements IOrderRepository {
         users: { with: { user: true, role: true } },
         packer: true,
         cooler: true,
+        distributor: true,
       },
     });
 
@@ -634,6 +636,7 @@ export class OrderRepository implements IOrderRepository {
   async edit(
     orderId: string,
     updateData: {
+      distributorId?: string;
       communicationChannel?: 'quickbooks';
       status?: OrderStatus;
       items?: {
@@ -669,6 +672,8 @@ export class OrderRepository implements IOrderRepository {
         updatedAt: new Date(),
       };
 
+      if (updateData.distributorId !== undefined)
+        fieldsToUpdate.distributorId = updateData.distributorId;
       if (updateData.communicationChannel !== undefined)
         fieldsToUpdate.communicationChannel = updateData.communicationChannel;
       if (updateData.status !== undefined) fieldsToUpdate.status = updateData.status;
@@ -750,6 +755,7 @@ export class OrderRepository implements IOrderRepository {
           users: { with: { user: true, role: true } },
           packer: true,
           cooler: true,
+          distributor: true,
         },
       });
 

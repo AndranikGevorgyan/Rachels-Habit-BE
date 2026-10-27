@@ -89,6 +89,7 @@ export class ReceivingRepository implements IReceivingRepository {
     itemsData: {
       productId: string;
       status: 'accepted' | 'rejected';
+      quantity?: number;
       reasons?: string[];
       evidenceUrls?: string[];
       expirationDate?: string;
@@ -119,14 +120,19 @@ export class ReceivingRepository implements IReceivingRepository {
       await tx.update(orders).set(orderUpdatePayload).where(eq(orders.id, orderId));
 
       for (const itemData of itemsData) {
+        const itemUpdatePayload: Partial<typeof orderItems.$inferInsert> = {
+          status: itemData.status,
+          reasons: itemData.reasons || null,
+          evidenceUrls: itemData.evidenceUrls || null,
+          expirationDate: itemData.expirationDate ? new Date(itemData.expirationDate) : null,
+        };
+        if (itemData.quantity !== undefined) {
+          itemUpdatePayload.quantity = itemData.quantity;
+        }
+
         await tx
           .update(orderItems)
-          .set({
-            status: itemData.status,
-            reasons: itemData.reasons || null,
-            evidenceUrls: itemData.evidenceUrls || null,
-            expirationDate: itemData.expirationDate ? new Date(itemData.expirationDate) : null,
-          })
+          .set(itemUpdatePayload)
           .where(
             and(eq(orderItems.orderId, orderId), eq(orderItems.productId, itemData.productId)),
           );

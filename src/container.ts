@@ -56,7 +56,6 @@ import { SubscriptionService } from './services/subscription.service';
 import { OrderFulfillmentService } from './services/order_fulfillment.service';
 import { ProductService } from './services/product.service';
 import { PushService } from './services/push.service';
-import { QuickbooksService } from './services/quickbooks.service';
 import { RoleService } from './services/role.service';
 import { ScheduledNotificationService } from './services/scheduled_notification.service';
 import { StripeService } from './services/stripe.service';
@@ -98,8 +97,7 @@ export const subscriptionRepository: ISubscriptionRepository = new SubscriptionR
 
 // --- Services ---
 export const emailService = new EmailService();
-export const quickbooksService = new QuickbooksService(settingRepository, distributorRepository);
-export const notificationService = new NotificationService(quickbooksService, orderRepository);
+export const notificationService = new NotificationService();
 export const cacheService: ICacheService = new CacheService();
 export const tokenService = new TokenService(cacheService);
 export const passwordService = new PasswordService();

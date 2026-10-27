@@ -1,13 +1,12 @@
 import { Request, Response } from 'express';
 
-import { NotFoundError } from '../shared/errors/app-error';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { OrderService } from '../services/order.service';
 import { OrderCreationService } from '../services/order_creation.service';
 import { OrderFulfillmentService } from '../services/order_fulfillment.service';
 import { GetOrdersQueryInput } from '../dtos/order.dto';
-import { QuickbooksService } from '../services/quickbooks.service';
 import { generateCsv } from '../utils/csv.util';
+import { generateOrderPdf } from '../utils/pdf.util';
 import { getOrderCutoffDate } from '../helpers/order.helper';
 
 export class OrderController {
@@ -15,7 +14,6 @@ export class OrderController {
     private readonly orderService: OrderService,
     private readonly orderCreationService: OrderCreationService,
     private readonly orderFulfillmentService: OrderFulfillmentService,
-    private readonly quickbooksService: QuickbooksService,
   ) {}
 
   createOrder = async (req: Request, res: Response): Promise<void> => {
@@ -213,15 +211,11 @@ export class OrderController {
     const orderId = req.params.id;
 
     const order = await this.orderService.getOrderById(orderId, user);
-
-    if (!order.quickbooksInvoiceId) {
-      throw new NotFoundError('QuickBooks Invoice not generated for this order');
-    }
-
-    const pdfBuffer = await this.quickbooksService.downloadInvoicePdf(order.quickbooksInvoiceId);
+    const pdfBuffer = generateOrderPdf(order);
+    const fileLabel = order.orderCode || order.id;
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename=Invoice_${order.id}.pdf`);
+    res.setHeader('Content-Disposition', `attachment; filename=Invoice_${fileLabel}.pdf`);
     res.send(pdfBuffer);
   };
 

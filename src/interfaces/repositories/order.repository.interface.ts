@@ -76,6 +76,7 @@ export interface IOrderRepository {
   edit(
     orderId: string,
     updateData: {
+      distributorId?: string;
       communicationChannel?: 'quickbooks';
       status?: OrderStatus;
       items?: {

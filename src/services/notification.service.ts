@@ -1,29 +1,18 @@
 import { logger } from '../shared/logger';
 import { OrderWithDetails } from '../entities';
-import { QuickbooksService } from './quickbooks.service';
-import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 
 export class NotificationService {
-  constructor(
-    private readonly quickbooksService: QuickbooksService,
-    private readonly orderRepository: IOrderRepository,
-  ) {}
-
-  /**
-   * Intentionally fire-and-forget to sync with Quickbooks asynchronously.
-   * Returns immediately so the main thread isn't blocked by external APIs.
-   */
   sendOrderToDistributor(order: OrderWithDetails): void {
-    const distributor = order.users.find((u) => u.role === 'distributor');
-
-    if (order.type !== 'distributor' || !distributor || !order.communicationChannel) {
+    if (order.type !== 'distributor') {
       return;
     }
 
-    const distributorName = distributor.name;
-    const distributorEmail = distributor.email;
+    const distributorUser = order.users?.find((u) => u.role === 'distributor');
+    const distributorName =
+      order.distributor?.name || distributorUser?.name || 'Assigned Distributor';
+    const distributorEmail = distributorUser?.email || 'N/A';
 
-    const itemsStr = order.items
+    const itemsStr = (order.items || [])
       .map(
         (item) =>
           `- ${item.name} (ID: ${item.productId}): ${item.quantity} x $${(item.price / 100).toFixed(2)}`,
@@ -32,11 +21,11 @@ export class NotificationService {
 
     const totalStr = `$${(order.totalPrice / 100).toFixed(2)}`;
 
-    const message = `[MOCK NOTIFICATION]
-Sending order to Distributor via QUICKBOOKS
+    const message = `[DISTRIBUTOR ORDER NOTIFICATION]
+Order dispatched to Distributor
 --------------------------------------------------
 To: ${distributorName} (${distributorEmail})
-Order ID: ${order.id}
+Order ID: ${order.id} (${order.orderCode || 'N/A'})
 Status: ${order.status}
 Items:
 ${itemsStr}
@@ -45,22 +34,5 @@ Total Price: ${totalStr}
 --------------------------------------------------`;
 
     logger.info(message);
-
-    if (order.communicationChannel === 'quickbooks') {
-      this.quickbooksService
-        .createInvoice(order)
-        .then((invoiceId) => {
-          if (invoiceId) {
-            this.orderRepository.updateQuickbooksInvoiceId(order.id, invoiceId).catch((err) => {
-              logger.error(`Failed to update order with invoiceId: ${err.message}`);
-            });
-          }
-        })
-        .catch((err) => {
-          if (err instanceof Error) {
-            logger.error(`Failed async quickbooks creation: ${err.message}`);
-          }
-        });
-    }
   }
 }
