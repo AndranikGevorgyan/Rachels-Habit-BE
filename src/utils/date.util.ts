@@ -7,14 +7,14 @@ import { env } from '../config/env';
  */
 export function getDeliveryWeekRange(deliveryDate: Date): { startOfWeek: Date; endOfWeek: Date } {
   const d = new Date(deliveryDate);
-  const day = d.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+  const day = d.getUTCDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
   const startOfWeek = new Date(d);
-  startOfWeek.setDate(d.getDate() - day);
-  startOfWeek.setHours(0, 0, 0, 0);
+  startOfWeek.setUTCDate(d.getUTCDate() - day);
+  startOfWeek.setUTCHours(0, 0, 0, 0);
 
   const endOfWeek = new Date(startOfWeek);
-  endOfWeek.setDate(startOfWeek.getDate() + 6);
-  endOfWeek.setHours(23, 59, 59, 999);
+  endOfWeek.setUTCDate(startOfWeek.getUTCDate() + 6);
+  endOfWeek.setUTCHours(23, 59, 59, 999);
 
   return { startOfWeek, endOfWeek };
 }
