@@ -860,7 +860,8 @@ export class OrderService {
               .from(orderUsers)
               .where(eq(orderUsers.orderId, order.id));
 
-            const newOrderCode = `ORD-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+            const prefix = order.type === 'distributor' ? 'DISORD' : 'CUSORD';
+            const newOrderCode = `${prefix}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
             const newDeliveryCode = `DEL-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 
             const clonedItems = order.items.map((item) => ({
