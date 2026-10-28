@@ -44,13 +44,6 @@ export class OrderFulfillmentService {
       throw new NotFoundError(`Cooler with ID ${coolerId} not found`);
     }
 
-    const customerUser = order.users.find((u) => u.role === 'customer');
-    if (customerUser && cooler.customerId !== customerUser.id) {
-      throw new BadRequestError(
-        `Cooler '${cooler.coolerCode}' belongs to a different customer and cannot be assigned to this order`,
-      );
-    }
-
     const activeOrder = await this.orderRepository.findActiveOrderByCoolerId(coolerId, order.id);
     if (activeOrder) {
       throw new BadRequestError(
