@@ -1,4 +1,5 @@
 import path from 'path';
+import { v4 as uuidv4 } from 'uuid';
 import { getStorage } from 'firebase-admin/storage';
 import { firebaseApp } from '../config/firebase';
 import { logger } from '../shared/logger';
@@ -160,6 +161,50 @@ export class NotificationRuleService {
       const predefinedMap = new Map(
         NOTIFICATION_ICONS.map((icon) => [icon.id.toLowerCase(), icon]),
       );
+
+      const knownIconLabels: Record<string, { name: string; description: string }> = {
+        calendar: {
+          name: 'Calendar / Schedule',
+          description: 'Calendar icon for delivery schedule and cutoff reminders',
+        },
+        cooler: {
+          name: 'Cooler / Delivery',
+          description: 'Cooler icon for packing, readiness, and delivery notices',
+        },
+        delivered: {
+          name: 'Delivered',
+          description: 'Delivered icon for completed drop-offs and order fulfillment',
+        },
+        new_items: {
+          name: 'New Items',
+          description: 'Icon for new items, seasonal arrivals, and catalog updates',
+        },
+        order_confirmed: {
+          name: 'Order Confirmed',
+          description: 'Checkmark icon for confirmed customer orders',
+        },
+        preparing: {
+          name: 'Preparing / Packing',
+          description: 'Box packing icon for order preparation updates',
+        },
+        source: {
+          name: 'Farm / Producer',
+          description: 'Farm / source icon for producer and fresh harvest updates',
+        },
+        truck: {
+          name: 'Out for Delivery / Truck',
+          description: 'Delivery truck icon for on-route orders',
+        },
+        error: {
+          name: 'Alert / Warning',
+          description: 'Alert icon for urgent warnings, cutoffs, and issues',
+        },
+        money: {
+          name: 'Payment / Invoice',
+          description: 'Payment icon for invoice, discount, and billing updates',
+        },
+      };
+
       const icons: NotificationIconItem[] = [];
 
       for (const file of files) {
@@ -173,18 +218,42 @@ export class NotificationRuleService {
           continue;
         }
 
-        const id = path.basename(relativePath, ext);
-        const lowerId = id.toLowerCase();
-        const predefined = predefinedMap.get(lowerId);
+        const rawId = path.basename(relativePath, ext);
+        const cleanId = rawId
+          .replace(/^(icon|info)_/i, '')
+          .replace(/\s+/g, '_')
+          .toLowerCase();
 
-        const url = `https://storage.googleapis.com/${cleanBucketName}/${file.name}`;
+        let token = file.metadata?.metadata?.firebaseStorageDownloadTokens;
+        if (!token) {
+          token = uuidv4();
+          await file
+            .setMetadata({
+              metadata: {
+                firebaseStorageDownloadTokens: token,
+              },
+            })
+            .catch(() => null);
+        }
+
+        const encodedName = encodeURIComponent(file.name);
+        const url = token
+          ? `https://firebasestorage.googleapis.com/v0/b/${cleanBucketName}/o/${encodedName}?alt=media&token=${token}`
+          : `https://storage.googleapis.com/${cleanBucketName}/${file.name}`;
+
+        const predefined =
+          knownIconLabels[cleanId] ||
+          knownIconLabels[rawId.toLowerCase()] ||
+          predefinedMap.get(cleanId) ||
+          predefinedMap.get(rawId.toLowerCase());
+
         const name =
           predefined?.name ||
-          id.replace(/[-_]+/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+          cleanId.replace(/[-_]+/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
         const description = predefined?.description || `${name} notification icon`;
 
         icons.push({
-          id,
+          id: cleanId,
           name,
           url,
           description,
