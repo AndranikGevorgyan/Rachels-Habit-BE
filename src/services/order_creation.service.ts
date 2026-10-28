@@ -155,7 +155,7 @@ export class OrderCreationService {
             distributorId: orderData.distributorId,
             communicationChannel: orderData.communicationChannel,
             deliveryDate,
-            orderCode: `DISORD-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+            orderCode: `DISTORD-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
             deliveryCode:
               orderData.deliveryCode ||
               `DEL-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
@@ -239,7 +239,7 @@ export class OrderCreationService {
           {
             type: 'standard',
             deliveryDate,
-            orderCode: `CUSORD-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+            orderCode: `CUSTORD-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
             deliveryCode:
               orderData.deliveryCode ||
               `DEL-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
