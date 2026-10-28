@@ -1,3 +1,7 @@
+import path from 'path';
+import { getStorage } from 'firebase-admin/storage';
+import { firebaseApp } from '../config/firebase';
+import { logger } from '../shared/logger';
 import { INotificationRuleRepository } from '../interfaces/repositories/notification_rule.repository.interface';
 import {
   CreateNotificationRuleInput,
@@ -138,7 +142,61 @@ export class NotificationRuleService {
     return NOTIFICATION_TRIGGERS;
   }
 
-  getIcons(): NotificationIconItem[] {
-    return NOTIFICATION_ICONS;
+  async getIcons(): Promise<NotificationIconItem[]> {
+    if (!firebaseApp) {
+      return NOTIFICATION_ICONS;
+    }
+
+    try {
+      const bucket = getStorage().bucket();
+      if (!bucket.name) {
+        return NOTIFICATION_ICONS;
+      }
+
+      const cleanBucketName = bucket.name.replace(/^gs:\/\//, '');
+      const [files] = await bucket.getFiles({ prefix: 'notification-icons/' });
+
+      const validExtensions = new Set(['.png', '.jpg', '.jpeg', '.svg', '.webp', '.gif', '.ico']);
+      const predefinedMap = new Map(
+        NOTIFICATION_ICONS.map((icon) => [icon.id.toLowerCase(), icon]),
+      );
+      const icons: NotificationIconItem[] = [];
+
+      for (const file of files) {
+        const relativePath = file.name.replace(/^notification-icons\//, '');
+        if (!relativePath || relativePath.endsWith('/')) {
+          continue;
+        }
+
+        const ext = path.extname(relativePath).toLowerCase();
+        if (!validExtensions.has(ext)) {
+          continue;
+        }
+
+        const id = path.basename(relativePath, ext);
+        const lowerId = id.toLowerCase();
+        const predefined = predefinedMap.get(lowerId);
+
+        const url = `https://storage.googleapis.com/${cleanBucketName}/${file.name}`;
+        const name =
+          predefined?.name ||
+          id.replace(/[-_]+/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+        const description = predefined?.description || `${name} notification icon`;
+
+        icons.push({
+          id,
+          name,
+          url,
+          description,
+        });
+      }
+
+      return icons.length > 0 ? icons : NOTIFICATION_ICONS;
+    } catch (error) {
+      logger.warn(
+        `Failed to fetch notification icons from Firebase Storage: ${(error as Error).message}`,
+      );
+      return NOTIFICATION_ICONS;
+    }
   }
 }

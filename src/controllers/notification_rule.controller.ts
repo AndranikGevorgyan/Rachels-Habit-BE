@@ -45,7 +45,7 @@ export class NotificationRuleController {
   };
 
   getIcons = async (_req: Request, res: Response): Promise<void> => {
-    const icons = this.notificationRuleService.getIcons();
+    const icons = await this.notificationRuleService.getIcons();
     res.status(200).json({ status: 'success', data: { icons } });
   };
 }
