@@ -231,9 +231,12 @@ export interface OrderWithDetails extends Order {
     id: string;
     coolerCode: string;
   }[];
+  customerDeliveryDate?: Date | null;
+  distributorDeliveryDate?: Date | null;
   distributor?: {
     name: string;
     distributorCode?: string | null;
     zipCode?: string | null;
+    deliverySchedule?: unknown;
   } | null;
 }

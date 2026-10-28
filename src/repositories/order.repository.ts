@@ -1059,6 +1059,7 @@ export class OrderRepository implements IOrderRepository {
           c.position as "categoryPosition",
           d.id as "distributorId",
           d.name as "distributorName",
+          d.delivery_schedule as "distributorDeliverySchedule",
           dist_orders.dist_delivery_date as "distributorDeliveryDate",
           s.id as "sourceId",
           s.name as "sourceName",
@@ -1146,6 +1147,7 @@ export class OrderRepository implements IOrderRepository {
       distributorDeliveryDate: r.distributorDeliveryDate
         ? new Date(r.distributorDeliveryDate)
         : null,
+      distributorDeliverySchedule: r.distributorDeliverySchedule || null,
       distributorId: r.distributorId,
       distributorName: r.distributorName,
       sourceId: r.sourceId || null,

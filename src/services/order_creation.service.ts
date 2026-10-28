@@ -61,19 +61,6 @@ export class OrderCreationService {
       if (isNaN(parsedDate.getTime())) {
         throw new BadRequestError('Invalid delivery date provided');
       }
-
-      if (parsedSchedule.length > 0) {
-        const dayName = daysOfWeek[parsedDate.getDay()];
-        const isValidDay = parsedSchedule.some(
-          (s) => s.day.toLowerCase() === dayName.toLowerCase(),
-        );
-        if (!isValidDay) {
-          const allowedDays = Array.from(new Set(parsedSchedule.map((s) => s.day))).join(', ');
-          throw new BadRequestError(
-            `Delivery date must fall on a configured delivery day: ${allowedDays}`,
-          );
-        }
-      }
       return parsedDate;
     }
 

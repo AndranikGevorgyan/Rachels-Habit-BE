@@ -478,6 +478,8 @@ paths:
                     totalPrice: 123
                     deliveryFee: 123
                     deliveryDate: 2026-09-29T12:00:00.000Z
+                    customerDeliveryDate: 2026-09-29T12:00:00.000Z
+                    distributorDeliveryDate: 2026-09-28T09:00:00.000Z
                     orderCutoffDate: 2026-09-26T21:00:00-04:00
                     paymentStatus: string_value
                     stripePaymentIntentId: string_value

@@ -146,6 +146,7 @@ export interface DistributorDemandItem {
   dateReceivingBy: Date | null;
   deliveryDate?: Date | null;
   distributorDeliveryDate?: Date | null;
+  distributorDeliverySchedule?: unknown;
   distributorId: string;
   distributorName: string;
   sourceId: string | null;

@@ -45,3 +45,66 @@ export async function resolveWeeklyOrderLimit(
 
   return { limit: 3, source: 'default' };
 }
+
+/**
+ * Calculates the expected delivery date for a distributor given their deliverySchedule
+ * and a target customer delivery date.
+ * Finds the scheduled delivery day that falls closest on or before the customer delivery date.
+ */
+export function calculateExpectedDistributorDeliveryDate(
+  schedule: unknown,
+  customerDeliveryDate: Date | string,
+): Date | null {
+  if (!schedule || !customerDeliveryDate) return null;
+
+  const cDate = new Date(customerDeliveryDate);
+  if (isNaN(cDate.getTime())) return null;
+
+  const daysOfWeek = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+  const rawDays: string[] = [];
+  if (Array.isArray(schedule)) {
+    for (const item of schedule) {
+      if (typeof item === 'string') {
+        rawDays.push(item);
+      } else if (item && typeof item === 'object') {
+        const d = (item as { day?: string }).day;
+        if (typeof d === 'string') rawDays.push(d);
+        const ds = (item as { days?: string[] }).days;
+        if (Array.isArray(ds)) rawDays.push(...ds);
+      }
+    }
+  } else if (schedule && typeof schedule === 'object') {
+    const d = (schedule as { day?: string }).day;
+    if (typeof d === 'string') rawDays.push(d);
+    const ds = (schedule as { days?: string[] }).days;
+    if (Array.isArray(ds)) rawDays.push(...ds);
+  }
+
+  const validDayIndices = Array.from(
+    new Set(
+      rawDays.map((d) => daysOfWeek.indexOf(d.trim().toLowerCase())).filter((idx) => idx !== -1),
+    ),
+  );
+
+  if (validDayIndices.length === 0) {
+    return null;
+  }
+
+  const customerDayIdx = cDate.getDay();
+
+  // Find the scheduled delivery day on or before the customer delivery date
+  // with minimum days difference before the customer delivery date.
+  let minDaysBefore = 7;
+  for (const sIdx of validDayIndices) {
+    const daysBefore = (customerDayIdx - sIdx + 7) % 7;
+    if (daysBefore < minDaysBefore) {
+      minDaysBefore = daysBefore;
+    }
+  }
+
+  const result = new Date(cDate);
+  result.setDate(cDate.getDate() - minDaysBefore);
+  result.setHours(0, 0, 0, 0);
+  return result;
+}

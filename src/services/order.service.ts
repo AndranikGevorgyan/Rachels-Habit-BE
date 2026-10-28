@@ -28,7 +28,11 @@ import crypto from 'crypto';
 
 import { ISubscriptionRepository } from '../interfaces/repositories/subscription.repository.interface';
 import { ISettingRepository } from '../interfaces/repositories/setting.repository.interface';
-import { getDeliveryWeekRange, resolveWeeklyOrderLimit } from '../utils/date.util';
+import {
+  getDeliveryWeekRange,
+  resolveWeeklyOrderLimit,
+  calculateExpectedDistributorDeliveryDate,
+} from '../utils/date.util';
 
 export class OrderService {
   private isProcessingCutoffOrders = false;
@@ -504,6 +508,7 @@ export class OrderService {
       }
       dateObj = parsed;
     }
+    const targetCustomerDate = dateObj || new Date();
     const flatItems = await this.orderRepository.aggregateDistributorDemand(dateObj);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -532,11 +537,26 @@ export class OrderService {
 
       grandTotal += lineSubtotal;
 
+      // Expected distributor delivery date from schedule and customer delivery date
+      const scheduledDistributorDeliveryDate = calculateExpectedDistributorDeliveryDate(
+        item.distributorDeliverySchedule,
+        targetCustomerDate,
+      );
+
+      const effectiveDeliveryDate =
+        item.distributorDeliveryDate ||
+        item.dateReceivingBy ||
+        scheduledDistributorDeliveryDate ||
+        null;
+
+      item.deliveryDate = effectiveDeliveryDate;
+
       if (!distributorsMap.has(distId)) {
         distributorsMap.set(distId, {
           id: distId,
           name: distName,
-          deliveryDate: item.distributorDeliveryDate || item.deliveryDate || null,
+          deliveryDate: effectiveDeliveryDate,
+          deliverySchedule: item.distributorDeliverySchedule || null,
           subtotal: 0,
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           sourcesMap: new Map<string, any>(),
@@ -546,10 +566,12 @@ export class OrderService {
       const distObj = distributorsMap.get(distId);
       distObj.subtotal += lineSubtotal;
 
-      const itemDeliveryDate = item.distributorDeliveryDate || item.deliveryDate;
-      if (itemDeliveryDate) {
-        if (!distObj.deliveryDate || new Date(itemDeliveryDate) < new Date(distObj.deliveryDate)) {
-          distObj.deliveryDate = itemDeliveryDate;
+      if (effectiveDeliveryDate) {
+        if (
+          !distObj.deliveryDate ||
+          new Date(effectiveDeliveryDate) < new Date(distObj.deliveryDate)
+        ) {
+          distObj.deliveryDate = effectiveDeliveryDate;
         }
       }
 
@@ -607,7 +629,10 @@ export class OrderService {
       })),
     }));
 
-    return { distributors, grandTotal };
+    return {
+      distributors,
+      grandTotal,
+    };
   }
 
   async getDemandDates() {

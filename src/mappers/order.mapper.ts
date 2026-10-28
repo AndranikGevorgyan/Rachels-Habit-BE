@@ -1,5 +1,6 @@
 import { Order, OrderWithDetails } from '../entities';
 import { getOrderCutoffDate } from '../helpers/order.helper';
+import { calculateExpectedDistributorDeliveryDate } from '../utils/date.util';
 
 export function mapRelationalOrderToDetails(
   order: Order & {
@@ -58,7 +59,12 @@ export function mapRelationalOrderToDetails(
     }[];
     packer?: { id: string; name: string; packerCode?: string | null } | null;
     cooler?: { id: string; coolerCode: string } | null;
-    distributor?: { name: string; zipCode?: string | null } | null;
+    distributor?: {
+      name: string;
+      distributorCode?: string | null;
+      zipCode?: string | null;
+      deliverySchedule?: unknown;
+    } | null;
   },
 ): OrderWithDetails {
   return {
@@ -72,6 +78,16 @@ export function mapRelationalOrderToDetails(
     totalPrice: order.totalPrice,
     deliveryFee: order.deliveryFee,
     deliveryDate: order.deliveryDate,
+    customerDeliveryDate: order.deliveryDate,
+    distributorDeliveryDate:
+      order.type === 'distributor'
+        ? order.receivedAt ||
+          calculateExpectedDistributorDeliveryDate(
+            order.distributor?.deliverySchedule,
+            order.deliveryDate,
+          ) ||
+          order.deliveryDate
+        : null,
     orderCutoffDate: getOrderCutoffDate(order.deliveryDate),
     paymentStatus: order.paymentStatus,
     stripePaymentIntentId: order.stripePaymentIntentId,
@@ -108,7 +124,12 @@ export function mapRelationalOrderToDetails(
     cancelledAt: order.cancelledAt,
     archivedAt: order.archivedAt,
     distributor: order.distributor
-      ? { name: order.distributor.name, zipCode: order.distributor.zipCode }
+      ? {
+          name: order.distributor.name,
+          distributorCode: order.distributor.distributorCode,
+          zipCode: order.distributor.zipCode,
+          deliverySchedule: order.distributor.deliverySchedule,
+        }
       : null,
     items: (order.items || [])
       .map((item) => {
