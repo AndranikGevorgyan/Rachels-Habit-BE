@@ -109,6 +109,7 @@ export class ReceivingRepository implements IReceivingRepository {
       const now = new Date();
       const orderUpdatePayload: Partial<typeof orders.$inferInsert> = {
         status: 'delivered',
+        deliveredAt: now,
         receivedAt: now,
         validatedAt: now,
         updatedAt: now,

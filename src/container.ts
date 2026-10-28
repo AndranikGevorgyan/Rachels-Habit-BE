@@ -146,6 +146,7 @@ export const orderService = new OrderService(
   subscriptionRepository,
   scheduledNotificationService,
   settingRepository,
+  coolerRepository,
 );
 export const orderFulfillmentService = new OrderFulfillmentService(
   orderRepository,

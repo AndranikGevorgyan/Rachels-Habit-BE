@@ -896,14 +896,7 @@ export class OrderRepository implements IOrderRepository {
     coolerId: string,
     excludeOrderId?: string,
   ): Promise<{ id: string; orderCode: string | null; status: string } | null> {
-    const activeStatuses: OrderStatus[] = [
-      'packing',
-      'cooler_ready',
-      'loaded',
-      'on_route',
-      'delivered',
-      'cooler_pickup',
-    ];
+    const activeStatuses: OrderStatus[] = ['packing', 'cooler_ready', 'loaded', 'on_route'];
 
     const conditions = [
       inArray(orders.status, activeStatuses),

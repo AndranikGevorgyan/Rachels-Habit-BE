@@ -77,18 +77,23 @@ export function mapRelationalOrderToDetails(
     status: order.status,
     totalPrice: order.totalPrice,
     deliveryFee: order.deliveryFee,
-    deliveryDate: order.deliveryDate,
-    customerDeliveryDate: order.deliveryDate,
+    deliveryDate: order.deliveryDate || order.receivedAt || order.deliveredAt || order.createdAt,
+    customerDeliveryDate:
+      order.deliveryDate || order.receivedAt || order.deliveredAt || order.createdAt,
     distributorDeliveryDate:
       order.type === 'distributor'
-        ? order.receivedAt ||
+        ? order.deliveredAt ||
+          order.receivedAt ||
           calculateExpectedDistributorDeliveryDate(
             order.distributor?.deliverySchedule,
             order.deliveryDate,
           ) ||
-          order.deliveryDate
+          order.deliveryDate ||
+          order.createdAt
         : null,
-    orderCutoffDate: getOrderCutoffDate(order.deliveryDate),
+    orderCutoffDate: getOrderCutoffDate(
+      order.deliveryDate || order.receivedAt || order.deliveredAt || order.createdAt,
+    ),
     paymentStatus: order.paymentStatus,
     stripePaymentIntentId: order.stripePaymentIntentId,
     deliveryCode: order.deliveryCode,
@@ -118,7 +123,10 @@ export function mapRelationalOrderToDetails(
       ).values(),
     ),
     code: order.orderCode || '',
-    deliveredAt: order.deliveredAt || order.receivedAt, // fallback to receivedAt for backward compatibility
+    deliveredAt:
+      order.deliveredAt ||
+      order.receivedAt ||
+      (order.status === 'delivered' ? order.updatedAt : null),
     coolerPickedUpAt: order.coolerPickedUpAt,
     returnedAt: order.returnedAt,
     cancelledAt: order.cancelledAt,

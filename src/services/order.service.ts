@@ -28,6 +28,7 @@ import crypto from 'crypto';
 
 import { ISubscriptionRepository } from '../interfaces/repositories/subscription.repository.interface';
 import { ISettingRepository } from '../interfaces/repositories/setting.repository.interface';
+import { ICoolerRepository } from '../interfaces/repositories/cooler.repository.interface';
 import {
   getDeliveryWeekRange,
   resolveWeeklyOrderLimit,
@@ -46,6 +47,7 @@ export class OrderService {
     private readonly subscriptionRepository?: ISubscriptionRepository,
     private readonly scheduledNotificationService?: ScheduledNotificationService,
     private readonly settingRepository?: ISettingRepository,
+    private readonly coolerRepository?: ICoolerRepository,
   ) {}
 
   private formatOrderForCustomer(order: OrderWithDetails): OrderWithDetails {
@@ -331,6 +333,45 @@ export class OrderService {
       logger.warn(`Redis delete failed for order ${orderId}: ${(err as Error).message}`);
     }
 
+    if (this.coolerRepository && updated) {
+      const coolerIds = new Set<string>();
+      if (updated.coolerId) coolerIds.add(updated.coolerId);
+      for (const item of updated.items || []) {
+        if (item.coolerId) coolerIds.add(item.coolerId);
+      }
+
+      if (coolerIds.size > 0) {
+        let targetCoolerStatus: 'IN_USE' | 'READY_TO_PICK_UP' | 'PICKED_UP' | null = null;
+        if (status === 'delivered') {
+          targetCoolerStatus = 'READY_TO_PICK_UP';
+        } else if (
+          status === 'cooler_pickup' ||
+          status === 'return' ||
+          status === 'cancelled' ||
+          status === 'archived'
+        ) {
+          targetCoolerStatus = 'PICKED_UP';
+        } else if (
+          status === 'cooler_ready' ||
+          status === 'loaded' ||
+          status === 'on_route' ||
+          status === 'packing'
+        ) {
+          targetCoolerStatus = 'IN_USE';
+        }
+
+        if (targetCoolerStatus) {
+          for (const cId of coolerIds) {
+            try {
+              await this.coolerRepository.updateStatus(cId, targetCoolerStatus);
+            } catch (err) {
+              logger.warn(`Failed to update cooler ${cId} status: ${(err as Error).message}`);
+            }
+          }
+        }
+      }
+    }
+
     if (user.role === 'customer' && updated) {
       return this.formatOrderForCustomer(updated);
     }
@@ -446,6 +487,45 @@ export class OrderService {
       await this.cacheService.del(`order:${orderId}`);
     } catch (err) {
       logger.warn(`Redis delete failed for order ${orderId}: ${(err as Error).message}`);
+    }
+
+    if (this.coolerRepository && updated) {
+      const coolerIds = new Set<string>();
+      if (updated.coolerId) coolerIds.add(updated.coolerId);
+      for (const item of updated.items || []) {
+        if (item.coolerId) coolerIds.add(item.coolerId);
+      }
+
+      if (coolerIds.size > 0) {
+        let targetCoolerStatus: 'IN_USE' | 'READY_TO_PICK_UP' | 'PICKED_UP' | null = null;
+        if (status === 'delivered') {
+          targetCoolerStatus = 'READY_TO_PICK_UP';
+        } else if (
+          status === 'cooler_pickup' ||
+          status === 'return' ||
+          status === 'cancelled' ||
+          status === 'archived'
+        ) {
+          targetCoolerStatus = 'PICKED_UP';
+        } else if (
+          status === 'cooler_ready' ||
+          status === 'loaded' ||
+          status === 'on_route' ||
+          status === 'packing'
+        ) {
+          targetCoolerStatus = 'IN_USE';
+        }
+
+        if (targetCoolerStatus) {
+          for (const cId of coolerIds) {
+            try {
+              await this.coolerRepository.updateStatus(cId, targetCoolerStatus);
+            } catch (err) {
+              logger.warn(`Failed to update cooler ${cId} status: ${(err as Error).message}`);
+            }
+          }
+        }
+      }
     }
 
     if (updated && updated.type === 'distributor') {
