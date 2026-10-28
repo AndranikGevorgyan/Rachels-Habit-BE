@@ -1059,6 +1059,7 @@ export class OrderRepository implements IOrderRepository {
           c.position as "categoryPosition",
           d.id as "distributorId",
           d.name as "distributorName",
+          dist_orders.dist_delivery_date as "distributorDeliveryDate",
           s.id as "sourceId",
           s.name as "sourceName",
           i.buying_price as "buyingPrice",
@@ -1073,6 +1074,13 @@ export class OrderRepository implements IOrderRepository {
       JOIN categories c ON c.id = i.category_id
       LEFT JOIN sources s ON s.id = i.source_id
       LEFT JOIN distributors d ON d.id = COALESCE(i.distributor_id, s.distributor_id)
+      LEFT JOIN (
+          SELECT o.distributor_id, MIN(o.delivery_date) as dist_delivery_date
+          FROM orders o
+          WHERE o.type = 'distributor' 
+            AND o.status IN ('requested', 'packing', 'on_route')
+          GROUP BY o.distributor_id
+      ) dist_orders ON dist_orders.distributor_id = d.id
       LEFT JOIN (
           SELECT 
               p.item_id, 
@@ -1130,6 +1138,14 @@ export class OrderRepository implements IOrderRepository {
       inStock: Number(r.inStock) || 0,
       quantityReceiving: Number(r.quantityReceiving) || 0,
       dateReceivingBy: r.dateReceivingBy ? new Date(r.dateReceivingBy) : null,
+      deliveryDate: r.dateReceivingBy
+        ? new Date(r.dateReceivingBy)
+        : r.distributorDeliveryDate
+          ? new Date(r.distributorDeliveryDate)
+          : null,
+      distributorDeliveryDate: r.distributorDeliveryDate
+        ? new Date(r.distributorDeliveryDate)
+        : null,
       distributorId: r.distributorId,
       distributorName: r.distributorName,
       sourceId: r.sourceId || null,

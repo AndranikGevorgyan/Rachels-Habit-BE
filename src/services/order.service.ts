@@ -536,6 +536,7 @@ export class OrderService {
         distributorsMap.set(distId, {
           id: distId,
           name: distName,
+          deliveryDate: item.distributorDeliveryDate || item.deliveryDate || null,
           subtotal: 0,
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           sourcesMap: new Map<string, any>(),
@@ -544,6 +545,13 @@ export class OrderService {
 
       const distObj = distributorsMap.get(distId);
       distObj.subtotal += lineSubtotal;
+
+      const itemDeliveryDate = item.distributorDeliveryDate || item.deliveryDate;
+      if (itemDeliveryDate) {
+        if (!distObj.deliveryDate || new Date(itemDeliveryDate) < new Date(distObj.deliveryDate)) {
+          distObj.deliveryDate = itemDeliveryDate;
+        }
+      }
 
       if (!distObj.sourcesMap.has(sourceId)) {
         distObj.sourcesMap.set(sourceId, {
@@ -574,6 +582,7 @@ export class OrderService {
     const distributors = Array.from(distributorsMap.values()).map((dist) => ({
       id: dist.id,
       name: dist.name,
+      deliveryDate: dist.deliveryDate || null,
       subtotal: dist.subtotal,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       sources: Array.from(dist.sourcesMap.values()).map((src: any) => ({

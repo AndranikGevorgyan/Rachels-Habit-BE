@@ -306,6 +306,7 @@ paths:
                   distributors:
                     - id: "123e4567-e89b-12d3-a456-426614174011"
                       name: "Rancho Protein LLC"
+                      deliveryDate: "2026-10-27T00:00:00.000Z"
                       subtotal: 37500
                       sources:
                         - id: "123e4567-e89b-12d3-a456-426614174022"
@@ -327,6 +328,7 @@ paths:
                                   qtyPerUnit: 6
                                   buyingPrice: 12500
                                   lineSubtotal: 37500
+                                  deliveryDate: "2026-10-27T00:00:00.000Z"
   /api/v1/orders/weekly-limit:
     get:
       summary: Get Weekly Order Capacity Limit

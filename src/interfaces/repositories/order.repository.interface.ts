@@ -144,6 +144,8 @@ export interface DistributorDemandItem {
   inStock: number;
   quantityReceiving: number;
   dateReceivingBy: Date | null;
+  deliveryDate?: Date | null;
+  distributorDeliveryDate?: Date | null;
   distributorId: string;
   distributorName: string;
   sourceId: string | null;
