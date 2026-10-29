@@ -253,8 +253,7 @@ export class OrderCreationService {
       });
 
       try {
-        const { clientSecret, intentId } =
-          await this.stripeService.createBankTransferIntent(created);
+        const { clientSecret, intentId } = await this.stripeService.createPaymentIntent(created);
         await this.orderRepository.updateStripeIntentId(created.id, intentId, externalTx);
 
         await this.handleWeeklyItems(

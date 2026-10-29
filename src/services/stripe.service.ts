@@ -23,7 +23,7 @@ export class StripeService {
     }
   }
 
-  async createBankTransferIntent(
+  async createPaymentIntent(
     order: OrderWithDetails,
   ): Promise<{ clientSecret: string; intentId: string }> {
     if (!this.stripe) {
@@ -53,28 +53,43 @@ export class StripeService {
       stripeCustomerId = customer.id;
     }
 
-    const paymentIntent = await this.stripe.paymentIntents.create({
-      amount: order.totalPrice + order.deliveryFee, // totalPrice + deliveryFee, both in cents
+    const amountInCents = Math.max(50, order.totalPrice + order.deliveryFee);
+
+    // Retrieve customer's default payment method if available
+    let defaultPaymentMethod: string | undefined;
+    try {
+      const customerRecord = await this.stripe.customers.retrieve(stripeCustomerId);
+      if (!('deleted' in customerRecord && customerRecord.deleted)) {
+        defaultPaymentMethod = (customerRecord as Stripe.Customer).invoice_settings
+          ?.default_payment_method as string | undefined;
+      }
+    } catch (err) {
+      logger.warn(`Could not retrieve customer default payment method: ${(err as Error).message}`);
+    }
+
+    const paymentIntentParams: Stripe.PaymentIntentCreateParams = {
+      amount: amountInCents,
       currency: 'usd',
       customer: stripeCustomerId,
-      payment_method_types: ['customer_balance'],
-      payment_method_data: {
-        type: 'customer_balance',
-      },
-      payment_method_options: {
-        customer_balance: {
-          funding_type: 'bank_transfer',
-          bank_transfer: {
-            type: 'us_bank_transfer',
-          },
-        },
-      },
+      payment_method_types: ['card'],
       metadata: {
         orderId: order.id,
       },
-    });
+    };
+
+    if (defaultPaymentMethod) {
+      paymentIntentParams.payment_method = defaultPaymentMethod;
+    }
+
+    const paymentIntent = await this.stripe.paymentIntents.create(paymentIntentParams);
 
     return { clientSecret: paymentIntent.client_secret as string, intentId: paymentIntent.id };
+  }
+
+  async createBankTransferIntent(
+    order: OrderWithDetails,
+  ): Promise<{ clientSecret: string; intentId: string }> {
+    return this.createPaymentIntent(order);
   }
 
   async getOrCreateCustomer(user: {
