@@ -277,7 +277,11 @@ export class OrderCreationService {
       } catch (stripeError) {
         logger.error(`Stripe intent creation failed: ${(stripeError as Error).message}`);
         if (!externalTx) {
-          await this.orderRepository.update(created.id, { status: 'cancelled' });
+          await this.orderRepository.update(created.id, {
+            status: 'cancelled',
+            paymentStatus: 'failed',
+            cancelledAt: new Date(),
+          });
         }
         throw new BadRequestError('Payment initialization failed. Order cancelled.');
       }

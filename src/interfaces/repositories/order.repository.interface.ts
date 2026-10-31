@@ -52,6 +52,7 @@ export interface IOrderRepository {
     orderId: string,
     updateData: {
       status?: OrderStatus;
+      paymentStatus?: 'unpaid' | 'paid' | 'failed';
       packerId?: string | null;
       coolerId?: string | null;
       packingStartedAt?: Date;

@@ -208,6 +208,8 @@ export class OrderRepository implements IOrderRepository {
 
     if (filter.status) {
       conditions.push(eq(orders.status, filter.status as OrderStatus));
+    } else {
+      conditions.push(ne(orders.status, 'cancelled'));
     }
 
     if (filter.packerId) {
@@ -215,7 +217,9 @@ export class OrderRepository implements IOrderRepository {
     }
 
     if (filter.active) {
-      conditions.push(inArray(orders.status, ['requested', 'packing', 'on_route']));
+      conditions.push(
+        inArray(orders.status, ['requested', 'packing', 'cooler_ready', 'loaded', 'on_route']),
+      );
     }
 
     if (filter.orderCode) {
@@ -544,6 +548,7 @@ export class OrderRepository implements IOrderRepository {
     orderId: string,
     updateData: {
       status?: OrderStatus;
+      paymentStatus?: 'unpaid' | 'paid' | 'failed';
       packerId?: string | null;
       coolerId?: string | null;
       packingStartedAt?: Date;
