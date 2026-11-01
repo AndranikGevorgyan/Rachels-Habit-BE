@@ -30,13 +30,43 @@ export class OrderCreationService {
     if (inputDate) {
       return new Date(inputDate);
     }
-    const deliveryDate = new Date();
-    const currentDay = deliveryDate.getDay();
-    const daysUntilSaturday = (6 - currentDay + 7) % 7;
-    const effectiveDaysUntilSaturday = daysUntilSaturday === 0 ? 7 : daysUntilSaturday;
-    deliveryDate.setDate(deliveryDate.getDate() + effectiveDaysUntilSaturday + 4);
-    deliveryDate.setHours(0, 0, 0, 0);
-    return deliveryDate;
+    const now = new Date();
+    const formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/New_York',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      weekday: 'short',
+      hour: '2-digit',
+      hourCycle: 'h23',
+    });
+
+    const parts = formatter.formatToParts(now);
+    const getPart = (type: string) => parts.find((p) => p.type === type)?.value || '';
+
+    const weekdayMap: Record<string, number> = {
+      Sun: 0,
+      Mon: 1,
+      Tue: 2,
+      Wed: 3,
+      Thu: 4,
+      Fri: 5,
+      Sat: 6,
+    };
+
+    const currentDay = weekdayMap[getPart('weekday')] ?? now.getDay();
+    const currentHour = parseInt(getPart('hour'), 10) % 24;
+    const year = parseInt(getPart('year'), 10);
+    const month = parseInt(getPart('month'), 10) - 1;
+    const day = parseInt(getPart('day'), 10);
+
+    // Order deadline is Sunday 9:00 PM (21:00) America/New_York (Virginia time).
+    // Deliveries take place on the Wednesday following the Sunday cutoff (+3 days).
+    const daysUntilSunday = (7 - currentDay) % 7;
+    const isPastSundayCutoff = currentDay === 0 && currentHour >= 21;
+    const effectiveDaysUntilSunday = isPastSundayCutoff ? 7 : daysUntilSunday;
+
+    return new Date(Date.UTC(year, month, day + effectiveDaysUntilSunday + 3));
   }
 
   public calculateDistributorDeliveryDate(schedule: unknown, inputDate?: string): Date {

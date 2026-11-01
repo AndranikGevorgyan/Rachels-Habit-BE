@@ -80,6 +80,7 @@ export interface IOrderRepository {
       distributorId?: string;
       communicationChannel?: 'quickbooks';
       status?: OrderStatus;
+      deliveryDate?: Date;
       items?: {
         productId: string;
         quantity: number;

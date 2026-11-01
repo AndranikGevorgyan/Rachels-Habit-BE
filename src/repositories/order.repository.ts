@@ -644,6 +644,7 @@ export class OrderRepository implements IOrderRepository {
       distributorId?: string;
       communicationChannel?: 'quickbooks';
       status?: OrderStatus;
+      deliveryDate?: Date;
       items?: {
         productId: string;
         quantity: number;
@@ -682,6 +683,8 @@ export class OrderRepository implements IOrderRepository {
       if (updateData.communicationChannel !== undefined)
         fieldsToUpdate.communicationChannel = updateData.communicationChannel;
       if (updateData.status !== undefined) fieldsToUpdate.status = updateData.status;
+      if (updateData.deliveryDate !== undefined)
+        fieldsToUpdate.deliveryDate = updateData.deliveryDate;
       if (updateData.totalPrice !== undefined) fieldsToUpdate.totalPrice = updateData.totalPrice;
       if (updateData.deliveryFee !== undefined) fieldsToUpdate.deliveryFee = updateData.deliveryFee;
       if (updateData.deliveryCode !== undefined)

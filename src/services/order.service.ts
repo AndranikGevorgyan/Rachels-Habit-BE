@@ -385,6 +385,7 @@ export class OrderService {
       distributorId?: string;
       communicationChannel?: 'quickbooks';
       status?: OrderStatus;
+      deliveryDate?: string;
       deliveryCode?: string;
       items?: { productId: string; quantity: number; frequency?: 'one_time' | 'weekly' }[];
     },
@@ -450,6 +451,13 @@ export class OrderService {
       }
 
       let deliveryCode = updateData.deliveryCode;
+      let parsedDeliveryDate: Date | undefined;
+      if (updateData.deliveryDate) {
+        parsedDeliveryDate = new Date(updateData.deliveryDate);
+        if (isNaN(parsedDeliveryDate.getTime())) {
+          throw new BadRequestError('Invalid deliveryDate provided');
+        }
+      }
 
       if (updateData.status === 'delivered' && order.status !== 'delivered') {
         deliveryCode =
@@ -461,7 +469,15 @@ export class OrderService {
 
       const res = await this.orderRepository.edit(
         orderId,
-        { ...updateData, orderUserLinks, totalPrice, deliveryFee, deliveryCode, items: finalItems },
+        {
+          ...updateData,
+          deliveryDate: parsedDeliveryDate,
+          orderUserLinks,
+          totalPrice,
+          deliveryFee,
+          deliveryCode,
+          items: finalItems,
+        },
         user.id,
         roleRecord.id,
         tx,

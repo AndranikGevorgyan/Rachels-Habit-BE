@@ -94,22 +94,22 @@ export function getOrderCutoffDate(deliveryDate: Date | string | null): Date | n
   };
 
   const dayOfWeek = weekdayMap[weekday] ?? del.getDay();
-  const daysBackToSaturday = (dayOfWeek + 1) % 7 || 7;
+  const daysBackToSunday = dayOfWeek === 0 ? 7 : dayOfWeek;
 
   const year = parseInt(getPart('year'), 10);
   const month = parseInt(getPart('month'), 10) - 1;
   const day = parseInt(getPart('day'), 10);
 
-  const saturdayDate = new Date(Date.UTC(year, month, day - daysBackToSaturday));
-  const satYear = saturdayDate.getUTCFullYear();
-  const satMonth = String(saturdayDate.getUTCMonth() + 1).padStart(2, '0');
-  const satDay = String(saturdayDate.getUTCDate()).padStart(2, '0');
+  const sundayDate = new Date(Date.UTC(year, month, day - daysBackToSunday));
+  const sunYear = sundayDate.getUTCFullYear();
+  const sunMonth = String(sundayDate.getUTCMonth() + 1).padStart(2, '0');
+  const sunDay = String(sundayDate.getUTCDate()).padStart(2, '0');
 
   const probeUtc = new Date(
     Date.UTC(
-      saturdayDate.getUTCFullYear(),
-      saturdayDate.getUTCMonth(),
-      saturdayDate.getUTCDate(),
+      sundayDate.getUTCFullYear(),
+      sundayDate.getUTCMonth(),
+      sundayDate.getUTCDate(),
       21,
       0,
       0,
@@ -122,8 +122,8 @@ export function getOrderCutoffDate(deliveryDate: Date | string | null): Date | n
   const tzOffsetRaw = offsetParts.find((p) => p.type === 'timeZoneName')?.value || 'GMT-04:00';
   const isoOffset = tzOffsetRaw.replace('GMT', '') || '-04:00';
 
-  // Order update/cancel deadline is Saturday 9:00 PM America/New_York (EST/EDT)
-  return new Date(`${satYear}-${satMonth}-${satDay}T21:00:00${isoOffset}`);
+  // Order update/cancel deadline is Sunday 9:00 PM America/New_York (EST/EDT)
+  return new Date(`${sunYear}-${sunMonth}-${sunDay}T21:00:00${isoOffset}`);
 }
 
 export function isOrderPastCustomerCutoff(
@@ -142,7 +142,7 @@ export function validateOrderEditable(
   if (deliveryDate) {
     if (isOrderPastCustomerCutoff(deliveryDate)) {
       throw new BadRequestError(
-        `Orders cannot be ${action} after the deadline (Saturday 9:00 PM GMT-4) as products have already been ordered for this delivery`,
+        `Orders cannot be ${action} after the deadline (Sunday 9:00 PM GMT-4) as products have already been ordered for this delivery`,
       );
     }
   }

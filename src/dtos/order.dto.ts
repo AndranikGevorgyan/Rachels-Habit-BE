@@ -111,6 +111,7 @@ export const editOrderSchema = z.object({
     distributorId: z.string().uuid('Distributor ID must be a valid UUID').optional(),
     communicationChannel: z.enum(['quickbooks']).optional(),
     status: OrderStatusSchema.optional(),
+    deliveryDate: z.string().optional(),
     deliveryCode: z.string().optional(),
     items: z
       .array(
