@@ -10,6 +10,7 @@ import { ISettingRepository } from '../interfaces/repositories/setting.repositor
 import { OrderWithDetails } from '../entities';
 import { StripeService } from './stripe.service';
 import { NotificationService } from './notification.service';
+import { ZipCodeService } from './zip_code.service';
 import { ForbiddenError, NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { logger } from '../shared/logger';
 import { getDeliveryWeekRange, resolveWeeklyOrderLimit } from '../utils/date.util';
@@ -24,6 +25,7 @@ export class OrderCreationService {
     private readonly notificationService: NotificationService,
     private readonly subscriptionRepository: ISubscriptionRepository,
     private readonly settingRepository: ISettingRepository,
+    private readonly zipCodeService?: ZipCodeService,
   ) {}
 
   public calculateDeliveryDate(inputDate?: string): Date {
@@ -230,6 +232,9 @@ export class OrderCreationService {
         if (custRole) {
           orderUserLinks.push({ userId: customerId, roleId: custRole.id });
         }
+        if (this.zipCodeService && customer.zipCode) {
+          await this.zipCodeService.validateDeliveryZipCode(customer.zipCode);
+        }
       } else {
         const customer = await this.userRepository.findById(customerId);
         if (
@@ -240,6 +245,9 @@ export class OrderCreationService {
           throw new BadRequestError(
             'Only customers or users with manage:orders permission can have standard orders',
           );
+        }
+        if (this.zipCodeService && customer?.role === 'customer' && customer.zipCode) {
+          await this.zipCodeService.validateDeliveryZipCode(customer.zipCode);
         }
       }
 

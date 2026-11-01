@@ -32,6 +32,7 @@ import { EmailService } from './email.service';
 import { sanitizeUser } from '../helpers/user.helper';
 import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
 import { BUSINESS_RULES } from '../shared/constants';
+import { ZipCodeService } from './zip_code.service';
 
 interface AuthResponse {
   user: Omit<UserWithRole, 'password'>;
@@ -46,9 +47,14 @@ export class AuthService {
     private readonly cacheService: ICacheService,
     private readonly tokenService: TokenService,
     private readonly passwordService: PasswordService,
+    private readonly zipCodeService?: ZipCodeService,
   ) {}
 
   async register(input: RegisterInput): Promise<AuthResponse> {
+    if (this.zipCodeService) {
+      await this.zipCodeService.validateDeliveryZipCode(input.zipCode);
+    }
+
     const isVerified = await this.cacheService.get(`auth_verified:signup:${input.email}`);
     if (!isVerified) {
       throw new BadRequestError('Email address must be verified before registration');

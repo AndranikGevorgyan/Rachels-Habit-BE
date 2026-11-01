@@ -17,6 +17,7 @@ import { NotificationRuleRepository } from './repositories/notification_rule.rep
 import { ReceivingRepository } from './repositories/receiving.repository';
 import { UserNotificationRepository } from './repositories/user_notification.repository';
 import { SubscriptionRepository } from './repositories/subscription.repository';
+import { ZipCodeRepository } from './repositories/zip_code.repository';
 
 import { IAuthRepository } from './interfaces/repositories/auth.repository.interface';
 import { ICategoryRepository } from './interfaces/repositories/category.repository.interface';
@@ -37,6 +38,7 @@ import { INotificationRuleRepository } from './interfaces/repositories/notificat
 import { IReceivingRepository } from './interfaces/repositories/receiving.repository.interface';
 import { IUserNotificationRepository } from './interfaces/repositories/user_notification.repository.interface';
 import { ISubscriptionRepository } from './interfaces/repositories/subscription.repository.interface';
+import { IZipCodeRepository } from './interfaces/repositories/zip_code.repository.interface';
 import { ICacheService } from './interfaces/services/cache.service.interface';
 
 import { AuthService } from './services/auth.service';
@@ -68,6 +70,7 @@ import { InventoryService } from './services/inventory.service';
 import { NotificationRuleService } from './services/notification_rule.service';
 import { ReceivingService } from './services/receiving.service';
 import { UserNotificationService } from './services/user_notification.service';
+import { ZipCodeService } from './services/zip_code.service';
 import { SubscriptionController } from './controllers/subscription.controller';
 import { UserNotificationController } from './controllers/user_notification.controller';
 
@@ -94,8 +97,10 @@ export const receivingRepository: IReceivingRepository = new ReceivingRepository
 export const userNotificationRepository: IUserNotificationRepository =
   new UserNotificationRepository();
 export const subscriptionRepository: ISubscriptionRepository = new SubscriptionRepository();
+export const zipCodeRepository: IZipCodeRepository = new ZipCodeRepository();
 
 // --- Services ---
+export const zipCodeService = new ZipCodeService(zipCodeRepository);
 export const emailService = new EmailService();
 export const notificationService = new NotificationService();
 export const cacheService: ICacheService = new CacheService();
@@ -108,6 +113,7 @@ export const authService = new AuthService(
   cacheService,
   tokenService,
   passwordService,
+  zipCodeService,
 );
 export const categoryService = new CategoryService(categoryRepository);
 export const subcategoryService = new SubcategoryService(subcategoryRepository);
@@ -124,6 +130,7 @@ export const orderCreationService = new OrderCreationService(
   notificationService,
   subscriptionRepository,
   settingRepository,
+  zipCodeService,
 );
 export const subscriptionService = new SubscriptionService(
   subscriptionRepository,
@@ -168,6 +175,7 @@ export const userService = new UserService(
   orderRepository,
   subscriptionRepository,
   passwordService,
+  zipCodeService,
 );
 export const receivingService = new ReceivingService(
   receivingRepository,

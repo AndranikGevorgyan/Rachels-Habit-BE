@@ -89,6 +89,8 @@ export const VALID_PERMISSIONS = [
   'read:subscriptions',
   'manage:payments',
   'read:payments',
+  'manage:zip_codes',
+  'read:zip_codes',
   'view:dashboard',
 ] as const;
 

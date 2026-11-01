@@ -9,6 +9,7 @@ import { AdminAddUserInput, UpdateMyPasswordInput } from '../dtos/user.dto';
 
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { ISubscriptionRepository } from '../interfaces/repositories/subscription.repository.interface';
+import { ZipCodeService } from './zip_code.service';
 
 export class UserService {
   private readonly passwordService: PasswordService;
@@ -19,6 +20,7 @@ export class UserService {
     private readonly orderRepository: IOrderRepository,
     private readonly subscriptionRepository?: ISubscriptionRepository,
     passwordService?: PasswordService,
+    private readonly zipCodeService?: ZipCodeService,
   ) {
     this.passwordService = passwordService || new PasswordService();
   }
@@ -161,6 +163,10 @@ export class UserService {
 
     const dataToUpdate = { ...updateData };
     delete dataToUpdate.role;
+
+    if (roleName === 'customer' && dataToUpdate.zipCode !== undefined && this.zipCodeService) {
+      await this.zipCodeService.validateDeliveryZipCode(dataToUpdate.zipCode);
+    }
 
     if (dataToUpdate.password) {
       dataToUpdate.password = await this.passwordService.hashPassword(dataToUpdate.password);

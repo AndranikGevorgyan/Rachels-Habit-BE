@@ -127,6 +127,13 @@
       "when": 1792600000000,
       "tag": "0017_add_deleted_at_to_users",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1793200000000,
+      "tag": "0018_add_zip_codes",
+      "breakpoints": true
     }
   ]
 }

@@ -37,6 +37,10 @@ tags:
     description: Customer in-app notification inbox and history
   - name: 📱 Mobile App (Customer) > Payment Methods
     description: Manage saved payment methods
+  - name: 📱 Mobile App (Customer) > Zip Codes
+    description: Check available delivery zip codes in the mobile app
+  - name: 💻 Web App (Admin/Staff/Distributor) > Zip Codes
+    description: Manage supported delivery zip codes (add, list, delete)
 paths:
   /api/v1/auth/social-login:
     post:
@@ -6838,6 +6842,216 @@ paths:
               example:
                 status: success
                 message: All notifications marked as read
+  /api/v1/zip-codes:
+    get:
+      tags:
+        - 📱 Mobile App (Customer) > Zip Codes
+        - 💻 Web App (Admin/Staff/Distributor) > Zip Codes
+      summary: Get Supported Delivery Zip Codes
+      description: Returns all currently supported delivery zip codes. Optionally filter by `search` or check a specific `zipCode`.
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Search by zip code, city, or state
+        - name: zipCode
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Optional specific zip code to check availability
+      responses:
+        "200":
+          description: List of supported delivery zip codes
+          content:
+            application/json:
+              example:
+                status: success
+                results: 2
+                data:
+                  zipCodes:
+                    - id: 550e8400-e29b-41d4-a716-446655440000
+                      zipCode: "22101"
+                      city: McLean
+                      state: VA
+                      createdAt: "2026-11-01T19:35:00.000Z"
+                      updatedAt: "2026-11-01T19:35:00.000Z"
+                    - id: 550e8400-e29b-41d4-a716-446655440001
+                      zipCode: "22102"
+                      city: McLean
+                      state: VA
+                      createdAt: "2026-11-01T19:35:00.000Z"
+                      updatedAt: "2026-11-01T19:35:00.000Z"
+                  codes:
+                    - "22101"
+                    - "22102"
+    post:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Zip Codes
+      summary: Add Delivery Zip Code(s)
+      description: Add a single delivery zip code (`zipCode`) or multiple delivery zip codes (`zipCodes`).
+      parameters:
+        - name: Authorization
+          in: header
+          required: true
+          schema:
+            type: string
+          example: Bearer {{adminToken}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                zipCode:
+                  type: string
+                  example: "22101"
+                zipCodes:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                    - "22101"
+                    - "22102"
+                city:
+                  type: string
+                  nullable: true
+                  example: McLean
+                state:
+                  type: string
+                  nullable: true
+                  example: VA
+            example:
+              zipCode: "22101"
+              city: McLean
+              state: VA
+      responses:
+        "201":
+          description: Zip code(s) added successfully
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  zipCode:
+                    id: 550e8400-e29b-41d4-a716-446655440000
+                    zipCode: "22101"
+                    city: McLean
+                    state: VA
+                    createdAt: "2026-11-01T19:35:00.000Z"
+                    updatedAt: "2026-11-01T19:35:00.000Z"
+                  zipCodes:
+                    - id: 550e8400-e29b-41d4-a716-446655440000
+                      zipCode: "22101"
+                      city: McLean
+                      state: VA
+                      createdAt: "2026-11-01T19:35:00.000Z"
+                      updatedAt: "2026-11-01T19:35:00.000Z"
+  /api/v1/zip-codes/check/{zipCode}:
+    get:
+      tags:
+        - 📱 Mobile App (Customer) > Zip Codes
+      summary: Check If Zip Code Is Deliverable (by Path Param)
+      description: Checks whether delivery is currently available for the entered zip code.
+      parameters:
+        - name: zipCode
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "22101"
+      responses:
+        "200":
+          description: Zip code availability result
+          content:
+            application/json:
+              examples:
+                available:
+                  summary: Zip code is in delivery area
+                  value:
+                    status: success
+                    data:
+                      zipCode: "22101"
+                      available: true
+                      isAvailable: true
+                      message: Delivery is available in your area.
+                      details:
+                        id: 550e8400-e29b-41d4-a716-446655440000
+                        zipCode: "22101"
+                        city: McLean
+                        state: VA
+                unavailable:
+                  summary: Zip code is not yet supported
+                  value:
+                    status: success
+                    data:
+                      zipCode: "90210"
+                      available: false
+                      isAvailable: false
+                      message: We are not available yet in that area.
+                      details: null
+  /api/v1/zip-codes/check:
+    post:
+      tags:
+        - 📱 Mobile App (Customer) > Zip Codes
+      summary: Check If Zip Code Is Deliverable (by Request Body)
+      description: Checks whether delivery is currently available for the entered zip code.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                zipCode:
+                  type: string
+                  example: "22101"
+              required:
+                - zipCode
+      responses:
+        "200":
+          description: Zip code availability result
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  zipCode: "90210"
+                  available: false
+                  isAvailable: false
+                  message: We are not available yet in that area.
+                  details: null
+  /api/v1/zip-codes/{id}:
+    delete:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Zip Codes
+      summary: Delete a Delivery Zip Code
+      description: Delete a supported delivery zip code by its UUID `id` or by the `zipCode` value itself (e.g. `22101`).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Zip code record UUID or the zip code string (e.g. 22101)
+        - name: Authorization
+          in: header
+          required: true
+          schema:
+            type: string
+          example: Bearer {{adminToken}}
+      responses:
+        "200":
+          description: Zip code deleted successfully
+          content:
+            application/json:
+              example:
+                status: success
+                message: Zip code deleted successfully
+                data: null
 components:
   schemas:
     registerSchema:
@@ -7579,6 +7793,9 @@ components:
                 - return
                 - cancelled
                 - archived
+            deliveryDate:
+              type: string
+              format: date-time
             deliveryCode:
               type: string
             items:
