@@ -295,4 +295,15 @@ export class OrderController {
       data: result,
     });
   };
+
+  confirmPayment = async (req: Request, res: Response): Promise<void> => {
+    const user = (req as AuthenticatedRequest).user!;
+    const orderId = req.params.id;
+    const result = await this.orderService.confirmPayment(orderId, user);
+
+    res.status(200).json({
+      status: 'success',
+      data: result,
+    });
+  };
 }

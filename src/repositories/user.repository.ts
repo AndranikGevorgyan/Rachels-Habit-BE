@@ -1,7 +1,7 @@
 import { db } from '../db/connection';
 import { users, User, UserWithRole, NewUser } from '../entities/user.entity';
 import { roles } from '../entities/role.entity';
-import { eq, and, or, ilike, desc, count, sql, lte } from 'drizzle-orm';
+import { eq, and, or, ilike, desc, count, sql, lte, inArray, notInArray } from 'drizzle-orm';
 import { NotFoundError } from '../shared/errors/app-error';
 import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
 import crypto from 'crypto';
@@ -30,7 +30,15 @@ export class UserRepository implements IUserRepository {
     } else {
       conditions.push(eq(users.isBlocked, false)); // Exclude blocked users by default
     }
-    if (filters.status) conditions.push(eq(users.status, filters.status));
+    if (filters.status) {
+      if (filters.status === 'active') {
+        conditions.push(inArray(users.status, ['regular', 'active']));
+      } else {
+        conditions.push(eq(users.status, filters.status));
+      }
+    } else {
+      conditions.push(notInArray(users.status, ['deleted', 'pending_deletion']));
+    }
 
     // New filters for Module 2: Source Setup / Distributor Setup
     if (filters.distributorId) conditions.push(eq(users.distributorId, filters.distributorId));
@@ -102,6 +110,7 @@ export class UserRepository implements IUserRepository {
              FROM orders o2 
              JOIN order_users ou2 ON ou2.order_id = o2.id 
              WHERE ou2.user_id = ou.user_id 
+               AND o2.status != 'cancelled'
              ORDER BY o2.created_at DESC LIMIT 1
           ) as "deliveryDate",
           COUNT(o.id) as "orderCount",
@@ -109,6 +118,7 @@ export class UserRepository implements IUserRepository {
         FROM order_users ou
         JOIN orders o ON ou.order_id = o.id
         WHERE ou.user_id IN ${sql`(${sql.join(userIds, sql`, `)})`}
+          AND o.status != 'cancelled'
         GROUP BY ou.user_id
       `);
 

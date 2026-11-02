@@ -15,6 +15,7 @@ import { userNotifications } from '../entities/user_notification.entity';
 import { ICacheService } from '../interfaces/services/cache.service.interface';
 import { NotificationService } from './notification.service';
 import { ScheduledNotificationService } from './scheduled_notification.service';
+import { StripeService } from './stripe.service';
 import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
 import { logger } from '../shared/logger';
 import {
@@ -48,6 +49,7 @@ export class OrderService {
     private readonly scheduledNotificationService?: ScheduledNotificationService,
     private readonly settingRepository?: ISettingRepository,
     private readonly coolerRepository?: ICoolerRepository,
+    private readonly stripeService?: StripeService,
   ) {}
 
   private formatOrderForCustomer(order: OrderWithDetails): OrderWithDetails {
@@ -1178,6 +1180,46 @@ export class OrderService {
     return {
       limit: Math.floor(limit),
       message: 'Weekly order limit updated successfully.',
+    };
+  }
+
+  async confirmPayment(
+    orderId: string,
+    user: { id: string; role: string; permissions?: string[] },
+  ): Promise<{ status: string; paymentStatus: string; order: OrderWithDetails }> {
+    const order = await this.orderRepository.findById(orderId);
+    if (!order) {
+      throw new NotFoundError(`Order with ID ${orderId} not found`);
+    }
+
+    if (!user.permissions?.includes('manage:orders')) {
+      const isLinked = order.users.some((u) => u.id === user.id);
+      if (!isLinked) {
+        throw new ForbiddenError('You do not have permission to confirm this order payment');
+      }
+    }
+
+    if (!order.stripePaymentIntentId) {
+      throw new BadRequestError('This order does not have an associated Stripe payment intent');
+    }
+
+    if (!this.stripeService) {
+      throw new BadRequestError('Stripe service is not configured');
+    }
+
+    const intent = await this.stripeService.confirmPaymentIntent(order.stripePaymentIntentId);
+    try {
+      await this.cacheService?.del(`order:${orderId}`);
+    } catch (err) {
+      logger.warn(`Redis delete failed for order ${orderId}: ${(err as Error).message}`);
+    }
+
+    const updated = await this.orderRepository.findById(orderId);
+
+    return {
+      status: intent.status,
+      paymentStatus: updated?.paymentStatus || order.paymentStatus,
+      order: updated || order,
     };
   }
 }

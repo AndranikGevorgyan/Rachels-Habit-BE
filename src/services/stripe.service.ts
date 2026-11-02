@@ -25,7 +25,7 @@ export class StripeService {
 
   async createPaymentIntent(
     order: OrderWithDetails,
-  ): Promise<{ clientSecret: string; intentId: string }> {
+  ): Promise<{ clientSecret: string; intentId: string; status?: string }> {
     if (!this.stripe) {
       throw new InternalServerError(
         'Stripe is not initialized. Please configure STRIPE_SECRET_KEY.',
@@ -79,16 +79,36 @@ export class StripeService {
 
     if (defaultPaymentMethod) {
       paymentIntentParams.payment_method = defaultPaymentMethod;
+      paymentIntentParams.confirm = true;
+      paymentIntentParams.off_session = true;
     }
 
     const paymentIntent = await this.stripe.paymentIntents.create(paymentIntentParams);
 
-    return { clientSecret: paymentIntent.client_secret as string, intentId: paymentIntent.id };
+    return {
+      clientSecret: paymentIntent.client_secret as string,
+      intentId: paymentIntent.id,
+      status: paymentIntent.status,
+    };
+  }
+
+  async confirmPaymentIntent(intentId: string): Promise<Stripe.PaymentIntent> {
+    if (!this.stripe) throw new InternalServerError('Stripe is not initialized.');
+
+    const intent = await this.stripe.paymentIntents.confirm(intentId, {
+      off_session: true,
+    });
+
+    if (intent.status === 'succeeded') {
+      await this.orderRepository.updatePaymentStatusByIntentId(intent.id, 'paid');
+    }
+
+    return intent;
   }
 
   async createBankTransferIntent(
     order: OrderWithDetails,
-  ): Promise<{ clientSecret: string; intentId: string }> {
+  ): Promise<{ clientSecret: string; intentId: string; status?: string }> {
     return this.createPaymentIntent(order);
   }
 

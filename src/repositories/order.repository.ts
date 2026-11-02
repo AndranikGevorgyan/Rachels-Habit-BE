@@ -199,7 +199,7 @@ export class OrderRepository implements IOrderRepository {
     itemCode?: string;
     distributorCode?: string;
   }): Promise<{ data: OrderWithDetails[]; total: number }> {
-    const { page = 1, limit = 10 } = filter;
+    const { page = 1, limit = 100 } = filter;
     const conditions = [];
 
     if (filter.type) {

@@ -154,6 +154,7 @@ export const orderService = new OrderService(
   scheduledNotificationService,
   settingRepository,
   coolerRepository,
+  stripeService,
 );
 export const orderFulfillmentService = new OrderFulfillmentService(
   orderRepository,

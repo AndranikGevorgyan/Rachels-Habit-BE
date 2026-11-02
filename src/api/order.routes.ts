@@ -128,5 +128,10 @@ router.get(
   requirePermission('read:orders'),
   catchAsync(orderController.downloadInvoicePdf),
 );
+router.post(
+  '/:id/confirm-payment',
+  requireAnyPermission('create:orders', 'update:orders', 'manage:orders'),
+  catchAsync(orderController.confirmPayment),
+);
 
 export default router;

@@ -291,8 +291,20 @@ export class OrderCreationService {
       });
 
       try {
-        const { clientSecret, intentId } = await this.stripeService.createPaymentIntent(created);
+        const { clientSecret, intentId, status } =
+          await this.stripeService.createPaymentIntent(created);
         await this.orderRepository.updateStripeIntentId(created.id, intentId, externalTx);
+
+        if (status === 'succeeded') {
+          await this.orderRepository.update(
+            created.id,
+            { paymentStatus: 'paid' },
+            undefined,
+            undefined,
+            externalTx,
+          );
+          created.paymentStatus = 'paid';
+        }
 
         await this.handleWeeklyItems(
           customerId,
@@ -321,7 +333,7 @@ export class OrderCreationService {
             cancelledAt: new Date(),
           });
         }
-        throw new BadRequestError('Payment initialization failed. Order cancelled.');
+        throw new BadRequestError(`Payment failed: ${(stripeError as Error).message}`);
       }
     }
   }

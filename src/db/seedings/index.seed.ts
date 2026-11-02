@@ -14,6 +14,7 @@ import {
   orders,
   orderItems,
   orderUsers,
+  zipCodes,
 } from '../../entities';
 import { eq } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
@@ -435,6 +436,29 @@ export async function seed() {
       location: 'Main Warehouse',
       status: 'in_stock',
     });
+  }
+
+  // Seed allowed delivery zip codes
+  const defaultZipCodes = [
+    { zipCode: '22027', city: 'Dunn Loring', state: 'VA' },
+    { zipCode: '22031', city: 'Fairfax', state: 'VA' },
+    { zipCode: '22043', city: 'Falls Church', state: 'VA' },
+    { zipCode: '22046', city: 'Falls Church', state: 'VA' },
+    { zipCode: '22101', city: 'McLean', state: 'VA' },
+    { zipCode: '22102', city: 'McLean', state: 'VA' },
+    { zipCode: '22180', city: 'Vienna', state: 'VA' },
+    { zipCode: '22182', city: 'Vienna', state: 'VA' },
+    { zipCode: '22201', city: 'Arlington', state: 'VA' },
+    { zipCode: '22202', city: 'Arlington', state: 'VA' },
+    { zipCode: '22203', city: 'Arlington', state: 'VA' },
+    { zipCode: '22205', city: 'Arlington', state: 'VA' },
+    { zipCode: '22207', city: 'Arlington', state: 'VA' },
+    { zipCode: '22209', city: 'Arlington', state: 'VA' },
+    { zipCode: '22213', city: 'Arlington', state: 'VA' },
+  ];
+
+  for (const zip of defaultZipCodes) {
+    await db.insert(zipCodes).values(zip).onConflictDoNothing();
   }
 
   logger.info('Seeding complete!');
