@@ -148,7 +148,10 @@ export class OrderRepository implements IOrderRepository {
     return db.transaction(runInTx);
   }
 
-  async updatePaymentStatusByIntentId(intentId: string, status: 'paid' | 'failed'): Promise<void> {
+  async updatePaymentStatusByIntentId(
+    intentId: string,
+    status: 'paid' | 'failed' | 'refunded' | 'cancelled',
+  ): Promise<void> {
     const updatePayload: Partial<typeof orders.$inferInsert> = {
       paymentStatus: status,
       updatedAt: new Date(),
@@ -548,7 +551,7 @@ export class OrderRepository implements IOrderRepository {
     orderId: string,
     updateData: {
       status?: OrderStatus;
-      paymentStatus?: 'unpaid' | 'paid' | 'failed';
+      paymentStatus?: 'unpaid' | 'paid' | 'failed' | 'refunded' | 'cancelled';
       packerId?: string | null;
       coolerId?: string | null;
       packingStartedAt?: Date;

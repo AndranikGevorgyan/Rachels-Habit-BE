@@ -25,6 +25,7 @@ export class StripeService {
 
   async createPaymentIntent(
     order: OrderWithDetails,
+    options?: { autoConfirm?: boolean },
   ): Promise<{ clientSecret: string; intentId: string; status?: string }> {
     if (!this.stripe) {
       throw new InternalServerError(
@@ -79,8 +80,10 @@ export class StripeService {
 
     if (defaultPaymentMethod) {
       paymentIntentParams.payment_method = defaultPaymentMethod;
-      paymentIntentParams.confirm = true;
-      paymentIntentParams.off_session = true;
+      if (options?.autoConfirm) {
+        paymentIntentParams.confirm = true;
+        paymentIntentParams.off_session = true;
+      }
     }
 
     const paymentIntent = await this.stripe.paymentIntents.create(paymentIntentParams);
@@ -90,6 +93,46 @@ export class StripeService {
       intentId: paymentIntent.id,
       status: paymentIntent.status,
     };
+  }
+
+  async cancelPaymentIntent(
+    intentId: string,
+    cancellationReason?: 'duplicate' | 'fraudulent' | 'requested_by_customer' | 'abandoned',
+  ): Promise<Stripe.PaymentIntent> {
+    if (!this.stripe) throw new InternalServerError('Stripe is not initialized.');
+
+    const cancelled = await this.stripe.paymentIntents.cancel(intentId, {
+      cancellation_reason: cancellationReason || 'requested_by_customer',
+    });
+    logger.info(`Stripe PaymentIntent ${intentId} cancelled.`);
+    return cancelled;
+  }
+
+  async refundPayment(
+    intentId: string,
+    reason?: 'duplicate' | 'fraudulent' | 'requested_by_customer',
+  ): Promise<Stripe.Refund> {
+    if (!this.stripe) throw new InternalServerError('Stripe is not initialized.');
+
+    const refund = await this.stripe.refunds.create({
+      payment_intent: intentId,
+      reason: reason || 'requested_by_customer',
+    });
+    logger.info(`Stripe refund created for intent ${intentId}: ${refund.id} (${refund.status})`);
+    return refund;
+  }
+
+  async updatePaymentIntentAmount(
+    intentId: string,
+    amountInCents: number,
+  ): Promise<Stripe.PaymentIntent> {
+    if (!this.stripe) throw new InternalServerError('Stripe is not initialized.');
+
+    const updated = await this.stripe.paymentIntents.update(intentId, {
+      amount: Math.max(50, amountInCents),
+    });
+    logger.info(`Stripe PaymentIntent ${intentId} amount updated to ${amountInCents}.`);
+    return updated;
   }
 
   async confirmPaymentIntent(intentId: string): Promise<Stripe.PaymentIntent> {

@@ -1,6 +1,6 @@
 import { db, Transaction } from '../db/connection';
 import crypto from 'crypto';
-import { verifyAndProcessOrderItems } from '../helpers/order.helper';
+import { verifyAndProcessOrderItems, isOrderPastCustomerCutoff } from '../helpers/order.helper';
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
 import { IDistributorRepository } from '../interfaces/repositories/distributor.repository.interface';
@@ -291,8 +291,11 @@ export class OrderCreationService {
       });
 
       try {
-        const { clientSecret, intentId, status } =
-          await this.stripeService.createPaymentIntent(created);
+        const isPastCutoff = isOrderPastCustomerCutoff(created.deliveryDate);
+        const { clientSecret, intentId, status } = await this.stripeService.createPaymentIntent(
+          created,
+          { autoConfirm: isPastCutoff },
+        );
         await this.orderRepository.updateStripeIntentId(created.id, intentId, externalTx);
 
         if (status === 'succeeded') {

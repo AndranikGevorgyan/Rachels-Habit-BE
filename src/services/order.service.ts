@@ -24,7 +24,7 @@ import {
   DISTRIBUTOR_ORDER_TRANSITIONS,
   BUSINESS_RULES,
 } from '../shared/constants';
-import { eq, and, lt, lte, or, sql } from 'drizzle-orm';
+import { eq, and, lt, lte, or, sql, ne, isNotNull } from 'drizzle-orm';
 import crypto from 'crypto';
 
 import { ISubscriptionRepository } from '../interfaces/repositories/subscription.repository.interface';
@@ -284,6 +284,36 @@ export class OrderService {
         deliveryCode,
       };
 
+      if (status === 'cancelled' && order.stripePaymentIntentId && this.stripeService) {
+        if (order.paymentStatus === 'paid') {
+          try {
+            await this.stripeService.refundPayment(
+              order.stripePaymentIntentId,
+              'requested_by_customer',
+            );
+            updatePayload.paymentStatus = 'refunded';
+            logger.info(`Automatically refunded paid order ${orderId} in Stripe.`);
+          } catch (refundErr) {
+            logger.error(`Failed to auto-refund order ${orderId}: ${(refundErr as Error).message}`);
+          }
+        } else if (order.paymentStatus === 'unpaid') {
+          try {
+            await this.stripeService.cancelPaymentIntent(
+              order.stripePaymentIntentId,
+              'requested_by_customer',
+            );
+            updatePayload.paymentStatus = 'cancelled';
+            logger.info(
+              `Automatically cancelled pending Stripe PaymentIntent for order ${orderId}.`,
+            );
+          } catch (cancelErr) {
+            logger.warn(
+              `Could not cancel pending PaymentIntent for order ${orderId}: ${(cancelErr as Error).message}`,
+            );
+          }
+        }
+      }
+
       if (order.status !== status) {
         const itemsList = order.items.map((i) => ({
           productId: i.productId,
@@ -484,6 +514,26 @@ export class OrderService {
         roleRecord.id,
         tx,
       );
+
+      if (
+        totalPrice !== undefined &&
+        order.stripePaymentIntentId &&
+        order.paymentStatus === 'unpaid' &&
+        this.stripeService
+      ) {
+        try {
+          const totalWithDelivery =
+            totalPrice + (deliveryFee !== undefined ? deliveryFee : order.deliveryFee || 0);
+          await this.stripeService.updatePaymentIntentAmount(
+            order.stripePaymentIntentId,
+            totalWithDelivery,
+          );
+        } catch (err) {
+          logger.warn(
+            `Could not update Stripe intent amount for edited order ${orderId}: ${(err as Error).message}`,
+          );
+        }
+      }
 
       if (updateData.status && updateData.status !== order.status) {
         const itemsToAdjust =
@@ -988,6 +1038,76 @@ export class OrderService {
     } finally {
       this.isProcessingCutoffOrders = false;
     }
+  }
+
+  async processCutoffPayments(now: Date = new Date()): Promise<{
+    processedCount: number;
+    successCount: number;
+    failedCount: number;
+  }> {
+    if (!this.stripeService) {
+      return { processedCount: 0, successCount: 0, failedCount: 0 };
+    }
+
+    const candidateOrders = await db.query.orders.findMany({
+      where: and(
+        ne(orders.status, 'cancelled'),
+        ne(orders.status, 'return'),
+        ne(orders.status, 'archived'),
+        eq(orders.paymentStatus, 'unpaid'),
+        isNotNull(orders.stripePaymentIntentId),
+      ),
+      with: {
+        items: true,
+        users: { with: { role: true } },
+      },
+    });
+
+    let processedCount = 0;
+    let successCount = 0;
+    let failedCount = 0;
+
+    for (const order of candidateOrders) {
+      if (!order.stripePaymentIntentId) continue;
+      // Only process orders whose customer cutoff deadline (Sunday 9 PM) has passed
+      if (!isOrderPastCustomerCutoff(order.deliveryDate, now)) {
+        continue;
+      }
+
+      processedCount++;
+      try {
+        const intent = await this.stripeService.confirmPaymentIntent(order.stripePaymentIntentId);
+        if (intent.status === 'succeeded') {
+          await this.orderRepository.update(
+            order.id,
+            { paymentStatus: 'paid' },
+            undefined,
+            undefined,
+          );
+          successCount++;
+          logger.info(
+            `Post-cutoff payment succeeded for order ${order.orderCode || order.id} ($${(order.totalPrice / 100).toFixed(2)})`,
+          );
+        } else {
+          logger.warn(
+            `PaymentIntent ${intent.id} status is ${intent.status} post-cutoff for order ${order.id}`,
+          );
+        }
+      } catch (err) {
+        failedCount++;
+        logger.error(
+          `Post-cutoff payment confirmation failed for order ${order.orderCode || order.id}: ${(err as Error).message}`,
+        );
+        await this.orderRepository.update(
+          order.id,
+          { paymentStatus: 'failed' },
+          undefined,
+          undefined,
+        );
+      }
+    }
+
+    return { processedCount, successCount, failedCount };
   }
 
   async processDeadlineReminders(now: Date = new Date()): Promise<{

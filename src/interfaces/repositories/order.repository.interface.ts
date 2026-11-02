@@ -52,7 +52,7 @@ export interface IOrderRepository {
     orderId: string,
     updateData: {
       status?: OrderStatus;
-      paymentStatus?: 'unpaid' | 'paid' | 'failed';
+      paymentStatus?: 'unpaid' | 'paid' | 'failed' | 'refunded' | 'cancelled';
       packerId?: string | null;
       coolerId?: string | null;
       packingStartedAt?: Date;
@@ -98,7 +98,10 @@ export interface IOrderRepository {
     updatedByRoleId: string,
     tx?: Transaction,
   ): Promise<OrderWithDetails | null>;
-  updatePaymentStatusByIntentId(intentId: string, status: 'paid' | 'failed'): Promise<void>;
+  updatePaymentStatusByIntentId(
+    intentId: string,
+    status: 'paid' | 'failed' | 'refunded' | 'cancelled',
+  ): Promise<void>;
   updateStripeIntentId(orderId: string, intentId: string, tx?: Transaction): Promise<void>;
   updateQuickbooksInvoiceId(orderId: string, invoiceId: string, tx?: Transaction): Promise<void>;
   archiveOldOrders(daysOld: number): Promise<number>;

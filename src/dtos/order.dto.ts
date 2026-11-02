@@ -37,7 +37,7 @@ export const getOrdersQuerySchema = z.object({
     status: OrderStatusSchema.optional(),
     type: z.enum(['standard', 'distributor']).optional(),
     deliveryDate: z.string().optional(),
-    paymentStatus: z.enum(['unpaid', 'paid', 'failed']).optional(),
+    paymentStatus: z.enum(['unpaid', 'paid', 'failed', 'refunded', 'cancelled']).optional(),
     stripePaymentIntentId: z.string().optional(),
     quickbooksInvoiceId: z.string().optional(),
     search: z.string().optional(),

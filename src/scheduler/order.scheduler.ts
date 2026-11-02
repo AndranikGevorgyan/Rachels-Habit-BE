@@ -79,6 +79,13 @@ export const startOrderScheduler = () => {
           `Order scheduler: Auto-cancelled ${result.cancelledCount} low-value weekly orders (<$100) and cloned for next week.`,
         );
       }
+
+      const cutoffPaymentsResult = await orderService.processCutoffPayments();
+      if (cutoffPaymentsResult.processedCount > 0) {
+        logger.info(
+          `Order scheduler: Processed ${cutoffPaymentsResult.processedCount} post-cutoff payments (${cutoffPaymentsResult.successCount} succeeded, ${cutoffPaymentsResult.failedCount} failed).`,
+        );
+      }
     } catch (error: unknown) {
       logger.error(
         `Error in order scheduler (cutoff orders/reminders): ${(error as Error).message}`,

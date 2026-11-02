@@ -51,7 +51,7 @@ export const orders = pgTable('orders', {
   deliveryFee: integer('delivery_fee').default(0).notNull(), // deliveryFee in cents
   deliveryDate: timestamp('delivery_date').notNull(),
   paymentStatus: varchar('payment_status', { length: 50 })
-    .$type<'unpaid' | 'paid' | 'failed'>()
+    .$type<'unpaid' | 'paid' | 'failed' | 'refunded' | 'cancelled'>()
     .default('unpaid')
     .notNull(),
   stripePaymentIntentId: varchar('stripe_payment_intent_id', { length: 255 }),
