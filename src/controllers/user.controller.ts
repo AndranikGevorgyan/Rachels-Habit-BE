@@ -10,7 +10,7 @@ import {
   DeleteMeInput,
 } from '../dtos/user.dto';
 import { UnauthorizedError } from '../shared/errors/app-error';
-import { generateCsv } from '../utils/csv.util';
+import { generateCsv, mapUserToCsvRow } from '../utils/csv.util';
 import {
   mapToAdminUserResponse,
   mapToAdminAddedUserResponse,
@@ -48,7 +48,7 @@ export class UserController {
     const result = await this.userService.getUsers(page, limit, filters);
 
     if (exportFormat === 'csv') {
-      const csv = generateCsv(result.data);
+      const csv = generateCsv(result.data.map(mapUserToCsvRow));
       res.header('Content-Type', 'text/csv');
       res.attachment('users_export.csv');
       res.send(csv);
@@ -220,7 +220,7 @@ export class UserController {
     });
 
     if (exportFormat === 'csv') {
-      const csv = generateCsv(result.data);
+      const csv = generateCsv(result.data.map(mapUserToCsvRow));
       res.header('Content-Type', 'text/csv');
       res.attachment(`${req.params.roleName}s_export.csv`);
       res.send(csv);

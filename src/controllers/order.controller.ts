@@ -5,7 +5,7 @@ import { OrderService } from '../services/order.service';
 import { OrderCreationService } from '../services/order_creation.service';
 import { OrderFulfillmentService } from '../services/order_fulfillment.service';
 import { GetOrdersQueryInput } from '../dtos/order.dto';
-import { generateCsv } from '../utils/csv.util';
+import { generateCsv, mapOrderToCsvRow } from '../utils/csv.util';
 import { generateOrderPdf } from '../utils/pdf.util';
 import { getOrderCutoffDate } from '../helpers/order.helper';
 
@@ -80,7 +80,7 @@ export class OrderController {
     });
 
     if (exportFormat === 'csv') {
-      const csv = generateCsv(result.data);
+      const csv = generateCsv(result.data.map(mapOrderToCsvRow));
       res.header('Content-Type', 'text/csv');
       res.attachment('orders_export.csv');
       res.send(csv);

@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { SourceService } from '../services/source.service';
-import { generateCsv } from '../utils/csv.util';
+import { generateCsv, mapSourceToCsvRow } from '../utils/csv.util';
 
 export class SourceController {
   constructor(private readonly sourceService: SourceService) {}
@@ -10,7 +10,7 @@ export class SourceController {
     const result = await this.sourceService.getSources(filters);
 
     if (exportFormat === 'csv') {
-      const csv = generateCsv(result);
+      const csv = generateCsv(result.map(mapSourceToCsvRow));
       res.header('Content-Type', 'text/csv');
       res.attachment('sources_export.csv');
       res.send(csv);

@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { ItemService } from '../services/item.service';
-import { generateCsv } from '../utils/csv.util';
+import { generateCsv, mapItemToCsvRow } from '../utils/csv.util';
 
 export class ItemController {
   constructor(private readonly itemService: ItemService) {}
@@ -10,7 +10,7 @@ export class ItemController {
     const result = await this.itemService.getItems(filters);
 
     if (exportFormat === 'csv') {
-      const csv = generateCsv(result);
+      const csv = generateCsv(result.map(mapItemToCsvRow));
       res.header('Content-Type', 'text/csv');
       res.attachment('items_export.csv');
       res.send(csv);
