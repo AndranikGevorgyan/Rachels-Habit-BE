@@ -1052,6 +1052,18 @@ export class OrderRepository implements IOrderRepository {
         )`
       : sql``;
 
+    const distOrdersDateFilter = dateStr
+      ? sql`AND DATE(o.delivery_date) >= CURRENT_DATE
+            AND DATE(o.delivery_date) <= ${dateStr}::date
+            AND DATE(o.delivery_date) >= (${dateStr}::date - INTERVAL '6 days')`
+      : sql`AND DATE(o.delivery_date) >= CURRENT_DATE`;
+
+    const receivingDateFilter = dateStr
+      ? sql`AND DATE(o.delivery_date) >= CURRENT_DATE
+            AND DATE(o.delivery_date) <= ${dateStr}::date
+            AND DATE(o.delivery_date) >= (${dateStr}::date - INTERVAL '6 days')`
+      : sql`AND DATE(o.delivery_date) >= CURRENT_DATE`;
+
     const query = sql`
       SELECT 
           i.id as "itemId",
@@ -1084,6 +1096,7 @@ export class OrderRepository implements IOrderRepository {
           FROM orders o
           WHERE o.type = 'distributor' 
             AND o.status IN ('requested', 'packing', 'on_route')
+            ${distOrdersDateFilter}
           GROUP BY o.distributor_id
       ) dist_orders ON dist_orders.distributor_id = d.id
       LEFT JOIN (
@@ -1123,6 +1136,7 @@ export class OrderRepository implements IOrderRepository {
           JOIN products p ON p.id = oi.product_id
           WHERE o.type = 'distributor' 
             AND o.status IN ('requested', 'packing', 'on_route')
+            ${receivingDateFilter}
           GROUP BY p.item_id
       ) receiving ON receiving.item_id = i.id
       WHERE (COALESCE(demand.total, 0) + COALESCE(sub_demand.total, 0)) > (COALESCE(stock.total, 0) * COALESCE(i.contents, 1) + COALESCE(receiving.total, 0) * COALESCE(i.contents, 1))
