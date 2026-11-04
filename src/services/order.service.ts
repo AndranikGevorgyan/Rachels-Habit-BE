@@ -650,7 +650,10 @@ export class OrderService {
   async aggregateDistributorDemand(deliveryDate?: string) {
     let dateObj: Date | undefined;
     if (deliveryDate) {
-      const parsed = new Date(deliveryDate);
+      const normalizedStr = deliveryDate.includes('T')
+        ? deliveryDate
+        : `${deliveryDate}T12:00:00.000Z`;
+      const parsed = new Date(normalizedStr);
       if (isNaN(parsed.getTime())) {
         throw new BadRequestError('Invalid deliveryDate query parameter');
       }

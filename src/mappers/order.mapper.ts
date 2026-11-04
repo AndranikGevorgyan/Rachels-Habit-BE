@@ -77,9 +77,14 @@ export function mapRelationalOrderToDetails(
     status: order.status,
     totalPrice: order.totalPrice,
     deliveryFee: order.deliveryFee,
-    deliveryDate: order.deliveryDate || order.receivedAt || order.deliveredAt || order.createdAt,
-    customerDeliveryDate:
-      order.deliveryDate || order.receivedAt || order.deliveredAt || order.createdAt,
+    deliveryDate: (() => {
+      const raw = order.deliveryDate || order.receivedAt || order.deliveredAt || order.createdAt;
+      return raw ? new Date(`${new Date(raw).toISOString().split('T')[0]}T12:00:00.000Z`) : raw;
+    })(),
+    customerDeliveryDate: (() => {
+      const raw = order.deliveryDate || order.receivedAt || order.deliveredAt || order.createdAt;
+      return raw ? new Date(`${new Date(raw).toISOString().split('T')[0]}T12:00:00.000Z`) : raw;
+    })(),
     distributorDeliveryDate:
       order.type === 'distributor'
         ? order.deliveredAt ||

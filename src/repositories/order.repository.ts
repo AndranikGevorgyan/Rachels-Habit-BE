@@ -22,7 +22,6 @@ import {
   notInArray,
   isNotNull,
   gte,
-  lt,
   lte,
   ne,
   ilike,
@@ -340,11 +339,16 @@ export class OrderRepository implements IOrderRepository {
     }
 
     if (filter.deliveryDate) {
-      const startDate = new Date(filter.deliveryDate);
-      startDate.setUTCHours(0, 0, 0, 0);
-      const endDate = new Date(startDate);
-      endDate.setUTCDate(endDate.getUTCDate() + 1);
-      conditions.push(and(gte(orders.deliveryDate, startDate), lt(orders.deliveryDate, endDate)));
+      const rawDateStr = filter.deliveryDate.split('T')[0];
+      let targetDateStr = rawDateStr;
+      const testD = new Date(`${rawDateStr}T12:00:00.000Z`);
+      if (!isNaN(testD.getTime()) && testD.getUTCDay() === 2) {
+        testD.setUTCDate(testD.getUTCDate() + 1);
+        targetDateStr = testD.toISOString().split('T')[0];
+      }
+      conditions.push(
+        sql`(DATE(${orders.deliveryDate}) = ${rawDateStr}::date OR DATE(${orders.deliveryDate}) = ${targetDateStr}::date)`,
+      );
     }
 
     if (filter.pendingStorage) {
@@ -955,23 +959,21 @@ export class OrderRepository implements IOrderRepository {
 
   async getDemandDates(): Promise<{ deliveryDate: Date; orderCount: number }[]> {
     const ordersResult = await db.execute(sql`
-      SELECT DATE(o.delivery_date) as "deliveryDate", COUNT(DISTINCT o.id) as "orderCount"
+      SELECT TO_CHAR(o.delivery_date, 'YYYY-MM-DD') as "deliveryDate", COUNT(DISTINCT o.id) as "orderCount"
       FROM orders o
       WHERE o.type = 'standard' AND o.status != 'cancelled'
-      GROUP BY DATE(o.delivery_date)
-      ORDER BY DATE(o.delivery_date) ASC
+      GROUP BY TO_CHAR(o.delivery_date, 'YYYY-MM-DD')
+      ORDER BY TO_CHAR(o.delivery_date, 'YYYY-MM-DD') ASC
     `);
 
     const dateMap = new Map<string, { deliveryDate: Date; orderCount: number }>();
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     for (const r of ordersResult.rows as any[]) {
-      const dStr =
-        typeof r.deliveryDate === 'string'
-          ? r.deliveryDate.split('T')[0]
-          : new Date(r.deliveryDate).toISOString().split('T')[0];
+      const dStr = String(r.deliveryDate).split('T')[0];
+      if (!dStr || dStr === 'null' || dStr === 'undefined') continue;
       dateMap.set(dStr, {
-        deliveryDate: new Date(r.deliveryDate),
+        deliveryDate: new Date(`${dStr}T12:00:00.000Z`),
         orderCount: Number(r.orderCount) || 0,
       });
     }
@@ -980,7 +982,7 @@ export class OrderRepository implements IOrderRepository {
       SELECT
         sub.id,
         sub.user_id as "userId",
-        DATE(sub.next_delivery_date) as "nextDeliveryDate"
+        TO_CHAR(sub.next_delivery_date, 'YYYY-MM-DD') as "nextDeliveryDate"
       FROM subscriptions sub
       WHERE sub.status = 'active' AND sub.type = 'standard'
     `);
@@ -995,11 +997,11 @@ export class OrderRepository implements IOrderRepository {
     if (activeSubs.length > 0) {
       for (const sub of activeSubs) {
         if (!sub.nextDeliveryDate) continue;
-        const baseDate = new Date(sub.nextDeliveryDate);
+        const baseDate = new Date(`${sub.nextDeliveryDate}T12:00:00.000Z`);
 
         for (let week = 0; week < 12; week++) {
           const projDate = new Date(baseDate);
-          projDate.setDate(projDate.getDate() + week * 7);
+          projDate.setUTCDate(projDate.getUTCDate() + week * 7);
           const projStr = projDate.toISOString().split('T')[0];
 
           if (!dateMap.has(projStr)) {
@@ -1014,11 +1016,11 @@ export class OrderRepository implements IOrderRepository {
       for (const [dateStr, entry] of dateMap.entries()) {
         let subCountForDate = 0;
         for (const sub of activeSubs) {
-          const subBase = new Date(sub.nextDeliveryDate);
-          const subBaseStr = subBase.toISOString().split('T')[0];
-          const currDate = new Date(dateStr);
+          const subBase = new Date(`${sub.nextDeliveryDate}T12:00:00.000Z`);
+          const subBaseStr = sub.nextDeliveryDate;
+          const currDate = new Date(`${dateStr}T12:00:00.000Z`);
 
-          if (currDate.getDay() === subBase.getDay() && dateStr >= subBaseStr) {
+          if (currDate.getUTCDay() === subBase.getUTCDay() && dateStr >= subBaseStr) {
             subCountForDate++;
           }
         }
@@ -1034,7 +1036,17 @@ export class OrderRepository implements IOrderRepository {
 
   async aggregateDistributorDemand(deliveryDate?: Date): Promise<DistributorDemandItem[]> {
     const isValidDate = deliveryDate instanceof Date && !isNaN(deliveryDate.getTime());
-    const dateStr = isValidDate ? deliveryDate.toISOString().split('T')[0] : undefined;
+    let dateStr = isValidDate ? deliveryDate.toISOString().split('T')[0] : undefined;
+
+    // Timezone resilience: If a Tuesday date was passed due to client-side timezone shift,
+    // automatically normalize it to the delivery Wednesday (+1 day).
+    if (dateStr) {
+      const testD = new Date(`${dateStr}T12:00:00.000Z`);
+      if (testD.getUTCDay() === 2) {
+        testD.setUTCDate(testD.getUTCDate() + 1);
+        dateStr = testD.toISOString().split('T')[0];
+      }
+    }
 
     const demandDateFilter = dateStr ? sql`AND DATE(o.delivery_date) = ${dateStr}::date` : sql``;
     const subDemandDateFilter = dateStr
