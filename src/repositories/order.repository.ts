@@ -158,6 +158,18 @@ export class OrderRepository implements IOrderRepository {
     if (status === 'failed') {
       updatePayload.status = 'cancelled';
       updatePayload.cancelledAt = new Date();
+    } else if (status === 'paid') {
+      // If the order was previously marked cancelled due to payment failure, restore it to active
+      const [existing] = await db
+        .select({ status: orders.status })
+        .from(orders)
+        .where(eq(orders.stripePaymentIntentId, intentId))
+        .limit(1);
+
+      if (existing && existing.status === 'cancelled') {
+        updatePayload.status = 'requested';
+        updatePayload.cancelledAt = null;
+      }
     }
     await db.update(orders).set(updatePayload).where(eq(orders.stripePaymentIntentId, intentId));
   }

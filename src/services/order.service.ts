@@ -446,6 +446,9 @@ export class OrderService {
         if (order.status !== 'requested') {
           throw new BadRequestError('Only requested standard orders can be edited by customers');
         }
+        if (order.paymentStatus === 'paid') {
+          throw new BadRequestError('Paid orders cannot be edited by customers');
+        }
 
         validateOrderEditable(order.deliveryDate, 'edited');
       }
@@ -1079,6 +1082,19 @@ export class OrderService {
 
       processedCount++;
       try {
+        // Re-sync PaymentIntent amount with the current finalized order total before capturing
+        const expectedAmount = Math.max(50, order.totalPrice + (order.deliveryFee || 0));
+        try {
+          await this.stripeService.updatePaymentIntentAmount(
+            order.stripePaymentIntentId,
+            expectedAmount,
+          );
+        } catch (updateErr) {
+          logger.warn(
+            `Could not re-sync PaymentIntent amount for order ${order.orderCode || order.id} before confirmation: ${(updateErr as Error).message}`,
+          );
+        }
+
         const intent = await this.stripeService.confirmPaymentIntent(order.stripePaymentIntentId);
         if (intent.status === 'succeeded') {
           await this.orderRepository.update(
@@ -1328,6 +1344,15 @@ export class OrderService {
 
     if (!this.stripeService) {
       throw new BadRequestError('Stripe service is not configured');
+    }
+
+    const targetAmount = Math.max(50, order.totalPrice + (order.deliveryFee || 0));
+    try {
+      await this.stripeService.updatePaymentIntentAmount(order.stripePaymentIntentId, targetAmount);
+    } catch (updateErr) {
+      logger.warn(
+        `Could not re-sync PaymentIntent amount for order ${order.orderCode || order.id} before confirmation: ${(updateErr as Error).message}`,
+      );
     }
 
     const intent = await this.stripeService.confirmPaymentIntent(order.stripePaymentIntentId);
