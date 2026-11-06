@@ -488,8 +488,9 @@ export class OrderRepository implements IOrderRepository {
     return { data, total };
   }
 
-  async findById(orderId: string): Promise<OrderWithDetails | null> {
-    const order = await db.query.orders.findFirst({
+  async findById(orderId: string, tx?: Transaction): Promise<OrderWithDetails | null> {
+    const dbClient = tx || db;
+    const order = await dbClient.query.orders.findFirst({
       where: eq(orders.id, orderId),
       with: {
         items: {
@@ -946,6 +947,32 @@ export class OrderRepository implements IOrderRepository {
       .limit(1);
 
     return found || null;
+  }
+
+  async findStandardOrderByCustomerAndDateRange(
+    customerId: string,
+    startDate: Date,
+    endDate: Date,
+    tx?: Transaction,
+  ): Promise<OrderWithDetails | null> {
+    const conn = tx || db;
+    const [matching] = await conn
+      .select({ id: orders.id })
+      .from(orders)
+      .innerJoin(orderUsers, eq(orders.id, orderUsers.orderId))
+      .where(
+        and(
+          eq(orderUsers.userId, customerId),
+          eq(orders.type, 'standard'),
+          notInArray(orders.status, ['cancelled', 'archived']),
+          gte(orders.deliveryDate, startDate),
+          lte(orders.deliveryDate, endDate),
+        ),
+      )
+      .limit(1);
+
+    if (!matching) return null;
+    return this.findById(matching.id, tx);
   }
 
   async countStandardOrdersInDateRange(

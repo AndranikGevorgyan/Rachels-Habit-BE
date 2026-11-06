@@ -256,7 +256,47 @@ export class OrderCreationService {
       const { limit: weeklyLimit } = await resolveWeeklyOrderLimit(this.settingRepository);
 
       const exec = externalTx || db;
-      const created = await exec.transaction(async (tx: Transaction) => {
+      const createdResult = await exec.transaction(async (tx: Transaction) => {
+        // Safeguard: Check if an existing standard order already exists for this customer in this delivery week
+        const existingOrder = await this.orderRepository.findStandardOrderByCustomerAndDateRange(
+          customerId,
+          startOfWeek,
+          endOfWeek,
+          tx,
+        );
+
+        if (existingOrder) {
+          // If the order is already paid or actively in fulfillment, block duplicate creation
+          if (existingOrder.paymentStatus === 'paid' || existingOrder.status !== 'requested') {
+            throw new BadRequestError(
+              `You already have an active order (${existingOrder.orderCode}) for this delivery date.`,
+            );
+          }
+
+          // Order is in 'requested' status and unpaid: reuse and update it instead of spawning a ghost duplicate!
+          const { totalPrice, deliveryFee, verifiedItems } = await verifyAndProcessOrderItems(
+            tx,
+            orderData.items,
+            'standard',
+          );
+
+          const updated = await this.orderRepository.edit(
+            existingOrder.id,
+            {
+              totalPrice,
+              deliveryFee,
+              deliveryDate,
+              items: verifiedItems,
+              deliveryCode: orderData.deliveryCode || existingOrder.deliveryCode || undefined,
+            },
+            user.id,
+            creatorRoleRecord.id,
+            tx,
+          );
+
+          return { order: updated || existingOrder, isExisting: true };
+        }
+
         const currentCount = await this.orderRepository.countStandardOrdersInDateRange(
           startOfWeek,
           endOfWeek,
@@ -273,7 +313,7 @@ export class OrderCreationService {
           orderData.items,
           'standard',
         );
-        return await this.orderRepository.create(
+        const newOrder = await this.orderRepository.create(
           {
             type: 'standard',
             deliveryDate,
@@ -288,49 +328,81 @@ export class OrderCreationService {
           orderUserLinks,
           tx,
         );
+
+        return { order: newOrder, isExisting: false };
       });
 
-      try {
-        const isPastCutoff = isOrderPastCustomerCutoff(created.deliveryDate);
-        const { clientSecret, intentId, status } = await this.stripeService.createPaymentIntent(
-          created,
-          { autoConfirm: isPastCutoff },
-        );
-        await this.orderRepository.updateStripeIntentId(created.id, intentId, externalTx);
+      const targetOrder = createdResult.order;
 
-        if (status === 'succeeded') {
-          await this.orderRepository.update(
-            created.id,
-            { paymentStatus: 'paid' },
-            undefined,
-            undefined,
-            externalTx,
-          );
-          created.paymentStatus = 'paid';
+      try {
+        const isPastCutoff = isOrderPastCustomerCutoff(targetOrder.deliveryDate);
+        let clientSecret: string | undefined;
+
+        if (createdResult.isExisting && targetOrder.stripePaymentIntentId) {
+          try {
+            const pi = await this.stripeService.updatePaymentIntentAmount(
+              targetOrder.stripePaymentIntentId,
+              targetOrder.totalPrice + targetOrder.deliveryFee,
+            );
+            clientSecret = pi.client_secret || undefined;
+          } catch (updateErr) {
+            logger.warn(
+              `Failed to update existing Stripe intent ${targetOrder.stripePaymentIntentId}: ${(updateErr as Error).message}. Will create a new one.`,
+            );
+          }
+        }
+
+        if (!clientSecret) {
+          const {
+            clientSecret: newSecret,
+            intentId,
+            status,
+          } = await this.stripeService.createPaymentIntent(targetOrder, {
+            autoConfirm: isPastCutoff,
+          });
+          clientSecret = newSecret;
+          await this.orderRepository.updateStripeIntentId(targetOrder.id, intentId, externalTx);
+
+          if (status === 'succeeded') {
+            await this.orderRepository.update(
+              targetOrder.id,
+              { paymentStatus: 'paid' },
+              undefined,
+              undefined,
+              externalTx,
+            );
+            targetOrder.paymentStatus = 'paid';
+          }
         }
 
         await this.handleWeeklyItems(
           customerId,
-          created.items,
+          targetOrder.items,
           'standard',
           undefined,
-          created.deliveryDate,
+          targetOrder.deliveryDate,
           externalTx,
         );
 
         // Simulate Quickbooks sync for standard order invoice as well (for QA testing)
-        const fakeQbId = `QB-INV-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
-        await this.orderRepository.updateQuickbooksInvoiceId(created.id, fakeQbId, externalTx);
-        created.quickbooksInvoiceId = fakeQbId;
+        if (!targetOrder.quickbooksInvoiceId) {
+          const fakeQbId = `QB-INV-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+          await this.orderRepository.updateQuickbooksInvoiceId(
+            targetOrder.id,
+            fakeQbId,
+            externalTx,
+          );
+          targetOrder.quickbooksInvoiceId = fakeQbId;
+        }
 
         return {
-          ...created,
+          ...targetOrder,
           clientSecret,
         };
       } catch (stripeError) {
         logger.error(`Stripe intent creation failed: ${(stripeError as Error).message}`);
-        if (!externalTx) {
-          await this.orderRepository.update(created.id, {
+        if (!externalTx && !createdResult.isExisting) {
+          await this.orderRepository.update(targetOrder.id, {
             status: 'cancelled',
             paymentStatus: 'failed',
             cancelledAt: new Date(),

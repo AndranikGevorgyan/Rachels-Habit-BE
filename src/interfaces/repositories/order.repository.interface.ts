@@ -45,7 +45,13 @@ export interface IOrderRepository {
     itemCode?: string;
     distributorCode?: string;
   }): Promise<{ data: OrderWithDetails[]; total: number }>;
-  findById(orderId: string): Promise<OrderWithDetails | null>;
+  findById(orderId: string, tx?: Transaction): Promise<OrderWithDetails | null>;
+  findStandardOrderByCustomerAndDateRange(
+    customerId: string,
+    startDate: Date,
+    endDate: Date,
+    tx?: Transaction,
+  ): Promise<OrderWithDetails | null>;
   findOrderUsers(orderId: string): Promise<OrderWithDetails['users'] | null>;
   findByIdOrThrow(orderId: string): Promise<OrderWithDetails>;
   update(
