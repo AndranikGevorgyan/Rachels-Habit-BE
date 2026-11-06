@@ -17,7 +17,7 @@ export class DashboardRepository implements IDashboardRepository {
   async getStats(): Promise<DashboardStats> {
     const [revResult, expResult, countsResult, custResult, lastOrderRows] = await Promise.all([
       db.execute(
-        sql`SELECT COALESCE(SUM(total_price), 0)::int as total FROM ${orders} WHERE status != 'cancelled' AND type = 'standard'`,
+        sql`SELECT COALESCE(SUM(total_price), 0)::int as total FROM ${orders} WHERE status != 'cancelled' AND type = 'standard' AND payment_status = 'paid'`,
       ) as unknown as Promise<PgResult>,
       db.execute(
         sql`
@@ -88,7 +88,7 @@ export class DashboardRepository implements IDashboardRepository {
         COALESCE(SUM(o.total_price), 0)::int as revenue,
         COUNT(o.id)::int as total_orders
       FROM ${orders} o
-      WHERE o.status != 'cancelled' AND o.type = 'standard'
+      WHERE o.status != 'cancelled' AND o.type = 'standard' AND o.payment_status = 'paid'
       GROUP BY date
       ORDER BY date ASC
       `,

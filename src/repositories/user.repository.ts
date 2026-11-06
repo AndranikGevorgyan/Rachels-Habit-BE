@@ -113,8 +113,8 @@ export class UserRepository implements IUserRepository {
                AND o2.status != 'cancelled'
              ORDER BY o2.created_at DESC LIMIT 1
           ) as "deliveryDate",
-          COUNT(o.id) as "orderCount",
-          SUM(o.total_price) as "totalAmount"
+          COUNT(CASE WHEN o.payment_status = 'paid' AND o.type = 'standard' THEN o.id ELSE NULL END) as "orderCount",
+          COALESCE(SUM(CASE WHEN o.payment_status = 'paid' AND o.type = 'standard' THEN o.total_price ELSE 0 END), 0) as "totalAmount"
         FROM order_users ou
         JOIN orders o ON ou.order_id = o.id
         WHERE ou.user_id IN ${sql`(${sql.join(userIds, sql`, `)})`}
