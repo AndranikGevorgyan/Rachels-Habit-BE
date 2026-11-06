@@ -229,6 +229,23 @@ export class StripeService {
           logger.warn(`Payment intent ${paymentIntent.id} failed.`);
           break;
         }
+        case 'charge.refunded': {
+          const charge = event.data.object as Stripe.Charge;
+          if (charge.payment_intent && typeof charge.payment_intent === 'string') {
+            await this.orderRepository.updatePaymentStatusByIntentId(
+              charge.payment_intent,
+              'refunded',
+            );
+            logger.info(`Charge refunded for intent ${charge.payment_intent}.`);
+          }
+          break;
+        }
+        case 'payment_intent.canceled': {
+          const paymentIntent = event.data.object as Stripe.PaymentIntent;
+          await this.orderRepository.updatePaymentStatusByIntentId(paymentIntent.id, 'cancelled');
+          logger.info(`Payment intent ${paymentIntent.id} cancelled.`);
+          break;
+        }
         default:
           break;
       }
