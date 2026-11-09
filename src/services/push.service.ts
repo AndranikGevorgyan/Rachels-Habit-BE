@@ -26,12 +26,22 @@ export class PushService {
     }
 
     const payloadData: { [key: string]: string } = {
-      title,
-      body,
-      ...(data || {}),
+      title: String(title || ''),
+      body: String(body || ''),
     };
+    if (data) {
+      for (const [k, v] of Object.entries(data)) {
+        if (v !== undefined && v !== null) {
+          payloadData[k] = typeof v === 'object' ? JSON.stringify(v) : String(v);
+        }
+      }
+    }
 
     const pictureUrl = imageUrl || data?.imageUrl || data?.iconUrl;
+    if (pictureUrl) {
+      payloadData.iconUrl = pictureUrl;
+      payloadData.imageUrl = pictureUrl;
+    }
     const resolvedBadge = typeof badgeCount === 'number' ? badgeCount : 1;
 
     const message: Message = {
@@ -71,6 +81,7 @@ export class PushService {
             ...(pictureUrl ? { mutableContent: true } : {}),
           },
         },
+        ...(pictureUrl ? { fcmOptions: { imageUrl: pictureUrl } } : {}),
       },
     };
 
@@ -131,12 +142,22 @@ export class PushService {
     }
 
     const payloadData: { [key: string]: string } = {
-      title,
-      body,
-      ...(data || {}),
+      title: String(title || ''),
+      body: String(body || ''),
     };
+    if (data) {
+      for (const [k, v] of Object.entries(data)) {
+        if (v !== undefined && v !== null) {
+          payloadData[k] = typeof v === 'object' ? JSON.stringify(v) : String(v);
+        }
+      }
+    }
 
     const pictureUrl = imageUrl || data?.imageUrl || data?.iconUrl;
+    if (pictureUrl) {
+      payloadData.iconUrl = pictureUrl;
+      payloadData.imageUrl = pictureUrl;
+    }
     const resolvedBadge = typeof badgeCount === 'number' ? badgeCount : 1;
 
     const BATCH_SIZE = 500;
@@ -183,6 +204,7 @@ export class PushService {
               ...(pictureUrl ? { mutableContent: true } : {}),
             },
           },
+          ...(pictureUrl ? { fcmOptions: { imageUrl: pictureUrl } } : {}),
         },
       };
 

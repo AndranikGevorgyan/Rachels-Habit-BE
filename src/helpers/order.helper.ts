@@ -126,6 +126,59 @@ export function getOrderCutoffDate(deliveryDate: Date | string | null): Date | n
   return new Date(`${sunYear}-${sunMonth}-${sunDay}T21:00:00${isoOffset}`);
 }
 
+export function getUpcomingCutoffDate(now: Date = new Date()): Date {
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    hour12: false,
+    weekday: 'short',
+  });
+
+  const parts = formatter.formatToParts(now);
+  const getPart = (type: string) => parts.find((p) => p.type === type)?.value || '';
+
+  const weekdayMap: Record<string, number> = {
+    Sun: 0,
+    Mon: 1,
+    Tue: 2,
+    Wed: 3,
+    Thu: 4,
+    Fri: 5,
+    Sat: 6,
+  };
+
+  const currentDay = weekdayMap[getPart('weekday')] ?? now.getDay();
+  const currentHour = parseInt(getPart('hour'), 10) % 24;
+  const year = parseInt(getPart('year'), 10);
+  const month = parseInt(getPart('month'), 10) - 1;
+  const day = parseInt(getPart('day'), 10);
+
+  let daysUntilSunday = (7 - currentDay) % 7;
+  if (currentDay === 0 && currentHour >= 21) {
+    daysUntilSunday = 7;
+  }
+
+  const targetSunday = new Date(Date.UTC(year, month, day + daysUntilSunday));
+  const sunYear = targetSunday.getUTCFullYear();
+  const sunMonth = String(targetSunday.getUTCMonth() + 1).padStart(2, '0');
+  const sunDay = String(targetSunday.getUTCDate()).padStart(2, '0');
+
+  const probeUtc = new Date(
+    Date.UTC(sunYear, targetSunday.getUTCMonth(), targetSunday.getUTCDate(), 21, 0, 0),
+  );
+  const offsetParts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    timeZoneName: 'longOffset',
+  }).formatToParts(probeUtc);
+  const tzOffsetRaw = offsetParts.find((p) => p.type === 'timeZoneName')?.value || 'GMT-04:00';
+  const isoOffset = tzOffsetRaw.replace('GMT', '') || '-04:00';
+
+  return new Date(`${sunYear}-${sunMonth}-${sunDay}T21:00:00${isoOffset}`);
+}
+
 export function isOrderPastCustomerCutoff(
   deliveryDate: Date | null,
   now: Date = new Date(),

@@ -5,11 +5,12 @@ import {
   validateOrderEditable,
   isOrderPastCustomerCutoff,
   getOrderCutoffDate,
+  getUpcomingCutoffDate,
 } from '../helpers/order.helper';
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { IDistributorRepository } from '../interfaces/repositories/distributor.repository.interface';
 import { ForbiddenError, NotFoundError, BadRequestError } from '../shared/errors/app-error';
-import { OrderWithDetails, orders, orderUsers } from '../entities';
+import { OrderWithDetails, orders, orderUsers, users, roles } from '../entities';
 import { notificationRules } from '../entities/notification_rule.entity';
 import { userNotifications } from '../entities/user_notification.entity';
 import { ICacheService } from '../interfaces/services/cache.service.interface';
@@ -24,7 +25,7 @@ import {
   DISTRIBUTOR_ORDER_TRANSITIONS,
   BUSINESS_RULES,
 } from '../shared/constants';
-import { eq, and, lt, lte, or, sql, ne, isNotNull } from 'drizzle-orm';
+import { eq, and, lt, lte, gte, or, sql, ne, isNotNull } from 'drizzle-orm';
 import crypto from 'crypto';
 
 import { ISubscriptionRepository } from '../interfaces/repositories/subscription.repository.interface';
@@ -998,15 +999,28 @@ export class OrderService {
           // Notification #3: This Week’s Order Has Been Canceled
           if (primaryUser && primaryUser.role && this.scheduledNotificationService) {
             try {
-              const customRule = await db.query.notificationRules.findFirst({
+              const cancelRules = await db.query.notificationRules.findMany({
                 where: or(
                   eq(notificationRules.trigger, 'This Week’s Order Has Been Canceled'),
                   eq(notificationRules.action, '/api/v1/orders/cutoff-cancelled'),
                 ),
               });
-              if (customRule) {
-                const title = customRule.title;
-                const body = customRule.subtext;
+              const nextDeliveryFormatted = new Date(
+                new Date(order.deliveryDate).getTime() + 7 * 86400 * 1000,
+              ).toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+                timeZone: 'America/New_York',
+              });
+
+              for (const customRule of cancelRules) {
+                const title = customRule.title
+                  .replace(/\{\{orderCode\}\}/g, order.orderCode || '')
+                  .replace(/\{\{deliveryDate\}\}/g, nextDeliveryFormatted);
+                const body = customRule.subtext
+                  .replace(/\{\{orderCode\}\}/g, order.orderCode || '')
+                  .replace(/\{\{deliveryDate\}\}/g, nextDeliveryFormatted);
                 const iconUrl =
                   customRule.iconUrl ||
                   'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png';
@@ -1017,9 +1031,16 @@ export class OrderService {
                   body,
                   {
                     type: 'order',
-                    category: 'orderUpdates',
+                    category:
+                      (customRule.category as
+                        | 'orderUpdates'
+                        | 'deliveryReminders'
+                        | 'subscriptionAlerts'
+                        | 'promotions'
+                        | 'system') || 'orderUpdates',
                     iconUrl,
                     data: {
+                      ruleId: customRule.id,
                       orderId: order.id,
                       orderCode: order.orderCode,
                       type: 'weekly_order_cancelled_below_minimum',
@@ -1080,6 +1101,17 @@ export class OrderService {
         continue;
       }
 
+      const primaryUser = order.users.find((u) => u.role?.name === 'customer');
+      const totalFormatted = `$${((order.totalPrice + (order.deliveryFee || 0)) / 100).toFixed(2)}`;
+      const deliveryFormatted = order.deliveryDate
+        ? new Date(order.deliveryDate).toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            timeZone: 'America/New_York',
+          })
+        : '';
+
       processedCount++;
       try {
         // Re-sync PaymentIntent amount with the current finalized order total before capturing
@@ -1107,6 +1139,51 @@ export class OrderService {
           logger.info(
             `Post-cutoff payment succeeded for order ${order.orderCode || order.id} ($${(order.totalPrice / 100).toFixed(2)})`,
           );
+
+          if (primaryUser && this.scheduledNotificationService) {
+            const chargedRules = await db.query.notificationRules.findMany({
+              where: or(
+                eq(notificationRules.trigger, 'Weekly Order Charged'),
+                eq(notificationRules.action, '/api/v1/orders/:id/charge'),
+              ),
+            });
+            for (const rule of chargedRules) {
+              const title = rule.title
+                .replace(/\{\{orderCode\}\}/g, order.orderCode || '')
+                .replace(/\{\{totalPrice\}\}/g, totalFormatted)
+                .replace(/\{\{deliveryDate\}\}/g, deliveryFormatted);
+              const body = rule.subtext
+                .replace(/\{\{orderCode\}\}/g, order.orderCode || '')
+                .replace(/\{\{totalPrice\}\}/g, totalFormatted)
+                .replace(/\{\{deliveryDate\}\}/g, deliveryFormatted);
+              const iconUrl =
+                rule.iconUrl ||
+                'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/order_confirmed.png';
+
+              await this.scheduledNotificationService.sendDirectNotification(
+                primaryUser.userId,
+                title,
+                body,
+                {
+                  type: 'order',
+                  category:
+                    (rule.category as
+                      | 'orderUpdates'
+                      | 'deliveryReminders'
+                      | 'subscriptionAlerts'
+                      | 'promotions'
+                      | 'system') || 'orderUpdates',
+                  iconUrl,
+                  data: {
+                    ruleId: rule.id,
+                    orderId: order.id,
+                    orderCode: order.orderCode,
+                    type: 'weekly_order_locked',
+                  },
+                },
+              );
+            }
+          }
         } else {
           logger.warn(
             `PaymentIntent ${intent.id} status is ${intent.status} post-cutoff for order ${order.id}`,
@@ -1123,6 +1200,59 @@ export class OrderService {
           undefined,
           undefined,
         );
+
+        if (primaryUser && this.scheduledNotificationService) {
+          try {
+            const failedRules = await db.query.notificationRules.findMany({
+              where: or(
+                eq(notificationRules.trigger, 'Payment Failed'),
+                eq(notificationRules.action, '/api/v1/orders/:id/payment-failed'),
+              ),
+            });
+            for (const rule of failedRules) {
+              const title = rule.title
+                .replace(/\{\{orderCode\}\}/g, order.orderCode || '')
+                .replace(/\{\{totalPrice\}\}/g, totalFormatted)
+                .replace(/\{\{deliveryDate\}\}/g, deliveryFormatted)
+                .replace(/\{\{cutoffTime\}\}/g, 'Sunday at 9:00 PM');
+              const body = rule.subtext
+                .replace(/\{\{orderCode\}\}/g, order.orderCode || '')
+                .replace(/\{\{totalPrice\}\}/g, totalFormatted)
+                .replace(/\{\{deliveryDate\}\}/g, deliveryFormatted)
+                .replace(/\{\{cutoffTime\}\}/g, 'Sunday at 9:00 PM');
+              const iconUrl =
+                rule.iconUrl ||
+                'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png';
+
+              await this.scheduledNotificationService.sendDirectNotification(
+                primaryUser.userId,
+                title,
+                body,
+                {
+                  type: 'order',
+                  category:
+                    (rule.category as
+                      | 'orderUpdates'
+                      | 'deliveryReminders'
+                      | 'subscriptionAlerts'
+                      | 'promotions'
+                      | 'system') || 'orderUpdates',
+                  iconUrl,
+                  data: {
+                    ruleId: rule.id,
+                    orderId: order.id,
+                    orderCode: order.orderCode,
+                    type: 'weekly_payment_failed',
+                  },
+                },
+              );
+            }
+          } catch (notifErr) {
+            logger.error(
+              `Failed to send payment failed notification for order ${order.id}: ${(notifErr as Error).message}`,
+            );
+          }
+        }
       }
     }
 
@@ -1137,6 +1267,73 @@ export class OrderService {
       return { deadlineRemindersCount: 0, belowMinimumRemindersCount: 0 };
     }
 
+    let deadlineRemindersCount = 0;
+    let belowMinimumRemindersCount = 0;
+
+    const [deadlineRules, belowMinRules] = await Promise.all([
+      db.query.notificationRules.findMany({
+        where: or(
+          eq(notificationRules.trigger, 'Hurry Up! Deadline Is Coming'),
+          eq(notificationRules.action, '/api/v1/orders/cutoff'),
+        ),
+      }),
+      db.query.notificationRules.findMany({
+        where: or(
+          eq(notificationRules.trigger, 'Your Order Is Below $100'),
+          eq(notificationRules.action, '/api/v1/orders/cutoff-below-minimum'),
+        ),
+      }),
+    ]);
+
+    const parseRuleDelayMs = (
+      rule?: { scheduleDelay?: number | null; scheduleUnit?: string | null } | null,
+      fallbackMs = 6 * 60 * 60 * 1000,
+    ): number => {
+      if (!rule || typeof rule.scheduleDelay !== 'number' || rule.scheduleDelay <= 0) {
+        return fallbackMs;
+      }
+      const unit = (rule.scheduleUnit || 'minutes').toLowerCase().trim();
+      switch (unit) {
+        case 'seconds':
+        case 'second':
+        case 'sec':
+        case 's':
+          return rule.scheduleDelay * 1000;
+        case 'hours':
+        case 'hour':
+        case 'h':
+          return rule.scheduleDelay * 3600 * 1000;
+        case 'days':
+        case 'day':
+        case 'd':
+          return rule.scheduleDelay * 86400 * 1000;
+        case 'weeks':
+        case 'week':
+        case 'w':
+          return rule.scheduleDelay * 7 * 86400 * 1000;
+        case 'minutes':
+        case 'minute':
+        case 'min':
+        case 'm':
+        default:
+          return rule.scheduleDelay * 60 * 1000;
+      }
+    };
+
+    const isWithinWindow = (
+      baseDate: Date,
+      delayMs: number,
+      timing: 'before' | 'after' = 'before',
+    ): boolean => {
+      if (timing === 'before') {
+        const windowStart = new Date(baseDate.getTime() - delayMs);
+        return now.getTime() >= windowStart.getTime() && now.getTime() < baseDate.getTime();
+      } else {
+        const windowEnd = new Date(baseDate.getTime() + delayMs);
+        return now.getTime() >= baseDate.getTime() && now.getTime() < windowEnd.getTime();
+      }
+    };
+
     const candidateOrders = await db.query.orders.findMany({
       where: eq(orders.status, 'requested'),
       with: {
@@ -1147,66 +1344,127 @@ export class OrderService {
       },
     });
 
-    let deadlineRemindersCount = 0;
-    let belowMinimumRemindersCount = 0;
+    // 1. Process all "Your Order Is Below $100" rules for candidate requested orders
+    for (let rIdx = 0; rIdx < belowMinRules.length; rIdx++) {
+      const belowMinRule = belowMinRules[rIdx];
+      const belowMinDelayMs = parseRuleDelayMs(belowMinRule, 6 * 60 * 60 * 1000);
+      const belowMinTiming = (belowMinRule.timing as 'before' | 'after') || 'before';
 
-    const [deadlineRule, belowMinRule] = await Promise.all([
-      db.query.notificationRules.findFirst({
-        where: or(
-          eq(notificationRules.trigger, 'Hurry Up! Deadline Is Coming'),
-          eq(notificationRules.action, '/api/v1/orders/cutoff'),
-        ),
-      }),
-      db.query.notificationRules.findFirst({
-        where: or(
-          eq(notificationRules.trigger, 'Your Order Is Below $100'),
-          eq(notificationRules.action, '/api/v1/orders/cutoff-below-minimum'),
-        ),
-      }),
-    ]);
+      for (const order of candidateOrders) {
+        const primaryUser = order.users.find((u) => u.role?.name === 'customer');
+        if (!primaryUser) continue;
 
-    for (const order of candidateOrders) {
-      const hasWeeklyItems = order.items.some((i) => i.frequency === 'weekly');
-      const primaryUser = order.users.find((u) => u.role?.name === 'customer');
-      let isWeekly = hasWeeklyItems;
+        const cutoff = getOrderCutoffDate(order.deliveryDate);
+        if (!cutoff) continue;
 
-      if (!isWeekly && primaryUser && this.subscriptionRepository) {
-        const sub = await this.subscriptionRepository.findActiveByUserId(primaryUser.userId);
-        if (sub) {
-          isWeekly = true;
+        if (isWithinWindow(cutoff, belowMinDelayMs, belowMinTiming)) {
+          const isBelowMinimum =
+            order.totalPrice < BUSINESS_RULES.MIN_STANDARD_ORDER_SUBTOTAL_CENTS;
+          if (isBelowMinimum) {
+            const ruleDedupeCondition =
+              rIdx === 0
+                ? or(
+                    sql`${userNotifications.data}->>'ruleId' = ${belowMinRule.id}`,
+                    sql`${userNotifications.data}->>'ruleId' IS NULL`,
+                  )
+                : sql`${userNotifications.data}->>'ruleId' = ${belowMinRule.id}`;
+
+            const belowMinSent = await db.query.userNotifications.findFirst({
+              where: and(
+                eq(userNotifications.userId, primaryUser.userId),
+                sql`${userNotifications.data}->>'orderId' = ${order.id}`,
+                sql`${userNotifications.data}->>'type' = 'weekly_order_below_minimum'`,
+                ruleDedupeCondition,
+              ),
+            });
+
+            if (!belowMinSent) {
+              const title = belowMinRule.title
+                .replace(/\{\{orderCode\}\}/g, order.orderCode || '')
+                .replace(/\{\{cutoffTime\}\}/g, 'Sunday at 9:00 PM');
+              const body = belowMinRule.subtext
+                .replace(/\{\{orderCode\}\}/g, order.orderCode || '')
+                .replace(/\{\{cutoffTime\}\}/g, 'Sunday at 9:00 PM');
+              const iconUrl =
+                belowMinRule.iconUrl ||
+                'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png';
+
+              await this.scheduledNotificationService.sendDirectNotification(
+                primaryUser.userId,
+                title,
+                body,
+                {
+                  type: 'delivery',
+                  category:
+                    (belowMinRule.category as
+                      | 'orderUpdates'
+                      | 'deliveryReminders'
+                      | 'subscriptionAlerts'
+                      | 'promotions'
+                      | 'system') || 'deliveryReminders',
+                  iconUrl,
+                  data: {
+                    ruleId: belowMinRule.id,
+                    orderId: order.id,
+                    orderCode: order.orderCode,
+                    type: 'weekly_order_below_minimum',
+                    cutoffDate: cutoff.toISOString(),
+                  },
+                },
+              );
+              belowMinimumRemindersCount++;
+            }
+          }
         }
       }
+    }
 
-      if (!isWeekly || !primaryUser || !primaryUser.role) {
-        continue;
-      }
+    // 2. Process all "Hurry Up! Deadline Is Coming" rules
+    const currentCutoff = getUpcomingCutoffDate(now);
+    const cutoffIso = currentCutoff.toISOString();
 
-      const cutoff = getOrderCutoffDate(order.deliveryDate);
-      if (!cutoff) continue;
+    for (let rIdx = 0; rIdx < deadlineRules.length; rIdx++) {
+      const deadlineRule = deadlineRules[rIdx];
+      const deadlineDelayMs = parseRuleDelayMs(deadlineRule, 6 * 60 * 60 * 1000);
+      const deadlineTiming = (deadlineRule.timing as 'before' | 'after') || 'before';
 
-      // 6 hours before cutoff
-      const reminderWindowStart = new Date(cutoff.getTime() - 6 * 60 * 60 * 1000);
+      if (isWithinWindow(currentCutoff, deadlineDelayMs, deadlineTiming)) {
+        const iconUrl =
+          deadlineRule.iconUrl ||
+          'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png';
+        const notifiedUserIds = new Set<string>();
+        const ruleDedupeCondition =
+          rIdx === 0
+            ? or(
+                sql`${userNotifications.data}->>'ruleId' = ${deadlineRule.id}`,
+                sql`${userNotifications.data}->>'ruleId' IS NULL`,
+              )
+            : sql`${userNotifications.data}->>'ruleId' = ${deadlineRule.id}`;
 
-      // Check if we are between 6 hours before cutoff and cutoff
-      if (now.getTime() >= reminderWindowStart.getTime() && now.getTime() < cutoff.getTime()) {
-        const isBelowMinimum = order.totalPrice < BUSINESS_RULES.MIN_STANDARD_ORDER_SUBTOTAL_CENTS;
+        // 2a. Send to customers with open requested orders for this cutoff cycle
+        for (const order of candidateOrders) {
+          const primaryUser = order.users.find((u) => u.role?.name === 'customer');
+          if (!primaryUser) continue;
 
-        // 1. Notification #1: Hurry Up! Deadline Is Coming
-        if (deadlineRule) {
+          const orderCutoff = getOrderCutoffDate(order.deliveryDate);
+          if (!orderCutoff || orderCutoff.getTime() !== currentCutoff.getTime()) continue;
+
           const deadlineSent = await db.query.userNotifications.findFirst({
             where: and(
               eq(userNotifications.userId, primaryUser.userId),
-              sql`${userNotifications.data}->>'orderId' = ${order.id}`,
               sql`${userNotifications.data}->>'type' = 'weekly_cutoff_deadline'`,
+              sql`${userNotifications.data}->>'cutoffDate' = ${cutoffIso}`,
+              ruleDedupeCondition,
             ),
           });
 
           if (!deadlineSent) {
-            const title = deadlineRule.title;
-            const body = deadlineRule.subtext;
-            const iconUrl =
-              deadlineRule.iconUrl ||
-              'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png';
+            const title = deadlineRule.title
+              .replace(/\{\{orderCode\}\}/g, order.orderCode || '')
+              .replace(/\{\{cutoffTime\}\}/g, 'Sunday at 9:00 PM');
+            const body = deadlineRule.subtext
+              .replace(/\{\{orderCode\}\}/g, order.orderCode || '')
+              .replace(/\{\{cutoffTime\}\}/g, 'Sunday at 9:00 PM');
 
             await this.scheduledNotificationService.sendDirectNotification(
               primaryUser.userId,
@@ -1214,52 +1472,104 @@ export class OrderService {
               body,
               {
                 type: 'delivery',
-                category: 'deliveryReminders',
+                category:
+                  (deadlineRule.category as
+                    | 'orderUpdates'
+                    | 'deliveryReminders'
+                    | 'subscriptionAlerts'
+                    | 'promotions'
+                    | 'system') || 'deliveryReminders',
                 iconUrl,
                 data: {
+                  ruleId: deadlineRule.id,
                   orderId: order.id,
                   orderCode: order.orderCode,
                   type: 'weekly_cutoff_deadline',
+                  cutoffDate: cutoffIso,
                 },
               },
             );
             deadlineRemindersCount++;
           }
+          notifiedUserIds.add(primaryUser.userId);
         }
 
-        // 2. Notification #2: Your Order Is Below $100
-        if (belowMinRule && isBelowMinimum) {
-          const belowMinSent = await db.query.userNotifications.findFirst({
+        // 2b. Send to active customers who have not placed a paid order for this delivery cycle
+        const customerRole =
+          (await this.roleRepository?.findByName('customer')) ||
+          (await db.query.roles.findFirst({ where: eq(roles.name, 'customer') }));
+
+        if (customerRole) {
+          const allCustomers = await db.query.users.findMany({
             where: and(
-              eq(userNotifications.userId, primaryUser.userId),
-              sql`${userNotifications.data}->>'orderId' = ${order.id}`,
-              sql`${userNotifications.data}->>'type' = 'weekly_order_below_minimum'`,
+              eq(users.roleId, customerRole.id),
+              eq(users.status, 'regular'),
+              eq(users.isBlocked, false),
             ),
           });
 
-          if (!belowMinSent) {
-            const title = belowMinRule.title;
-            const body = belowMinRule.subtext;
-            const iconUrl =
-              belowMinRule.iconUrl ||
-              'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png';
+          const upcomingDeliveryDate = new Date(currentCutoff.getTime() + 3 * 86400 * 1000);
+          const { startOfWeek, endOfWeek } = getDeliveryWeekRange(upcomingDeliveryDate);
+
+          for (const customer of allCustomers) {
+            if (notifiedUserIds.has(customer.id)) continue;
+
+            const deadlineSent = await db.query.userNotifications.findFirst({
+              where: and(
+                eq(userNotifications.userId, customer.id),
+                sql`${userNotifications.data}->>'type' = 'weekly_cutoff_deadline'`,
+                sql`${userNotifications.data}->>'cutoffDate' = ${cutoffIso}`,
+                ruleDedupeCondition,
+              ),
+            });
+
+            if (deadlineSent) continue;
+
+            // Check if customer already placed and paid for an order delivering this week
+            const [paidOrder] = await db
+              .select({ id: orders.id })
+              .from(orders)
+              .innerJoin(orderUsers, eq(orders.id, orderUsers.orderId))
+              .where(
+                and(
+                  eq(orderUsers.userId, customer.id),
+                  eq(orders.paymentStatus, 'paid'),
+                  ne(orders.status, 'cancelled'),
+                  gte(orders.deliveryDate, startOfWeek),
+                  lte(orders.deliveryDate, endOfWeek),
+                ),
+              )
+              .limit(1);
+
+            if (paidOrder) {
+              continue;
+            }
+
+            const title = deadlineRule.title.replace(/\{\{cutoffTime\}\}/g, 'Sunday at 9:00 PM');
+            const body = deadlineRule.subtext.replace(/\{\{cutoffTime\}\}/g, 'Sunday at 9:00 PM');
 
             await this.scheduledNotificationService.sendDirectNotification(
-              primaryUser.userId,
+              customer.id,
               title,
               body,
               {
                 type: 'delivery',
-                category: 'deliveryReminders',
+                category:
+                  (deadlineRule.category as
+                    | 'orderUpdates'
+                    | 'deliveryReminders'
+                    | 'subscriptionAlerts'
+                    | 'promotions'
+                    | 'system') || 'deliveryReminders',
                 iconUrl,
                 data: {
-                  orderId: order.id,
-                  orderCode: order.orderCode,
-                  type: 'weekly_order_below_minimum',
+                  ruleId: deadlineRule.id,
+                  type: 'weekly_cutoff_deadline',
+                  cutoffDate: cutoffIso,
                 },
               },
             );
-            belowMinimumRemindersCount++;
+            deadlineRemindersCount++;
           }
         }
       }

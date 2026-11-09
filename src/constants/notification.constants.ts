@@ -254,6 +254,18 @@ export const NOTIFICATION_TRIGGERS: NotificationTriggerItem[] = [
     allowedTimings: ['after'],
     description: 'Triggered when an order status changes to cancelled',
   },
+  {
+    key: 'one_time_scheduled_announcement',
+    name: 'One-Time Scheduled Announcement (No Trigger)',
+    category: 'deliveryReminders',
+    action: '/api/v1/scheduled-notifications',
+    httpMethod: 'POST',
+    defaultTitle: 'Important Announcement',
+    defaultBody: 'Here is an update regarding our weekly menu and delivery schedule.',
+    defaultIconId: 'calendar',
+    allowedTimings: ['after'],
+    description: 'One-time notification dispatched to all customers at a scheduled date and time',
+  },
 ];
 
 export function findTriggerByNameOrKey(identifier?: string): NotificationTriggerItem | undefined {

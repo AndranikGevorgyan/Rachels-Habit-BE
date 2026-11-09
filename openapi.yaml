@@ -3325,6 +3325,94 @@ paths:
                   customerId: string_value
                   createdAt: 2026-09-29T12:00:00.000Z
                   updatedAt: 2026-09-29T12:00:00.000Z
+  /notification-rules/one-time:
+    post:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
+      summary: Create One-Time Scheduled Notification (No Trigger)
+      description: Schedule a non-repeating broadcast notification to all active customers for a specific date and time without any event trigger.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - header
+                - description
+              properties:
+                header:
+                  type: string
+                  description: Notification title / header (or use "title")
+                  example: Sunday 9PM Special Update
+                title:
+                  type: string
+                  description: Alias for header
+                description:
+                  type: string
+                  description: Notification body / subtext (or use "subtext" or "body")
+                  example: Our new seasonal harvest items are now live for next week!
+                subtext:
+                  type: string
+                  description: Alias for description
+                scheduledFor:
+                  type: string
+                  format: date-time
+                  description: ISO 8601 datetime or "YYYY-MM-DD HH:mm" (America/New_York if no offset provided)
+                  example: "2026-11-15T21:00:00-05:00"
+                date:
+                  type: string
+                  description: Target date (YYYY-MM-DD) when used with "time" instead of "scheduledFor"
+                  example: "2026-11-15"
+                time:
+                  type: string
+                  description: Target time (HH:mm or h:mm AM/PM) in America/New_York
+                  example: "21:00"
+                iconUrl:
+                  type: string
+                  example: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/calendar.png
+                category:
+                  type: string
+                  enum:
+                    - orderUpdates
+                    - deliveryReminders
+                    - subscriptionAlerts
+                    - promotions
+                    - system
+                  default: deliveryReminders
+            example:
+              header: Sunday 9PM Special Update
+              description: Our new seasonal harvest items are now live for next week!
+              date: "2026-11-15"
+              time: "21:00"
+              scheduledFor: "2026-11-15T21:00:00-05:00"
+              iconUrl: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/calendar.png
+              category: deliveryReminders
+      responses:
+        "201":
+          description: One-time notification scheduled successfully
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  rule:
+                    id: 6d3b1e20-8f4a-4b9c-a1d2-3e4f5a6b7c8d
+                    notificationCode: NOT-9F2A1B3C
+                    title: Sunday 9PM Special Update
+                    header: Sunday 9PM Special Update
+                    subtext: Our new seasonal harvest items are now live for next week!
+                    description: Our new seasonal harvest items are now live for next week!
+                    trigger: One-Time Scheduled Announcement (No Trigger)
+                    action: /api/v1/scheduled-notifications
+                    httpMethod: POST
+                    isRepeatable: false
+                    mode: one_time
+                    scheduledFor: "2026-11-16T02:00:00.000Z"
+                    isSent: false
+                    scheduledNotificationId: 8a9b0c1d-2e3f-4a5b-6c7d-8e9f0a1b2c3d
+                    iconUrl: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/calendar.png
+                    category: deliveryReminders
   /notification-rules:
     get:
       tags:
@@ -3342,23 +3430,142 @@ paths:
           content:
             application/json:
               example:
-                success: true
+                status: success
                 data:
-                  - id: example-uuid-1234
-                    name: Example notification-rules
-                    createdAt: 2026-09-29T12:00:00.000Z
-                    updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
+                  rules:
+                    - id: example-uuid-1234
+                      notificationCode: NOT-1234ABCD
+                      title: The weekly deadline is tomorrow!
+                      header: The weekly deadline is tomorrow!
+                      subtext: New items have been added to the menu. Don't miss out!
+                      description: New items have been added to the menu. Don't miss out!
+                      trigger: Hurry Up! Deadline Is Coming
+                      timing: before
+                      scheduleDelay: 34
+                      scheduleUnit: hours
+                      day: 1
+                      hours: 10
+                      min: 0
+                      isRepeatable: true
+                      mode: repeatable
+                      scheduledFor: null
+                      isSent: false
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
-      summary: Create Notification Rules
+      summary: Create Notification Rule (Weekly Trigger or One-Time Date/Time)
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               type: object
-              example: {}
+              properties:
+                title:
+                  type: string
+                  example: The weekly deadline is tomorrow!
+                header:
+                  type: string
+                  example: The weekly deadline is tomorrow!
+                subtext:
+                  type: string
+                  example: New items have been added to the menu. Don't miss out!
+                description:
+                  type: string
+                  example: New items have been added to the menu. Don't miss out!
+                trigger:
+                  type: string
+                  nullable: true
+                  description: Required for weekly/repeatable trigger rules; omit for one-time date/time notifications
+                  example: Hurry Up! Deadline Is Coming
+                timing:
+                  type: string
+                  enum:
+                    - before
+                    - after
+                  default: before
+                day:
+                  type: integer
+                  example: 1
+                hours:
+                  type: integer
+                  example: 10
+                min:
+                  type: integer
+                  example: 0
+                scheduleDelay:
+                  type: integer
+                  example: 34
+                scheduleUnit:
+                  type: string
+                  enum:
+                    - seconds
+                    - minutes
+                    - hours
+                    - days
+                    - weeks
+                  example: hours
+                isRepeatable:
+                  type: boolean
+                  description: Set true for weekly trigger rules, false for one-time date/time notifications
+                  default: true
+                mode:
+                  type: string
+                  enum:
+                    - repeatable
+                    - one_time
+                scheduledFor:
+                  type: string
+                  format: date-time
+                  nullable: true
+                  description: Target datetime for one-time notifications (e.g. "2026-11-15T21:00:00-05:00")
+                date:
+                  type: string
+                  nullable: true
+                  description: Target date (YYYY-MM-DD) for one-time notifications
+                  example: "2026-11-15"
+                time:
+                  type: string
+                  nullable: true
+                  description: Target time (HH:mm) for one-time notifications
+                  example: "21:00"
+                iconUrl:
+                  type: string
+                  example: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/calendar.png
+                category:
+                  type: string
+                  enum:
+                    - orderUpdates
+                    - deliveryReminders
+                    - subscriptionAlerts
+                    - promotions
+                    - system
+            examples:
+              weeklyTriggerRule:
+                summary: Way 1 - Weekly Trigger Notification (Repeatable)
+                value:
+                  trigger: Hurry Up! Deadline Is Coming
+                  timing: before
+                  day: 1
+                  hours: 10
+                  min: 0
+                  header: The weekly deadline is tomorrow!
+                  description: New items have been added to the menu. Don't miss out!
+                  isRepeatable: true
+                  iconUrl: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/calendar.png
+                  category: deliveryReminders
+              oneTimeScheduledNotification:
+                summary: Way 2 - One-Time Date/Time Notification (No Trigger)
+                value:
+                  isRepeatable: false
+                  mode: one_time
+                  date: "2026-11-15"
+                  time: "21:00"
+                  scheduledFor: "2026-11-15T21:00:00-05:00"
+                  header: Sunday 9PM Special Announcement
+                  description: Don't forget to finalize your order for this week's fresh harvest!
+                  iconUrl: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/calendar.png
+                  category: deliveryReminders
       parameters:
         - name: Content-Type
           in: header
@@ -3366,13 +3573,25 @@ paths:
             type: string
           example: application/json
       responses:
-        "200":
+        "201":
           description: Successful response
           content:
             application/json:
               example:
-                success: true
-                data: {}
+                status: success
+                data:
+                  rule:
+                    id: a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d
+                    title: The weekly deadline is tomorrow!
+                    header: The weekly deadline is tomorrow!
+                    subtext: New items have been added to the menu. Don't miss out!
+                    description: New items have been added to the menu. Don't miss out!
+                    trigger: Hurry Up! Deadline Is Coming
+                    isRepeatable: true
+                    mode: repeatable
+                    day: 1
+                    hours: 10
+                    min: 0
   /notification-rules/:id:
     get:
       tags:
@@ -3445,48 +3664,102 @@ paths:
         - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
       summary: Get All Scheduled Notifications
       parameters:
-        - name: Content-Type
-          in: header
+        - name: isSent
+          in: query
+          required: false
           schema:
-            type: string
-          example: application/json
+            type: boolean
+          description: Filter by sent status (true or false)
       responses:
         "200":
           description: Successful response
           content:
             application/json:
               example:
-                success: true
+                status: success
                 data:
-                  - id: example-uuid-1234
-                    name: Example scheduled-notifications
-                    createdAt: 2026-09-29T12:00:00.000Z
-                    updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
+                  notifications:
+                    - id: 8a9b0c1d-2e3f-4a5b-6c7d-8e9f0a1b2c3d
+                      title: Sunday 9PM Special Update
+                      body: Our new seasonal harvest items are now live for next week!
+                      scheduledFor: "2026-11-16T02:00:00.000Z"
+                      isSent: false
+                      data:
+                        iconUrl: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/calendar.png
+                        category: deliveryReminders
+                        targetRole: customer
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
-      summary: Create Scheduled Notifications
+      summary: Create One-Time Scheduled Notification
+      description: Schedule a one-time broadcast notification to all active customers at a specific date and time.
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               type: object
-              example: {}
-      parameters:
-        - name: Content-Type
-          in: header
-          schema:
-            type: string
-          example: application/json
+              required:
+                - scheduledFor
+              properties:
+                header:
+                  type: string
+                  description: Notification header / title (or use "title")
+                  example: Sunday 9PM Special Update
+                title:
+                  type: string
+                description:
+                  type: string
+                  description: Notification body / subtext (or use "body" or "subtext")
+                  example: Our new seasonal harvest items are now live for next week!
+                body:
+                  type: string
+                subtext:
+                  type: string
+                scheduledFor:
+                  type: string
+                  format: date-time
+                  example: "2026-11-15T21:00:00-05:00"
+                iconUrl:
+                  type: string
+                  example: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/calendar.png
+                category:
+                  type: string
+                  enum:
+                    - orderUpdates
+                    - deliveryReminders
+                    - subscriptionAlerts
+                    - promotions
+                    - system
+                  default: deliveryReminders
+                targetRole:
+                  type: string
+                  enum:
+                    - customer
+                    - distributor
+                    - all
+                  default: customer
+            example:
+              header: Sunday 9PM Special Update
+              description: Our new seasonal harvest items are now live for next week!
+              scheduledFor: "2026-11-15T21:00:00-05:00"
+              iconUrl: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/calendar.png
+              category: deliveryReminders
+              targetRole: customer
       responses:
-        "200":
-          description: Successful response
+        "201":
+          description: Scheduled notification created
           content:
             application/json:
               example:
-                success: true
-                data: {}
+                status: success
+                data:
+                  notification:
+                    id: 8a9b0c1d-2e3f-4a5b-6c7d-8e9f0a1b2c3d
+                    title: Sunday 9PM Special Update
+                    body: Our new seasonal harvest items are now live for next week!
+                    scheduledFor: "2026-11-16T02:00:00.000Z"
+                    isSent: false
   /scheduled-notifications/:id:
     get:
       tags:
@@ -5884,68 +6157,202 @@ paths:
       summary: Get All Scheduled Notifications
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
+      parameters:
+        - name: isSent
+          in: query
+          required: false
+          schema:
+            type: boolean
+          description: Filter by sent status (true or false)
       responses:
         "200":
           description: Successful response
           content:
             application/json:
               example:
-                success: true
+                status: success
                 data:
-                  - id: example-uuid-1234
-                    name: Example scheduled-notifications
-                    createdAt: 2026-09-29T12:00:00.000Z
-                    updatedAt: 2026-09-29T12:00:00.000Z
-                total: 1
+                  notifications:
+                    - id: 8a9b0c1d-2e3f-4a5b-6c7d-8e9f0a1b2c3d
+                      title: Sunday 9PM Special Update
+                      body: Our new seasonal harvest items are now live for next week!
+                      scheduledFor: "2026-11-16T02:00:00.000Z"
+                      isSent: false
+    post:
+      summary: Create One-Time Scheduled Notification
+      description: Schedule a one-time broadcast notification to all active customers for a specific date and time.
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - scheduledFor
+              properties:
+                header:
+                  type: string
+                  description: Notification header / title (or use "title")
+                  example: Sunday 9PM Special Update
+                title:
+                  type: string
+                description:
+                  type: string
+                  description: Notification body / subtext (or use "body" or "subtext")
+                  example: Our new seasonal harvest items are now live for next week!
+                body:
+                  type: string
+                subtext:
+                  type: string
+                scheduledFor:
+                  type: string
+                  format: date-time
+                  example: "2026-11-15T21:00:00-05:00"
+                iconUrl:
+                  type: string
+                  example: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/calendar.png
+                category:
+                  type: string
+                  enum:
+                    - orderUpdates
+                    - deliveryReminders
+                    - subscriptionAlerts
+                    - promotions
+                    - system
+                  default: deliveryReminders
+                targetRole:
+                  type: string
+                  enum:
+                    - customer
+                    - distributor
+                    - all
+                  default: customer
+            example:
+              header: Sunday 9PM Special Update
+              description: Our new seasonal harvest items are now live for next week!
+              scheduledFor: "2026-11-15T21:00:00-05:00"
+              iconUrl: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/calendar.png
+              category: deliveryReminders
+              targetRole: customer
+      responses:
+        "201":
+          description: Scheduled notification created
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  notification:
+                    id: 8a9b0c1d-2e3f-4a5b-6c7d-8e9f0a1b2c3d
+                    title: Sunday 9PM Special Update
+                    body: Our new seasonal harvest items are now live for next week!
+                    scheduledFor: "2026-11-16T02:00:00.000Z"
+                    isSent: false
   /api/v1/scheduled-notifications/{id}:
     get:
-      summary: Get Scheduled Notifications By ID
+      summary: Get Scheduled Notification By ID
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
           description: Successful response
           content:
             application/json:
               example:
-                success: true
-                data: {}
-    post:
-      summary: Create Scheduled Notifications
-      tags:
-        - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
-      responses:
-        "200":
-          description: Successful response
-          content:
-            application/json:
-              example:
-                success: true
-                data: {}
+                status: success
+                data:
+                  notification:
+                    id: 8a9b0c1d-2e3f-4a5b-6c7d-8e9f0a1b2c3d
+                    title: Sunday 9PM Special Update
+                    body: Our new seasonal harvest items are now live for next week!
+                    scheduledFor: "2026-11-16T02:00:00.000Z"
+                    isSent: false
     patch:
-      summary: Update Scheduled Notifications
+      summary: Update Scheduled Notification
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                header:
+                  type: string
+                title:
+                  type: string
+                description:
+                  type: string
+                body:
+                  type: string
+                scheduledFor:
+                  type: string
+                  format: date-time
+                iconUrl:
+                  type: string
+                category:
+                  type: string
+                  enum:
+                    - orderUpdates
+                    - deliveryReminders
+                    - subscriptionAlerts
+                    - promotions
+                    - system
+                targetRole:
+                  type: string
+                  enum:
+                    - customer
+                    - distributor
+                    - all
+            example:
+              header: Updated Sunday 9PM Announcement
+              description: Check out the newly added seasonal products before tonight's deadline!
+              scheduledFor: "2026-11-15T21:00:00-05:00"
       responses:
         "200":
           description: Successful response
           content:
             application/json:
               example:
-                success: true
-                data: {}
+                status: success
+                data:
+                  notification:
+                    id: 8a9b0c1d-2e3f-4a5b-6c7d-8e9f0a1b2c3d
+                    title: Updated Sunday 9PM Announcement
+                    body: Check out the newly added seasonal products before tonight's deadline!
+                    scheduledFor: "2026-11-16T02:00:00.000Z"
+                    isSent: false
     delete:
-      summary: Delete Scheduled Notifications
+      summary: Delete Scheduled Notification
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Scheduled Notifications
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
       responses:
-        "200":
-          description: Successful response
-          content:
-            application/json:
-              example:
-                success: true
-                data: {}
+        "204":
+          description: Deleted successfully
   /api/v1/users/admin-add:
     post:
       summary: Admin adds user
@@ -6529,12 +6936,106 @@ paths:
                     name: Discount / Promo
                     url: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/discount.png
                     description: Green price tag for promotions, discounts, and sales
+  /api/v1/notification-rules/one-time:
+    post:
+      tags:
+        - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
+      summary: Create One-Time Scheduled Notification (No Trigger)
+      description: Schedule a non-repeating broadcast notification to all active customers for a specific date and time without any event trigger.
+      parameters:
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{adminToken}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - header
+                - description
+              properties:
+                header:
+                  type: string
+                  description: Notification header / title (or use "title")
+                  example: Sunday 9PM Special Update
+                title:
+                  type: string
+                  description: Alias for header
+                description:
+                  type: string
+                  description: Notification body / subtext (or use "subtext" or "body")
+                  example: Our new seasonal harvest items are now live for next week!
+                subtext:
+                  type: string
+                  description: Alias for description
+                scheduledFor:
+                  type: string
+                  format: date-time
+                  description: ISO 8601 datetime or "YYYY-MM-DD HH:mm" (interpreted in America/New_York if no offset provided)
+                  example: "2026-11-15T21:00:00-05:00"
+                date:
+                  type: string
+                  description: Target date (YYYY-MM-DD) when used with "time" instead of "scheduledFor"
+                  example: "2026-11-15"
+                time:
+                  type: string
+                  description: Target time (HH:mm or h:mm AM/PM) in America/New_York
+                  example: "21:00"
+                iconUrl:
+                  type: string
+                  example: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/calendar.png
+                category:
+                  type: string
+                  enum:
+                    - orderUpdates
+                    - deliveryReminders
+                    - subscriptionAlerts
+                    - promotions
+                    - system
+                  default: deliveryReminders
+            example:
+              header: Sunday 9PM Special Update
+              description: Our new seasonal harvest items are now live for next week!
+              date: "2026-11-15"
+              time: "21:00"
+              scheduledFor: "2026-11-15T21:00:00-05:00"
+              iconUrl: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/calendar.png
+              category: deliveryReminders
+      responses:
+        "201":
+          description: One-time notification scheduled successfully
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  rule:
+                    id: 6d3b1e20-8f4a-4b9c-a1d2-3e4f5a6b7c8d
+                    notificationCode: NOT-9F2A1B3C
+                    title: Sunday 9PM Special Update
+                    header: Sunday 9PM Special Update
+                    subtext: Our new seasonal harvest items are now live for next week!
+                    description: Our new seasonal harvest items are now live for next week!
+                    trigger: One-Time Scheduled Announcement (No Trigger)
+                    action: /api/v1/scheduled-notifications
+                    httpMethod: POST
+                    isRepeatable: false
+                    mode: one_time
+                    scheduledFor: "2026-11-16T02:00:00.000Z"
+                    isSent: false
+                    scheduledNotificationId: 8a9b0c1d-2e3f-4a5b-6c7d-8e9f0a1b2c3d
+                    iconUrl: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/calendar.png
+                    category: deliveryReminders
   /api/v1/notification-rules:
     get:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
       summary: List Notification Rules
-      description: Get all configured notification rules.
+      description: Get all configured notification rules (both repeatable weekly/trigger rules and one-time scheduled notifications).
       parameters:
         - name: Authorization
           in: header
@@ -6549,24 +7050,35 @@ paths:
               example:
                 status: success
                 data:
-                  - id: a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d
-                    notificationCode: NOTIF-001
-                    title: Cooler Pickup Tomorrow
-                    subtext: We'll be swinging by tomorrow to pick up your cooler.
-                    trigger: Cooler Pickup
-                    action: /api/v1/orders/:id/status
-                    httpMethod: PATCH
-                    timing: before
-                    scheduleDelay: 1
-                    scheduleUnit: days
-                    iconUrl: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/cooler.png
-                    targetStatus: cooler_pickup
-                    category: deliveryReminders
+                  rules:
+                    - id: a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d
+                      notificationCode: NOTIF-001
+                      title: The weekly deadline is tomorrow!
+                      header: The weekly deadline is tomorrow!
+                      subtext: New items have been added to the menu. Don't miss out!
+                      description: New items have been added to the menu. Don't miss out!
+                      trigger: Hurry Up! Deadline Is Coming
+                      action: /api/v1/orders/cutoff
+                      httpMethod: POST
+                      timing: before
+                      scheduleDelay: 34
+                      scheduleUnit: hours
+                      day: 1
+                      hours: 10
+                      min: 0
+                      isRepeatable: true
+                      mode: repeatable
+                      scheduledFor: null
+                      isSent: false
+                      scheduledNotificationId: null
+                      iconUrl: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/calendar.png
+                      targetStatus: null
+                      category: deliveryReminders
     post:
       tags:
         - 💻 Web App (Admin/Staff/Distributor) > Notification Rules
-      summary: Create Notification Rule
-      description: Create a notification rule triggered by an event or endpoint.
+      summary: Create Notification Rule (Weekly Trigger or One-Time Date/Time)
+      description: Create either a repeatable trigger-based notification rule (Way 1) or a one-time date/time broadcast notification without a trigger (Way 2).
       parameters:
         - name: Authorization
           in: header
@@ -6579,27 +7091,44 @@ paths:
           application/json:
             schema:
               type: object
-              required:
-                - title
-                - subtext
-                - scheduleDelay
               properties:
                 title:
                   type: string
+                  description: Notification title (or use "header")
+                header:
+                  type: string
+                  description: Alias for title
                 subtext:
                   type: string
+                  description: Notification body (or use "description" or "body")
+                description:
+                  type: string
+                  description: Alias for subtext
                 trigger:
                   type: string
+                  nullable: true
+                  description: Trigger name or key for repeatable rules; omit for one-time notifications
                 action:
                   type: string
+                  nullable: true
                 httpMethod:
                   type: string
+                  nullable: true
                 timing:
                   type: string
                   enum:
                     - before
                     - after
                   default: after
+                day:
+                  type: integer
+                  description: Days offset for repeatable trigger rules
+                hours:
+                  type: integer
+                  description: Hours offset for repeatable trigger rules
+                min:
+                  type: integer
+                  description: Minutes offset for repeatable trigger rules
                 scheduleDelay:
                   type: integer
                 scheduleUnit:
@@ -6611,6 +7140,28 @@ paths:
                     - days
                     - weeks
                   default: minutes
+                isRepeatable:
+                  type: boolean
+                  description: true for repeatable trigger rules, false for one-time date/time notifications
+                  default: true
+                mode:
+                  type: string
+                  enum:
+                    - repeatable
+                    - one_time
+                scheduledFor:
+                  type: string
+                  format: date-time
+                  nullable: true
+                  description: Target datetime for one-time notifications (e.g. "2026-11-15T21:00:00-05:00")
+                date:
+                  type: string
+                  nullable: true
+                  description: Target date (YYYY-MM-DD) for one-time notifications
+                time:
+                  type: string
+                  nullable: true
+                  description: Target time (HH:mm or h:mm AM/PM) for one-time notifications
                 iconUrl:
                   type: string
                 targetStatus:
@@ -6623,14 +7174,32 @@ paths:
                     - subscriptionAlerts
                     - promotions
                     - system
-            example:
-              title: Cooler Pickup Tomorrow
-              subtext: We'll be swinging by on {{pickupDate}} between {{timeWindow}} to pick up your cooler.
-              trigger: Cooler Pickup
-              timing: before
-              scheduleDelay: 1
-              scheduleUnit: days
-              iconUrl: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/cooler.png
+            examples:
+              weeklyTriggerRule:
+                summary: Way 1 - Weekly Trigger Notification (Repeatable)
+                value:
+                  trigger: Hurry Up! Deadline Is Coming
+                  timing: before
+                  day: 1
+                  hours: 10
+                  min: 0
+                  header: The weekly deadline is tomorrow!
+                  description: New items have been added to the menu. Don't miss out!
+                  isRepeatable: true
+                  iconUrl: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/calendar.png
+                  category: deliveryReminders
+              oneTimeScheduledNotification:
+                summary: Way 2 - One-Time Date/Time Notification (No Trigger)
+                value:
+                  isRepeatable: false
+                  mode: one_time
+                  date: "2026-11-15"
+                  time: "21:00"
+                  scheduledFor: "2026-11-15T21:00:00-05:00"
+                  header: Sunday 9PM Special Announcement
+                  description: Don't forget to finalize your order for this week's fresh harvest!
+                  iconUrl: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/calendar.png
+                  category: deliveryReminders
       responses:
         "201":
           description: Notification rule created successfully

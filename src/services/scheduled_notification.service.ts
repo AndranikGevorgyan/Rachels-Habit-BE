@@ -1,9 +1,12 @@
-import { NewScheduledNotification, ScheduledNotification } from '../entities';
+import { NewScheduledNotification, ScheduledNotification, users, roles } from '../entities';
 import { PushService } from './push.service';
 import { logger } from '../shared/logger';
 import { IScheduledNotificationRepository } from '../interfaces/repositories/scheduled_notification.repository.interface';
 import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
 import { IUserNotificationRepository } from '../interfaces/repositories/user_notification.repository.interface';
+import { NotFoundError } from '../shared/errors/app-error';
+import { db } from '../db/connection';
+import { eq, and } from 'drizzle-orm';
 
 export class ScheduledNotificationService {
   private isProcessing = false;
@@ -21,8 +24,55 @@ export class ScheduledNotificationService {
     return this.notificationRepository.create(payload);
   }
 
-  async getAll(): Promise<ScheduledNotification[]> {
-    return this.notificationRepository.getAll();
+  async getAll(filter?: { isSent?: boolean }): Promise<ScheduledNotification[]> {
+    return this.notificationRepository.getAll(filter);
+  }
+
+  async getById(id: string): Promise<ScheduledNotification> {
+    const notification = await this.notificationRepository.findById(id);
+    if (!notification) {
+      throw new NotFoundError(`Scheduled notification with ID ${id} not found`);
+    }
+    return notification;
+  }
+
+  async update(
+    id: string,
+    payload: {
+      title?: string;
+      body?: string;
+      scheduledFor?: Date;
+      iconUrl?: string | null;
+      category?: string | null;
+      targetRole?: string;
+      data?: Record<string, unknown>;
+    },
+  ): Promise<ScheduledNotification> {
+    const existing = await this.getById(id);
+    const existingData = (existing.data as Record<string, unknown>) || {};
+    const mergedData = {
+      ...existingData,
+      ...(payload.data || {}),
+      ...(payload.iconUrl !== undefined ? { iconUrl: payload.iconUrl } : {}),
+      ...(payload.category !== undefined ? { category: payload.category } : {}),
+      ...(payload.targetRole ? { targetRole: payload.targetRole } : {}),
+    };
+
+    const shouldResetSent =
+      payload.scheduledFor instanceof Date && payload.scheduledFor.getTime() > Date.now();
+
+    const updated = await this.notificationRepository.update(id, {
+      ...(payload.title ? { title: payload.title } : {}),
+      ...(payload.body ? { body: payload.body } : {}),
+      ...(payload.scheduledFor ? { scheduledFor: payload.scheduledFor } : {}),
+      ...(shouldResetSent ? { isSent: false } : {}),
+      data: mergedData,
+    });
+
+    if (!updated) {
+      throw new NotFoundError(`Scheduled notification with ID ${id} not found`);
+    }
+    return updated;
   }
 
   async processPendingNotifications(): Promise<void> {
@@ -153,37 +203,88 @@ export class ScheduledNotificationService {
               );
             }
           } else {
-            // Broadcast to all active users
-            const userIds = await this.userRepository.getAllUserIds();
-            if (userIds.length > 0) {
-              const userNotifs = userIds.map((userId) => ({
-                userId,
+            // Broadcast to active customers (default) or specified target role
+            const targetRoleName =
+              typeof rawData.targetRole === 'string' ? rawData.targetRole : 'customer';
+
+            let roleUsersQuery = db
+              .select({
+                id: users.id,
+                pushToken: users.pushToken,
+                notificationPreferences: users.notificationPreferences,
+              })
+              .from(users)
+              .innerJoin(roles, eq(users.roleId, roles.id))
+              .where(and(eq(users.isBlocked, false), eq(users.status, 'regular')));
+
+            if (targetRoleName !== 'all') {
+              roleUsersQuery = db
+                .select({
+                  id: users.id,
+                  pushToken: users.pushToken,
+                  notificationPreferences: users.notificationPreferences,
+                })
+                .from(users)
+                .innerJoin(roles, eq(users.roleId, roles.id))
+                .where(
+                  and(
+                    eq(roles.name, targetRoleName),
+                    eq(users.isBlocked, false),
+                    eq(users.status, 'regular'),
+                  ),
+                );
+            }
+
+            const activeTargetUsers = await roleUsersQuery;
+
+            if (activeTargetUsers.length > 0) {
+              const userNotifs = activeTargetUsers.map((u) => ({
+                userId: u.id,
                 title: cleanTitle,
                 body: cleanBody,
                 type: notificationType,
-                category: rawCategory || 'orderUpdates',
+                category: rawCategory || 'deliveryReminders',
                 iconUrl: iconUrl || null,
                 isRead: false,
                 data: rawData,
               }));
               await this.userNotificationRepository.createMany(userNotifs);
-            }
 
-            // Broadcast push notifications
-            const pushTokens = await this.userRepository.getAllPushTokens();
-            if (pushTokens.length > 0) {
-              await this.pushService.sendToMultipleUsers(
-                pushTokens,
-                cleanTitle,
-                cleanBody,
-                fcmData,
-                undefined,
-                iconUrl || undefined,
-              );
+              const targetTokens: string[] = [];
+              for (const u of activeTargetUsers) {
+                if (!u.pushToken) continue;
+                const prefs = u.notificationPreferences || {};
+                if (prefs.pushEnabled === false) continue;
+
+                let categoryAllowed = true;
+                if (rawCategory === 'orderUpdates') {
+                  categoryAllowed = prefs.orderUpdates !== false;
+                } else if (rawCategory === 'deliveryReminders') {
+                  categoryAllowed = prefs.deliveryReminders !== false;
+                } else if (rawCategory === 'subscriptionAlerts') {
+                  categoryAllowed = prefs.subscriptionAlerts !== false;
+                } else if (rawCategory === 'promotions') {
+                  categoryAllowed = prefs.promotions !== false;
+                }
+                if (categoryAllowed) {
+                  targetTokens.push(u.pushToken);
+                }
+              }
+
+              if (targetTokens.length > 0) {
+                await this.pushService.sendToMultipleUsers(
+                  targetTokens,
+                  cleanTitle,
+                  cleanBody,
+                  fcmData,
+                  undefined,
+                  iconUrl || undefined,
+                );
+              }
             }
           }
 
-          await this.notificationRepository.delete([notification.id]);
+          await this.notificationRepository.markAsSent([notification.id]);
           dispatchedCount++;
         } catch (itemError: unknown) {
           logger.error(

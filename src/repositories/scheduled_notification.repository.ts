@@ -1,4 +1,4 @@
-import { inArray, sql } from 'drizzle-orm';
+import { inArray, sql, eq, desc } from 'drizzle-orm';
 import { db } from '../db/connection';
 import {
   scheduledNotifications,
@@ -15,8 +15,39 @@ export class ScheduledNotificationRepository implements IScheduledNotificationRe
     return notification;
   }
 
-  async getAll(): Promise<ScheduledNotification[]> {
-    return db.select().from(scheduledNotifications).orderBy(scheduledNotifications.scheduledFor);
+  async getAll(filter?: { isSent?: boolean }): Promise<ScheduledNotification[]> {
+    if (filter?.isSent !== undefined) {
+      return db
+        .select()
+        .from(scheduledNotifications)
+        .where(eq(scheduledNotifications.isSent, filter.isSent))
+        .orderBy(desc(scheduledNotifications.scheduledFor));
+    }
+    return db
+      .select()
+      .from(scheduledNotifications)
+      .orderBy(desc(scheduledNotifications.scheduledFor));
+  }
+
+  async findById(id: string): Promise<ScheduledNotification | null> {
+    const [notification] = await db
+      .select()
+      .from(scheduledNotifications)
+      .where(eq(scheduledNotifications.id, id))
+      .limit(1);
+    return notification || null;
+  }
+
+  async update(
+    id: string,
+    payload: Partial<Omit<NewScheduledNotification, 'id' | 'createdAt'>>,
+  ): Promise<ScheduledNotification | null> {
+    const [updated] = await db
+      .update(scheduledNotifications)
+      .set({ ...payload, updatedAt: new Date() })
+      .where(eq(scheduledNotifications.id, id))
+      .returning();
+    return updated || null;
   }
 
   async getPending(now: Date): Promise<ScheduledNotification[]> {

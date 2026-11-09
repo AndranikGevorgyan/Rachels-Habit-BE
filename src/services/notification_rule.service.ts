@@ -4,11 +4,13 @@ import { getStorage } from 'firebase-admin/storage';
 import { firebaseApp } from '../config/firebase';
 import { logger } from '../shared/logger';
 import { INotificationRuleRepository } from '../interfaces/repositories/notification_rule.repository.interface';
+import { IScheduledNotificationRepository } from '../interfaces/repositories/scheduled_notification.repository.interface';
 import {
   CreateNotificationRuleInput,
   UpdateNotificationRuleInput,
 } from '../dtos/notification_rule.dto';
 import { NotificationRule } from '../entities/notification_rule.entity';
+import { ScheduledNotification } from '../entities/scheduled_notification.entity';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import {
   NOTIFICATION_ICONS,
@@ -18,16 +20,222 @@ import {
   findTriggerByNameOrKey,
   findTriggerByActionAndMethod,
 } from '../constants/notification.constants';
+import { getUpcomingCutoffDate } from '../helpers/order.helper';
+
+export interface EnrichedNotificationRule extends NotificationRule {
+  header: string;
+  description: string;
+  isRepeatable: boolean;
+  mode: 'repeatable' | 'one_time';
+  scheduledFor: Date | null;
+  isSent: boolean;
+  scheduledNotificationId: string | null;
+  day: number;
+  hours: number;
+  min: number;
+}
 
 export class NotificationRuleService {
-  constructor(private readonly notificationRuleRepository: INotificationRuleRepository) {}
+  constructor(
+    private readonly notificationRuleRepository: INotificationRuleRepository,
+    private readonly scheduledNotificationRepository?: IScheduledNotificationRepository,
+  ) {}
 
-  async createRule(input: CreateNotificationRuleInput): Promise<NotificationRule> {
+  private resolveDelayAndUnit(input: {
+    scheduleDelay?: number;
+    scheduleUnit?: 'seconds' | 'minutes' | 'hours' | 'days' | 'weeks';
+    day?: number;
+    days?: number;
+    hours?: number;
+    min?: number;
+    minutes?: number;
+  }): {
+    scheduleDelay?: number;
+    scheduleUnit?: 'seconds' | 'minutes' | 'hours' | 'days' | 'weeks';
+  } {
+    const hasDropdownFields =
+      input.day !== undefined ||
+      input.days !== undefined ||
+      input.hours !== undefined ||
+      input.min !== undefined ||
+      input.minutes !== undefined;
+
+    if (hasDropdownFields && (!input.scheduleDelay || input.scheduleDelay === 0)) {
+      const d = input.day ?? input.days ?? 0;
+      const h = input.hours ?? 0;
+      const m = input.min ?? input.minutes ?? 0;
+
+      if (m > 0 && (d > 0 || h > 0)) {
+        return { scheduleDelay: d * 1440 + h * 60 + m, scheduleUnit: 'minutes' };
+      }
+      if (h > 0 && d > 0) {
+        return { scheduleDelay: d * 24 + h, scheduleUnit: 'hours' };
+      }
+      if (d > 0) {
+        return { scheduleDelay: d, scheduleUnit: 'days' };
+      }
+      if (h > 0) {
+        return { scheduleDelay: h, scheduleUnit: 'hours' };
+      }
+      if (m > 0) {
+        return { scheduleDelay: m, scheduleUnit: 'minutes' };
+      }
+      return { scheduleDelay: 0, scheduleUnit: 'minutes' };
+    }
+
+    return {
+      scheduleDelay: input.scheduleDelay,
+      scheduleUnit: input.scheduleUnit,
+    };
+  }
+
+  private decomposeDelay(
+    scheduleDelay: number,
+    scheduleUnit: string,
+  ): { day: number; hours: number; min: number } {
+    const delay = Math.max(0, scheduleDelay || 0);
+    const unit = (scheduleUnit || 'minutes').toLowerCase();
+    let totalMinutes = delay;
+    if (unit.startsWith('week')) totalMinutes = delay * 7 * 1440;
+    else if (unit.startsWith('day')) totalMinutes = delay * 1440;
+    else if (unit.startsWith('hour')) totalMinutes = delay * 60;
+    else if (unit.startsWith('sec')) totalMinutes = Math.round(delay / 60);
+
+    const day = Math.floor(totalMinutes / 1440);
+    const hours = Math.floor((totalMinutes % 1440) / 60);
+    const min = totalMinutes % 60;
+    return { day, hours, min };
+  }
+
+  private parseScheduledDateTime(
+    scheduledFor?: string | number | Date | null,
+    dateStr?: string | null,
+    timeStr?: string | null,
+  ): Date | null {
+    const getNyIsoOffset = (probeDate: Date = new Date()): string => {
+      const offsetParts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/New_York',
+        timeZoneName: 'longOffset',
+      }).formatToParts(probeDate);
+      const tzOffsetRaw = offsetParts.find((p) => p.type === 'timeZoneName')?.value || 'GMT-05:00';
+      return tzOffsetRaw.replace('GMT', '') || '-05:00';
+    };
+
+    if (scheduledFor instanceof Date) {
+      return isNaN(scheduledFor.getTime()) ? null : scheduledFor;
+    }
+
+    if (typeof scheduledFor === 'number') {
+      const d = new Date(scheduledFor);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    let rawStr = typeof scheduledFor === 'string' ? scheduledFor.trim() : '';
+    if (!rawStr && dateStr) {
+      const cleanDate = dateStr.trim();
+      let cleanTime = (timeStr || '21:00').trim();
+      const amPmMatch = cleanTime.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+      if (amPmMatch) {
+        let hr = parseInt(amPmMatch[1], 10);
+        const mn = amPmMatch[2];
+        const mer = amPmMatch[3].toUpperCase();
+        if (mer === 'PM' && hr < 12) hr += 12;
+        if (mer === 'AM' && hr === 12) hr = 0;
+        cleanTime = `${String(hr).padStart(2, '0')}:${mn}:00`;
+      } else if (/^\d{1,2}:\d{2}$/.test(cleanTime)) {
+        cleanTime = `${cleanTime.padStart(5, '0')}:00`;
+      }
+      rawStr = `${cleanDate}T${cleanTime}`;
+    }
+
+    if (!rawStr) return null;
+
+    // If naive YYYY-MM-DD HH:mm(:ss) or YYYY-MM-DDTHH:mm(:ss) without Z or timezone offset, interpret in America/New_York
+    const normalized = rawStr.replace(' ', 'T');
+    const hasTz = /([Zz]|[+-]\d{2}:?\d{2})$/.test(normalized);
+    if (!hasTz && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(normalized)) {
+      const withSec = normalized.length === 16 ? `${normalized}:00` : normalized;
+      const tempProbe = new Date(`${withSec}Z`);
+      const offset = getNyIsoOffset(isNaN(tempProbe.getTime()) ? new Date() : tempProbe);
+      const nyDate = new Date(`${withSec}${offset}`);
+      if (!isNaN(nyDate.getTime())) return nyDate;
+    }
+
+    const parsed = new Date(rawStr);
+    return isNaN(parsed.getTime()) ? null : parsed;
+  }
+
+  private enrichRule(
+    rule: NotificationRule,
+    linkedScheduled?: ScheduledNotification | null,
+  ): EnrichedNotificationRule {
+    const isOneTime =
+      rule.action === '/api/v1/scheduled-notifications' ||
+      Boolean(rule.trigger?.toLowerCase().includes('one-time')) ||
+      Boolean(linkedScheduled);
+
+    const { day, hours, min } = this.decomposeDelay(rule.scheduleDelay, rule.scheduleUnit);
+
+    return {
+      ...rule,
+      header: rule.title,
+      description: rule.subtext,
+      isRepeatable: !isOneTime,
+      mode: isOneTime ? 'one_time' : 'repeatable',
+      scheduledFor: linkedScheduled?.scheduledFor || null,
+      isSent: linkedScheduled ? linkedScheduled.isSent : false,
+      scheduledNotificationId: linkedScheduled?.id || null,
+      day,
+      hours,
+      min,
+    };
+  }
+
+  private async findLinkedScheduledNotification(
+    ruleId: string,
+  ): Promise<ScheduledNotification | null> {
+    if (!this.scheduledNotificationRepository) return null;
+    const allScheduled = await this.scheduledNotificationRepository.getAll();
+    return (
+      allScheduled.find((item) => {
+        const d = item.data as Record<string, unknown> | null;
+        return d && d.ruleId === ruleId;
+      }) || null
+    );
+  }
+
+  async createRule(input: CreateNotificationRuleInput): Promise<EnrichedNotificationRule> {
+    const resolvedTitle = (input.title || input.header || '').trim();
+    const resolvedSubtext = (input.subtext || input.description || input.body || '').trim();
+
     let action = input.action || undefined;
     let httpMethod = input.httpMethod ? input.httpMethod.toUpperCase() : undefined;
     let trigger = input.trigger || undefined;
     let targetStatus = input.targetStatus || undefined;
     let category = input.category || undefined;
+
+    const { scheduleDelay, scheduleUnit } = this.resolveDelayAndUnit(input);
+    const parsedScheduledFor = this.parseScheduledDateTime(
+      input.scheduledFor,
+      input.date,
+      input.time,
+    );
+
+    const isOneTimeRequested =
+      input.isRepeatable === false ||
+      input.mode === 'one_time' ||
+      input.mode === 'scheduled' ||
+      input.mode === 'datetime' ||
+      Boolean(parsedScheduledFor) ||
+      action === '/api/v1/scheduled-notifications' ||
+      Boolean(trigger?.toLowerCase().includes('one-time'));
+
+    if (isOneTimeRequested && !action) {
+      action = '/api/v1/scheduled-notifications';
+      httpMethod = 'POST';
+      trigger = trigger || 'One-Time Scheduled Announcement (No Trigger)';
+      category = category || 'deliveryReminders';
+    }
 
     if (trigger) {
       const matched = findTriggerByNameOrKey(trigger);
@@ -51,36 +259,122 @@ export class NotificationRuleService {
       throw new BadRequestError('Unable to determine endpoint action for notification rule');
     }
 
-    return this.notificationRuleRepository.create({
-      title: input.title,
-      subtext: input.subtext,
+    const isOneTime =
+      isOneTimeRequested ||
+      action === '/api/v1/scheduled-notifications' ||
+      Boolean(trigger?.toLowerCase().includes('one-time'));
+
+    if (isOneTime) {
+      action = '/api/v1/scheduled-notifications';
+      httpMethod = 'POST';
+      trigger = trigger || 'One-Time Scheduled Announcement (No Trigger)';
+      category = category || 'deliveryReminders';
+    }
+
+    const createdRule = await this.notificationRuleRepository.create({
+      title: resolvedTitle,
+      subtext: resolvedSubtext,
       trigger: trigger || null,
       action,
       httpMethod: (httpMethod || 'POST').toUpperCase(),
       timing: input.timing || 'after',
-      scheduleDelay: input.scheduleDelay,
-      scheduleUnit: input.scheduleUnit,
+      scheduleDelay: scheduleDelay ?? 0,
+      scheduleUnit: scheduleUnit || 'minutes',
       iconUrl: input.iconUrl || null,
       targetStatus: targetStatus || null,
       category: category || 'orderUpdates',
       notificationCode: input.notificationCode || undefined,
     });
+
+    let createdScheduled: ScheduledNotification | null = null;
+    if (isOneTime && this.scheduledNotificationRepository) {
+      let scheduledForDate: Date;
+      if (parsedScheduledFor) {
+        scheduledForDate = parsedScheduledFor;
+      } else {
+        const cutoff = getUpcomingCutoffDate();
+        const delayUnit = scheduleUnit || 'minutes';
+        const delay = scheduleDelay || 0;
+        let ms = delay * 60000;
+        if (delayUnit === 'hours') ms = delay * 3600000;
+        else if (delayUnit === 'days') ms = delay * 86400000;
+        else if (delayUnit === 'weeks') ms = delay * 7 * 86400000;
+        else if (delayUnit === 'seconds') ms = delay * 1000;
+
+        if (input.timing === 'before') {
+          scheduledForDate = new Date(cutoff.getTime() - ms);
+        } else if (delay > 0) {
+          scheduledForDate = new Date(Date.now() + ms);
+        } else {
+          scheduledForDate = cutoff;
+        }
+      }
+
+      createdScheduled = await this.scheduledNotificationRepository.create({
+        title: resolvedTitle,
+        body: resolvedSubtext,
+        scheduledFor: scheduledForDate,
+        data: {
+          ruleId: createdRule.id,
+          notificationCode: createdRule.notificationCode,
+          iconUrl: createdRule.iconUrl || null,
+          imageUrl: createdRule.iconUrl || null,
+          category: createdRule.category || 'deliveryReminders',
+          targetRole: 'customer',
+          type: 'one_time_scheduled_announcement',
+          isRepeatable: false,
+        },
+      });
+    }
+
+    return this.enrichRule(createdRule, createdScheduled);
   }
 
-  async getAllRules(): Promise<NotificationRule[]> {
-    return this.notificationRuleRepository.findAll();
+  async getAllRules(): Promise<EnrichedNotificationRule[]> {
+    const rules = await this.notificationRuleRepository.findAll();
+    if (!this.scheduledNotificationRepository) {
+      return rules.map((r) => this.enrichRule(r, null));
+    }
+
+    const allScheduled = await this.scheduledNotificationRepository.getAll();
+    const byRuleId = new Map<string, ScheduledNotification>();
+    for (const item of allScheduled) {
+      const d = item.data as Record<string, unknown> | null;
+      if (d && typeof d.ruleId === 'string' && !byRuleId.has(d.ruleId)) {
+        byRuleId.set(d.ruleId, item);
+      }
+    }
+
+    return rules.map((r) => this.enrichRule(r, byRuleId.get(r.id) || null));
   }
 
-  async getRuleById(id: string): Promise<NotificationRule> {
+  async getRuleById(id: string): Promise<EnrichedNotificationRule> {
     const rule = await this.notificationRuleRepository.findById(id);
     if (!rule) {
       throw new NotFoundError(`NotificationRule with ID ${id} not found`);
     }
-    return rule;
+    const linked = await this.findLinkedScheduledNotification(id);
+    return this.enrichRule(rule, linked);
   }
 
-  async updateRule(id: string, input: UpdateNotificationRuleInput): Promise<NotificationRule> {
-    const existing = await this.getRuleById(id);
+  async updateRule(
+    id: string,
+    input: UpdateNotificationRuleInput,
+  ): Promise<EnrichedNotificationRule> {
+    const existing = await this.notificationRuleRepository.findById(id);
+    if (!existing) {
+      throw new NotFoundError(`NotificationRule with ID ${id} not found`);
+    }
+
+    const resolvedTitle = input.title ?? input.header;
+    const resolvedSubtext = input.subtext ?? input.description ?? input.body;
+    const { scheduleDelay, scheduleUnit } = this.resolveDelayAndUnit(input);
+    const parsedScheduledFor = this.parseScheduledDateTime(
+      input.scheduledFor,
+      input.date,
+      input.time,
+    );
+
     let action = input.action !== undefined ? input.action || undefined : existing.action;
     let httpMethod =
       input.httpMethod !== undefined
@@ -110,15 +404,37 @@ export class NotificationRuleService {
       }
     }
 
+    const isSwitchingToOneTime =
+      input.isRepeatable === false ||
+      input.mode === 'one_time' ||
+      input.mode === 'scheduled' ||
+      input.mode === 'datetime' ||
+      Boolean(parsedScheduledFor);
+
+    const isSwitchingToRepeatable =
+      input.isRepeatable === true ||
+      input.mode === 'repeatable' ||
+      input.mode === 'trigger' ||
+      input.mode === 'weekly' ||
+      (Boolean(input.trigger) &&
+        !input.trigger?.toLowerCase().includes('one-time') &&
+        !isSwitchingToOneTime);
+
+    if (isSwitchingToOneTime && !isSwitchingToRepeatable) {
+      action = '/api/v1/scheduled-notifications';
+      httpMethod = 'POST';
+      trigger = trigger || 'One-Time Scheduled Announcement (No Trigger)';
+    }
+
     const updateData: Partial<NotificationRule> = {
-      ...(input.title !== undefined ? { title: input.title } : {}),
-      ...(input.subtext !== undefined ? { subtext: input.subtext } : {}),
+      ...(resolvedTitle !== undefined ? { title: resolvedTitle } : {}),
+      ...(resolvedSubtext !== undefined ? { subtext: resolvedSubtext } : {}),
       ...(trigger !== undefined ? { trigger } : {}),
       ...(action !== undefined ? { action } : {}),
       ...(httpMethod !== undefined ? { httpMethod } : {}),
       ...(input.timing !== undefined ? { timing: input.timing } : {}),
-      ...(input.scheduleDelay !== undefined ? { scheduleDelay: input.scheduleDelay } : {}),
-      ...(input.scheduleUnit !== undefined ? { scheduleUnit: input.scheduleUnit } : {}),
+      ...(scheduleDelay !== undefined ? { scheduleDelay } : {}),
+      ...(scheduleUnit !== undefined ? { scheduleUnit } : {}),
       ...(input.iconUrl !== undefined ? { iconUrl: input.iconUrl } : {}),
       ...(targetStatus !== undefined ? { targetStatus } : {}),
       ...(category !== undefined ? { category } : {}),
@@ -129,10 +445,81 @@ export class NotificationRuleService {
     if (!updated) {
       throw new NotFoundError(`NotificationRule with ID ${id} not found`);
     }
-    return updated;
+
+    let linkedScheduled = await this.findLinkedScheduledNotification(id);
+    const isNowOneTime =
+      updated.action === '/api/v1/scheduled-notifications' ||
+      Boolean(updated.trigger?.toLowerCase().includes('one-time')) ||
+      (isSwitchingToOneTime && !isSwitchingToRepeatable);
+
+    if (this.scheduledNotificationRepository) {
+      if (isNowOneTime) {
+        let nextScheduledFor = parsedScheduledFor || linkedScheduled?.scheduledFor || null;
+        if (!nextScheduledFor) {
+          const cutoff = getUpcomingCutoffDate();
+          const delayUnit = updated.scheduleUnit || 'minutes';
+          const delay = updated.scheduleDelay || 0;
+          let ms = delay * 60000;
+          if (delayUnit === 'hours') ms = delay * 3600000;
+          else if (delayUnit === 'days') ms = delay * 86400000;
+          else if (delayUnit === 'weeks') ms = delay * 7 * 86400000;
+          else if (delayUnit === 'seconds') ms = delay * 1000;
+
+          if (updated.timing === 'before') {
+            nextScheduledFor = new Date(cutoff.getTime() - ms);
+          } else if (delay > 0) {
+            nextScheduledFor = new Date(Date.now() + ms);
+          } else {
+            nextScheduledFor = cutoff;
+          }
+        }
+
+        const mergedData = {
+          ...((linkedScheduled?.data as Record<string, unknown>) || {}),
+          ruleId: updated.id,
+          notificationCode: updated.notificationCode,
+          iconUrl: updated.iconUrl || null,
+          imageUrl: updated.iconUrl || null,
+          category: updated.category || 'deliveryReminders',
+          targetRole: 'customer',
+          type: 'one_time_scheduled_announcement',
+          isRepeatable: false,
+        };
+
+        if (linkedScheduled) {
+          const shouldResetSent =
+            parsedScheduledFor !== null && parsedScheduledFor.getTime() > Date.now();
+          linkedScheduled = await this.scheduledNotificationRepository.update(linkedScheduled.id, {
+            title: updated.title,
+            body: updated.subtext,
+            scheduledFor: nextScheduledFor,
+            data: mergedData,
+            ...(shouldResetSent ? { isSent: false } : {}),
+          });
+        } else {
+          linkedScheduled = await this.scheduledNotificationRepository.create({
+            title: updated.title,
+            body: updated.subtext,
+            scheduledFor: nextScheduledFor,
+            data: mergedData,
+          });
+        }
+      } else if (linkedScheduled && !linkedScheduled.isSent) {
+        await this.scheduledNotificationRepository.delete([linkedScheduled.id]);
+        linkedScheduled = null;
+      }
+    }
+
+    return this.enrichRule(updated, linkedScheduled);
   }
 
   async deleteRule(id: string): Promise<void> {
+    if (this.scheduledNotificationRepository) {
+      const linked = await this.findLinkedScheduledNotification(id);
+      if (linked) {
+        await this.scheduledNotificationRepository.delete([linked.id]);
+      }
+    }
     const deleted = await this.notificationRuleRepository.delete(id);
     if (!deleted) {
       throw new NotFoundError(`NotificationRule with ID ${id} not found`);

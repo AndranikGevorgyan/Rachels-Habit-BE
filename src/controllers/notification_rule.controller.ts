@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { NotificationRuleService } from '../services/notification_rule.service';
 import {
   CreateNotificationRuleInput,
+  CreateOneTimeNotificationInput,
   UpdateNotificationRuleInput,
 } from '../dtos/notification_rule.dto';
 
@@ -13,6 +14,21 @@ export class NotificationRuleController {
     res: Response,
   ): Promise<void> => {
     const rule = await this.notificationRuleService.createRule(req.body);
+    res.status(201).json({ status: 'success', data: { rule } });
+  };
+
+  createOneTimeRule = async (
+    req: Request<Record<string, never>, Record<string, never>, CreateOneTimeNotificationInput>,
+    res: Response,
+  ): Promise<void> => {
+    const rule = await this.notificationRuleService.createRule({
+      ...req.body,
+      timing: 'after',
+      scheduleDelay: 0,
+      scheduleUnit: 'minutes',
+      isRepeatable: false,
+      mode: 'one_time',
+    });
     res.status(201).json({ status: 'success', data: { rule } });
   };
 

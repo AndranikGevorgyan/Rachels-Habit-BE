@@ -168,7 +168,10 @@ export const sourceService = new SourceService(sourceRepository);
 export const inventoryService = new InventoryService(inventoryRepository);
 export const productService = new ProductService(productRepository);
 export const roleService = new RoleService(roleRepository, userRepository);
-export const notificationRuleService = new NotificationRuleService(notificationRuleRepository);
+export const notificationRuleService = new NotificationRuleService(
+  notificationRuleRepository,
+  scheduledNotificationRepository,
+);
 export const uploadService = new UploadService();
 export const userService = new UserService(
   userRepository,
