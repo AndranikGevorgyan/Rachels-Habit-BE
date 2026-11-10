@@ -25,6 +25,7 @@ import {
   lte,
   ne,
   ilike,
+  gt,
 } from 'drizzle-orm';
 import { NotFoundError } from '../shared/errors/app-error';
 
@@ -364,33 +365,34 @@ export class OrderRepository implements IOrderRepository {
     }
 
     if (filter.pendingStorage) {
-      const orderTotals = await db
+      const orderAcceptedItems = await db
         .select({
           orderId: orderItems.orderId,
-          totalQty: sql<number>`cast(coalesce(sum(${orderItems.quantity}), 0) as float)`,
+          itemCount: sql<number>`cast(count(distinct ${products.itemId}) as float)`,
         })
         .from(orderItems)
+        .innerJoin(products, eq(orderItems.productId, products.id))
         .where(or(eq(orderItems.status, 'accepted'), isNull(orderItems.status)))
         .groupBy(orderItems.orderId);
 
-      const storedTotals = await db
+      const storedOrderItems = await db
         .select({
           orderId: inventory.distributorOrderId,
-          storedQty: sql<number>`cast(coalesce(sum(${inventory.quantity}), 0) as float)`,
+          storedItemCount: sql<number>`cast(count(distinct ${inventory.itemId}) as float)`,
         })
         .from(inventory)
-        .where(isNotNull(inventory.distributorOrderId))
+        .where(and(isNotNull(inventory.distributorOrderId), gt(inventory.quantity, 0)))
         .groupBy(inventory.distributorOrderId);
 
       const storedMap = new Map<string, number>();
-      for (const s of storedTotals) {
-        if (s.orderId) storedMap.set(s.orderId, Number(s.storedQty));
+      for (const s of storedOrderItems) {
+        if (s.orderId) storedMap.set(s.orderId, Number(s.storedItemCount));
       }
 
       const fullyStoredOrderIds: string[] = [];
-      for (const o of orderTotals) {
-        const stored = storedMap.get(o.orderId) || 0;
-        if (stored >= Number(o.totalQty) && Number(o.totalQty) > 0) {
+      for (const o of orderAcceptedItems) {
+        const storedCount = storedMap.get(o.orderId) || 0;
+        if (storedCount >= Number(o.itemCount) && Number(o.itemCount) > 0) {
           fullyStoredOrderIds.push(o.orderId);
         }
       }
@@ -1190,7 +1192,7 @@ export class OrderRepository implements IOrderRepository {
             ${receivingDateFilter}
           GROUP BY p.item_id
       ) receiving ON receiving.item_id = i.id
-      WHERE (COALESCE(demand.total, 0) + COALESCE(sub_demand.total, 0)) > (COALESCE(stock.total, 0) * COALESCE(i.contents, 1) + COALESCE(receiving.total, 0) * COALESCE(i.contents, 1))
+      WHERE (COALESCE(demand.total, 0) + COALESCE(sub_demand.total, 0)) > (COALESCE(stock.total, 0) + COALESCE(receiving.total, 0) * COALESCE(i.contents, 1))
     `;
 
     const result = await db.execute(query);

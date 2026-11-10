@@ -23,6 +23,7 @@ export function mapRelationalOrderToDetails(
           merchandiseWeight?: string | null;
           singleItemUnit?: string | null;
           buyingUnit?: string | null;
+          contents?: number | null;
           source?: { id: string; name: string } | null;
           category?: { id?: string; name: string; position?: number } | null;
           subcategory?: { id?: string; name: string; position?: number } | null;
@@ -169,6 +170,9 @@ export function mapRelationalOrderToDetails(
           0,
         );
 
+        const contents = item.product?.item?.contents || 1;
+        const unpackedQuantity = item.quantity * contents;
+
         return {
           productId: item.productId,
           name: item.product?.merchandisingName || item.product?.item?.merchandisingName || '',
@@ -176,6 +180,10 @@ export function mapRelationalOrderToDetails(
             item.product?.merchandisingName || item.product?.item?.merchandisingName || null,
           merchandiseWeight: item.product?.item?.merchandiseWeight || '',
           quantity: item.quantity,
+          contents,
+          qtyPerUnit: contents,
+          unpackedQuantity,
+          quantityAfterUnpack: unpackedQuantity,
           price: item.price,
           cost: item.cost,
           frequency: item.frequency || 'one_time',

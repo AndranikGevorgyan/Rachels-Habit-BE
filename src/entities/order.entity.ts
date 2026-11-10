@@ -162,6 +162,10 @@ export interface OrderWithDetails extends Order {
     merchandisingName?: string | null;
     merchandiseWeight?: string;
     quantity: number;
+    contents?: number | null;
+    qtyPerUnit?: number | null;
+    unpackedQuantity?: number | null;
+    quantityAfterUnpack?: number | null;
     price: number;
     cost: number;
     frequency: 'one_time' | 'weekly';

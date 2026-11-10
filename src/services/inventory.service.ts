@@ -138,15 +138,15 @@ export class InventoryService {
         );
       }
 
-      // Map product IDs to item IDs, and calculate max allowed quantity per item
+      // Map product IDs to item IDs, and track valid accepted item IDs
       const productToItemMap = new Map<string, string>();
-      const maxAllowedPerItem = new Map<string, number>();
+      const acceptedItemIds = new Set<string>();
       const defaultExpPerItem = new Map<string, Date | null>();
 
       for (const oi of orderItemsList) {
         if (oi.itemId) {
           productToItemMap.set(oi.productId, oi.itemId);
-          maxAllowedPerItem.set(oi.itemId, (maxAllowedPerItem.get(oi.itemId) || 0) + oi.quantity);
+          acceptedItemIds.add(oi.itemId);
           if (oi.expirationDate && !defaultExpPerItem.has(oi.itemId)) {
             defaultExpPerItem.set(oi.itemId, oi.expirationDate);
           }
@@ -179,7 +179,7 @@ export class InventoryService {
           }
         }
 
-        if (!realItemId || !maxAllowedPerItem.has(realItemId)) {
+        if (!realItemId || !acceptedItemIds.has(realItemId)) {
           throw new BadRequestError(
             `Item ${i.itemId || i.productId} is not an accepted item for order ${input.distributorOrderId}`,
           );
@@ -197,25 +197,7 @@ export class InventoryService {
         });
       }
 
-      // 3. Fetch already stored inventory for this order
-      const alreadyStored = await tx
-        .select({
-          id: inventory.id,
-          itemId: inventory.itemId,
-          quantity: inventory.quantity,
-          location: inventory.location,
-        })
-        .from(inventory)
-        .where(eq(inventory.distributorOrderId, input.distributorOrderId));
-
-      const existingByItem = new Map<string, typeof alreadyStored>();
-      for (const s of alreadyStored) {
-        if (!existingByItem.has(s.itemId)) {
-          existingByItem.set(s.itemId, []);
-        }
-        existingByItem.get(s.itemId)!.push(s);
-      }
-
+      // 3. Group incoming allocations by item ID
       const incomingByItem = new Map<string, typeof resolvedItems>();
       for (const item of resolvedItems) {
         if (!incomingByItem.has(item.itemId)) {
@@ -224,56 +206,29 @@ export class InventoryService {
         incomingByItem.get(item.itemId)!.push(item);
       }
 
-      // 4. Validate quantities and prepare records to insert
+      // 4. Save unpacked inventory records without artificial case maximums
       const itemsToInsert: NewInventory[] = [];
 
       for (const [itemId, incomingList] of incomingByItem.entries()) {
-        const maxAllowed = maxAllowedPerItem.get(itemId) || 0;
-        const totalIncomingQty = incomingList.reduce((sum, item) => sum + item.quantity, 0);
-
-        const existingList = existingByItem.get(itemId) || [];
-        const totalExistingQty = existingList.reduce((sum, item) => sum + item.quantity, 0);
-
-        if (totalIncomingQty > maxAllowed) {
-          throw new BadRequestError(
-            `Cannot store ${totalIncomingQty} of item ${itemId}. Maximum allowed for this order is ${maxAllowed}.`,
+        // Re-submission or fresh allocation: replace prior inventory records for this item in this order
+        await tx
+          .delete(inventory)
+          .where(
+            and(
+              eq(inventory.distributorOrderId, input.distributorOrderId),
+              eq(inventory.itemId, itemId),
+            ),
           );
-        }
 
-        if (totalIncomingQty + totalExistingQty <= maxAllowed) {
-          // Incremental addition: add new allocations alongside existing ones
-          for (const item of incomingList) {
-            itemsToInsert.push({
-              distributorOrderId: input.distributorOrderId,
-              itemId: item.itemId,
-              quantity: item.quantity,
-              location: item.location,
-              status: 'in_stock',
-              expirationDate: item.expirationDate,
-            });
-          }
-        } else {
-          // Re-submission or replacement of full allocation:
-          // Remove previous inventory records for this item in this order and insert fresh allocation
-          await tx
-            .delete(inventory)
-            .where(
-              and(
-                eq(inventory.distributorOrderId, input.distributorOrderId),
-                eq(inventory.itemId, itemId),
-              ),
-            );
-
-          for (const item of incomingList) {
-            itemsToInsert.push({
-              distributorOrderId: input.distributorOrderId,
-              itemId: item.itemId,
-              quantity: item.quantity,
-              location: item.location,
-              status: 'in_stock',
-              expirationDate: item.expirationDate,
-            });
-          }
+        for (const item of incomingList) {
+          itemsToInsert.push({
+            distributorOrderId: input.distributorOrderId,
+            itemId: item.itemId,
+            quantity: item.quantity,
+            location: item.location,
+            status: 'in_stock',
+            expirationDate: item.expirationDate,
+          });
         }
       }
 
