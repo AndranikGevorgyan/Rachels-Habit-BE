@@ -144,7 +144,12 @@ export class ReceivingRepository implements IReceivingRepository {
       }
 
       if (options?.rejectedItemsToInsert && options.rejectedItemsToInsert.length > 0) {
-        await tx.insert(rejectedItems).values(options.rejectedItemsToInsert);
+        const recordsToInsert = options.rejectedItemsToInsert.map((item) => ({
+          ...item,
+          reason: item.reasons?.[0] || null,
+          evidenceUrl: item.evidenceUrls?.[0] || null,
+        }));
+        await tx.insert(rejectedItems).values(recordsToInsert);
       }
     });
   }
