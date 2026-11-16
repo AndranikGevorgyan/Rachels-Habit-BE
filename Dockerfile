@@ -20,6 +20,9 @@ FROM node:22-slim
 
 WORKDIR /app
 
+# Install curl for Coolify / Docker health checks
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
+
 # Copy package config
 COPY package*.json ./
 
@@ -39,7 +42,7 @@ EXPOSE 3000
 
 # Healthcheck for Coolify / Docker
 HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=3 \
-  CMD node -e "require('http').get('http://localhost:3000/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"
+  CMD curl -f http://localhost:3000/health || exit 1
 
 # Run pending database migrations automatically, then start the server
 CMD ["sh", "-c", "node dist/db/migrate.js && node dist/server.js"]
