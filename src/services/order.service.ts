@@ -468,6 +468,7 @@ export class OrderService {
 
     const updated = await db.transaction(async (tx) => {
       let totalPrice: number | undefined;
+      let tax: number | undefined;
       let deliveryFee: number | undefined;
       let finalItems:
         | {
@@ -482,6 +483,7 @@ export class OrderService {
       if (updateData.items !== undefined) {
         const result = await verifyAndProcessOrderItems(tx, updateData.items, order.type);
         totalPrice = result.totalPrice;
+        tax = result.tax;
         deliveryFee = result.deliveryFee;
         finalItems = result.verifiedItems;
       }
@@ -510,6 +512,7 @@ export class OrderService {
           deliveryDate: parsedDeliveryDate,
           orderUserLinks,
           totalPrice,
+          tax,
           deliveryFee,
           deliveryCode,
           items: finalItems,
@@ -526,11 +529,13 @@ export class OrderService {
         this.stripeService
       ) {
         try {
-          const totalWithDelivery =
-            totalPrice + (deliveryFee !== undefined ? deliveryFee : order.deliveryFee || 0);
+          const effectiveTax = tax !== undefined ? tax : order.tax || 0;
+          const effectiveDeliveryFee =
+            deliveryFee !== undefined ? deliveryFee : order.deliveryFee || 0;
+          const totalWithTaxAndDelivery = totalPrice + effectiveTax + effectiveDeliveryFee;
           await this.stripeService.updatePaymentIntentAmount(
             order.stripePaymentIntentId,
-            totalWithDelivery,
+            totalWithTaxAndDelivery,
           );
         } catch (err) {
           logger.warn(
@@ -1100,7 +1105,7 @@ export class OrderService {
       }
 
       const primaryUser = order.users.find((u) => u.role?.name === 'customer');
-      const totalFormatted = `$${((order.totalPrice + (order.deliveryFee || 0)) / 100).toFixed(2)}`;
+      const totalFormatted = `$${((order.totalPrice + (order.tax || 0) + (order.deliveryFee || 0)) / 100).toFixed(2)}`;
       const deliveryFormatted = order.deliveryDate
         ? new Date(order.deliveryDate).toLocaleDateString('en-US', {
             month: 'short',
@@ -1113,7 +1118,10 @@ export class OrderService {
       processedCount++;
       try {
         // Re-sync PaymentIntent amount with the current finalized order total before capturing
-        const expectedAmount = Math.max(50, order.totalPrice + (order.deliveryFee || 0));
+        const expectedAmount = Math.max(
+          50,
+          order.totalPrice + (order.tax || 0) + (order.deliveryFee || 0),
+        );
         try {
           await this.stripeService.updatePaymentIntentAmount(
             order.stripePaymentIntentId,
@@ -1654,7 +1662,10 @@ export class OrderService {
       throw new BadRequestError('Stripe service is not configured');
     }
 
-    const targetAmount = Math.max(50, order.totalPrice + (order.deliveryFee || 0));
+    const targetAmount = Math.max(
+      50,
+      order.totalPrice + (order.tax || 0) + (order.deliveryFee || 0),
+    );
     try {
       await this.stripeService.updatePaymentIntentAmount(order.stripePaymentIntentId, targetAmount);
     } catch (updateErr) {

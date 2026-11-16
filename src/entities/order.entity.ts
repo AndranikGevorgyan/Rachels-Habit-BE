@@ -48,6 +48,7 @@ export const orders = pgTable('orders', {
     .notNull(),
   quickbooksInvoiceId: varchar('quickbooks_invoice_id', { length: 255 }),
   totalPrice: integer('total_price').notNull(), // totalPrice in cents
+  tax: integer('tax').default(0).notNull(), // tax in cents (1% Virginia grocery tax on standard orders)
   deliveryFee: integer('delivery_fee').default(0).notNull(), // deliveryFee in cents
   deliveryDate: timestamp('delivery_date').notNull(),
   paymentStatus: varchar('payment_status', { length: 50 })
@@ -156,6 +157,8 @@ export interface AvailableInventoryLocation {
 
 export interface OrderWithDetails extends Order {
   orderCutoffDate?: Date | null;
+  subtotal?: number;
+  grandTotal?: number;
   items: {
     productId: string;
     name: string;

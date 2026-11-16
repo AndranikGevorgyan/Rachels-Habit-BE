@@ -121,10 +121,15 @@ export function mapOrderToCsvRow(order: OrderWithDetails): Record<string, string
     'Item Count': totalItemsCount,
     Status: order.status || '',
     'Payment Status': order.paymentStatus || 'pending',
-    'Total Amount':
+    Subtotal:
       typeof order.totalPrice === 'number' ? `$${(order.totalPrice / 100).toFixed(2)}` : '$0.00',
+    Tax: typeof order.tax === 'number' ? `$${(order.tax / 100).toFixed(2)}` : '$0.00',
     'Delivery Fee':
       typeof order.deliveryFee === 'number' ? `$${(order.deliveryFee / 100).toFixed(2)}` : '$0.00',
+    'Total Amount':
+      typeof order.totalPrice === 'number'
+        ? `$${((order.totalPrice + (order.tax || 0) + (order.deliveryFee || 0)) / 100).toFixed(2)}`
+        : '$0.00',
     'Delivery Date': deliveryDateStr,
     'Delivery Code': order.deliveryCode || '',
     'Order Type': order.type === 'distributor' ? 'Distributor' : 'Standard',

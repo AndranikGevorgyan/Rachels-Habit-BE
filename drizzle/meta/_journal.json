@@ -141,6 +141,13 @@
       "when": 1793800000000,
       "tag": "0019_add_reasons_to_rejected_items",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1794900000000,
+      "tag": "0020_add_tax_to_orders",
+      "breakpoints": true
     }
   ]
 }

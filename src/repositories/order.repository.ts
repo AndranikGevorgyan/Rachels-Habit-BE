@@ -46,6 +46,7 @@ export class OrderRepository implements IOrderRepository {
       deliveryDate: Date;
       stripePaymentIntentId?: string;
       totalPrice?: number;
+      tax?: number;
       deliveryFee?: number;
       orderCode: string;
       deliveryCode?: string;
@@ -72,6 +73,7 @@ export class OrderRepository implements IOrderRepository {
           deliveryDate: orderData.deliveryDate,
           stripePaymentIntentId: orderData.stripePaymentIntentId,
           totalPrice: orderData.totalPrice || 0,
+          tax: orderData.tax || 0,
           deliveryFee: orderData.deliveryFee || 0,
           deliveryCode: orderData.deliveryCode,
           status: 'requested',
@@ -577,6 +579,7 @@ export class OrderRepository implements IOrderRepository {
       coolerReadyAt?: Date;
       loadedAt?: Date;
       totalPrice?: number;
+      tax?: number;
       deliveryFee?: number;
       deliveryCode?: string;
       receivedAt?: Date;
@@ -677,6 +680,7 @@ export class OrderRepository implements IOrderRepository {
       }[];
       orderUserLinks?: { userId: string; roleId: string }[];
       totalPrice?: number;
+      tax?: number;
       deliveryFee?: number;
       deliveryCode?: string;
     },
@@ -708,6 +712,7 @@ export class OrderRepository implements IOrderRepository {
       if (updateData.deliveryDate !== undefined)
         fieldsToUpdate.deliveryDate = updateData.deliveryDate;
       if (updateData.totalPrice !== undefined) fieldsToUpdate.totalPrice = updateData.totalPrice;
+      if (updateData.tax !== undefined) fieldsToUpdate.tax = updateData.tax;
       if (updateData.deliveryFee !== undefined) fieldsToUpdate.deliveryFee = updateData.deliveryFee;
       if (updateData.deliveryCode !== undefined)
         fieldsToUpdate.deliveryCode = updateData.deliveryCode;

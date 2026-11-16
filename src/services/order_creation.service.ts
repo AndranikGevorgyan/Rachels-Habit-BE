@@ -176,7 +176,7 @@ export class OrderCreationService {
 
       const exec = externalTx || db;
       const created = await exec.transaction(async (tx: Transaction) => {
-        const { totalPrice, deliveryFee, verifiedItems } = await verifyAndProcessOrderItems(
+        const { totalPrice, deliveryFee, tax, verifiedItems } = await verifyAndProcessOrderItems(
           tx,
           orderData.items,
           'distributor',
@@ -192,6 +192,7 @@ export class OrderCreationService {
               orderData.deliveryCode ||
               `DEL-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
             totalPrice,
+            tax,
             deliveryFee,
           },
           verifiedItems,
@@ -274,7 +275,7 @@ export class OrderCreationService {
           }
 
           // Order is in 'requested' status and unpaid: reuse and update it instead of spawning a ghost duplicate!
-          const { totalPrice, deliveryFee, verifiedItems } = await verifyAndProcessOrderItems(
+          const { totalPrice, deliveryFee, tax, verifiedItems } = await verifyAndProcessOrderItems(
             tx,
             orderData.items,
             'standard',
@@ -284,6 +285,7 @@ export class OrderCreationService {
             existingOrder.id,
             {
               totalPrice,
+              tax,
               deliveryFee,
               deliveryDate,
               items: verifiedItems,
@@ -308,7 +310,7 @@ export class OrderCreationService {
           );
         }
 
-        const { totalPrice, deliveryFee, verifiedItems } = await verifyAndProcessOrderItems(
+        const { totalPrice, deliveryFee, tax, verifiedItems } = await verifyAndProcessOrderItems(
           tx,
           orderData.items,
           'standard',
@@ -322,6 +324,7 @@ export class OrderCreationService {
               orderData.deliveryCode ||
               `DEL-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
             totalPrice,
+            tax,
             deliveryFee,
           },
           verifiedItems,
@@ -340,9 +343,11 @@ export class OrderCreationService {
 
         if (createdResult.isExisting && targetOrder.stripePaymentIntentId) {
           try {
+            const totalWithTaxAndDelivery =
+              targetOrder.totalPrice + (targetOrder.tax || 0) + (targetOrder.deliveryFee || 0);
             const pi = await this.stripeService.updatePaymentIntentAmount(
               targetOrder.stripePaymentIntentId,
-              targetOrder.totalPrice + targetOrder.deliveryFee,
+              totalWithTaxAndDelivery,
             );
             clientSecret = pi.client_secret || undefined;
           } catch (updateErr) {

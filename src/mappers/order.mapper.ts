@@ -77,7 +77,13 @@ export function mapRelationalOrderToDetails(
     communicationChannel: order.communicationChannel,
     status: order.status,
     totalPrice: order.totalPrice,
+    subtotal: order.totalPrice,
+    tax: order.tax ?? (order.type === 'standard' ? Math.round(order.totalPrice * 0.01) : 0),
     deliveryFee: order.deliveryFee,
+    grandTotal:
+      order.totalPrice +
+      (order.tax ?? (order.type === 'standard' ? Math.round(order.totalPrice * 0.01) : 0)) +
+      (order.deliveryFee || 0),
     deliveryDate: (() => {
       const raw = order.deliveryDate || order.receivedAt || order.deliveredAt || order.createdAt;
       return raw ? new Date(`${new Date(raw).toISOString().split('T')[0]}T12:00:00.000Z`) : raw;

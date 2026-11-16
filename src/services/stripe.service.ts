@@ -54,7 +54,10 @@ export class StripeService {
       stripeCustomerId = customer.id;
     }
 
-    const amountInCents = Math.max(50, order.totalPrice + order.deliveryFee);
+    const amountInCents = Math.max(
+      50,
+      order.totalPrice + (order.tax || 0) + (order.deliveryFee || 0),
+    );
 
     // Retrieve customer's default payment method if available
     let defaultPaymentMethod: string | undefined;

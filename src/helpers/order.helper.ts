@@ -62,8 +62,10 @@ export async function verifyAndProcessOrderItems(
   }
 
   const deliveryFee = 0; // Delivery is always free
+  // 1% Virginia grocery sales tax on standard customer orders
+  const tax = orderType === 'standard' ? Math.round(totalPrice * 0.01) : 0;
 
-  return { totalPrice, deliveryFee, verifiedItems };
+  return { totalPrice, deliveryFee, tax, verifiedItems };
 }
 
 export function getOrderCutoffDate(deliveryDate: Date | string | null): Date | null {

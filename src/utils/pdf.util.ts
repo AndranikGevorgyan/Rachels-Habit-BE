@@ -129,10 +129,14 @@ export function generateOrderPdf(order: OrderWithDetails): Buffer {
     size: 10,
     spacing: 16,
   });
+  if (order.tax && order.tax > 0) {
+    addLine(`Tax (1% VA):     ${formatCents(order.tax)}`, { size: 10, spacing: 14 });
+  }
   if (order.deliveryFee && order.deliveryFee > 0) {
     addLine(`Delivery Fee:    ${formatCents(order.deliveryFee)}`, { size: 10, spacing: 14 });
   }
-  addLine(`TOTAL AMOUNT:    ${formatCents(order.totalPrice)}`, {
+  const grandTotal = order.totalPrice + (order.tax || 0) + (order.deliveryFee || 0);
+  addLine(`TOTAL AMOUNT:    ${formatCents(grandTotal)}`, {
     bold: true,
     size: 13,
     spacing: 18,

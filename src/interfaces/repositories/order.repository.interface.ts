@@ -11,6 +11,7 @@ export interface IOrderRepository {
       deliveryDate: Date;
       stripePaymentIntentId?: string;
       totalPrice?: number;
+      tax?: number;
       deliveryFee?: number;
       orderCode: string;
       deliveryCode?: string;
@@ -71,6 +72,7 @@ export interface IOrderRepository {
       cancelledAt?: Date;
       archivedAt?: Date;
       totalPrice?: number;
+      tax?: number;
       deliveryFee?: number;
       deliveryCode?: string;
       receivedAt?: Date;
@@ -97,6 +99,7 @@ export interface IOrderRepository {
       }[];
       orderUserLinks?: { userId: string; roleId: string }[];
       totalPrice?: number;
+      tax?: number;
       deliveryFee?: number;
       deliveryCode?: string;
     },
