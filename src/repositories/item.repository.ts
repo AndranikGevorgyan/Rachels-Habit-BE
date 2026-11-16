@@ -88,6 +88,7 @@ export class ItemRepository implements IItemRepository {
     return results.map((r) => ({
       ...r.item,
       merchandiseWeight: r.item.merchandiseWeight || '',
+      totalCaseWeight: r.item.merchandiseWeight || '',
       category: r.category,
       subcategory: r.subcategory,
       distributor: r.distributor,
@@ -110,6 +111,7 @@ export class ItemRepository implements IItemRepository {
     return {
       ...result,
       merchandiseWeight: result.merchandiseWeight || '',
+      totalCaseWeight: result.merchandiseWeight || '',
     };
   }
   async findByIdOrThrow(id: string): Promise<Item> {
@@ -123,6 +125,7 @@ export class ItemRepository implements IItemRepository {
     return {
       ...created,
       merchandiseWeight: created.merchandiseWeight || '',
+      totalCaseWeight: created.merchandiseWeight || '',
     };
   }
 
@@ -136,6 +139,7 @@ export class ItemRepository implements IItemRepository {
     return {
       ...updated,
       merchandiseWeight: updated.merchandiseWeight || '',
+      totalCaseWeight: updated.merchandiseWeight || '',
     };
   }
 

@@ -8882,6 +8882,9 @@ components:
               default: 1
             singleItemUnit:
               type: string
+            totalCaseWeight:
+              type: string
+              nullable: true
             distributorId:
               type: string
               format: uuid
@@ -8948,6 +8951,9 @@ components:
               default: 1
             singleItemUnit:
               type: string
+            totalCaseWeight:
+              type: string
+              nullable: true
             distributorId:
               type: string
               format: uuid

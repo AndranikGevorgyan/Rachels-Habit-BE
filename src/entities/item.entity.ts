@@ -71,5 +71,6 @@ export type Item = typeof items.$inferSelect & {
   subcategory?: Subcategory | null;
   distributor?: Distributor | null;
   source?: Source | null;
+  totalCaseWeight?: string | null;
 };
 export type NewItem = typeof items.$inferInsert;

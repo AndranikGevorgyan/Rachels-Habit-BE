@@ -74,7 +74,13 @@ export class ItemService {
       input.merchandiseweight ??
       input.merchendisingWeight ??
       input.merchendising_weight ??
-      input.weight;
+      input.weight ??
+      input.totalCaseWeight ??
+      input.total_case_weight ??
+      input.caseWeight ??
+      input.case_weight ??
+      input.totalWeight ??
+      input.total_weight;
 
     const merchandiseWeight =
       rawWeight !== undefined && rawWeight !== null && String(rawWeight).trim() !== ''
@@ -128,6 +134,12 @@ export class ItemService {
       input.merchendisingWeight,
       input.merchendising_weight,
       input.weight,
+      input.totalCaseWeight,
+      input.total_case_weight,
+      input.caseWeight,
+      input.case_weight,
+      input.totalWeight,
+      input.total_weight,
     ];
     const hasWeight = weightValues.some((v) => v !== undefined);
 

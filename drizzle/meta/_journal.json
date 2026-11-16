@@ -134,6 +134,13 @@
       "when": 1793200000000,
       "tag": "0018_add_zip_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1793800000000,
+      "tag": "0019_add_reasons_to_rejected_items",
+      "breakpoints": true
     }
   ]
 }
