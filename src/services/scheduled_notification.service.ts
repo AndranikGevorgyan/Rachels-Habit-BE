@@ -284,7 +284,22 @@ export class ScheduledNotificationService {
             }
           }
 
-          await this.notificationRepository.markAsSent([notification.id]);
+          const isRecurringWeekly =
+            rawData.isRepeatable === true || rawData.type === 'weekly_scheduled_announcement';
+
+          if (isRecurringWeekly) {
+            const currentSchedTime = new Date(notification.scheduledFor).getTime();
+            const nextSched = new Date(currentSchedTime + 7 * 24 * 60 * 60 * 1000);
+            await this.notificationRepository.update(notification.id, {
+              scheduledFor: nextSched,
+              isSent: false,
+            });
+            logger.info(
+              `Recurring weekly notification ${notification.id} dispatched and rescheduled for ${nextSched.toISOString()}.`,
+            );
+          } else {
+            await this.notificationRepository.markAsSent([notification.id]);
+          }
           dispatchedCount++;
         } catch (itemError: unknown) {
           logger.error(

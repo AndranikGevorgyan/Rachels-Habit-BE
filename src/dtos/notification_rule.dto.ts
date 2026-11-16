@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
 const numericField = z
   .union([z.number(), z.string()])
   .optional()
@@ -8,6 +10,21 @@ const numericField = z
     if (val === undefined || val === null || val === '' || val === 'Select') return undefined;
     const parsed = Number(val);
     return isNaN(parsed) ? undefined : Math.max(0, Math.floor(parsed));
+  });
+
+const dayField = z
+  .union([z.number(), z.string()])
+  .optional()
+  .nullable()
+  .transform((val) => {
+    if (val === undefined || val === null || val === '' || val === 'Select') return undefined;
+    if (typeof val === 'number') return Math.max(0, Math.floor(val));
+    const trimmed = String(val).trim();
+    if (WEEKDAYS.includes(trimmed.toLowerCase())) {
+      return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
+    }
+    const parsed = Number(trimmed);
+    return isNaN(parsed) ? trimmed : Math.max(0, Math.floor(parsed));
   });
 
 export const CreateNotificationRuleSchema = z.object({
@@ -29,11 +46,14 @@ export const CreateNotificationRuleSchema = z.object({
         .optional()
         .default(0),
       scheduleUnit: z.enum(['seconds', 'minutes', 'hours', 'days', 'weeks']).default('minutes'),
-      day: numericField,
+      day: dayField,
       days: numericField,
       hours: numericField,
       min: numericField,
       minutes: numericField,
+      dayOfWeek: z.string().optional().nullable(),
+      type: z.string().optional().nullable(),
+      schedule: z.string().optional().nullable(),
       scheduledFor: z.union([z.string(), z.date(), z.number()]).optional().nullable(),
       date: z.string().optional().nullable(),
       time: z.string().optional().nullable(),
@@ -59,20 +79,27 @@ export const CreateNotificationRuleSchema = z.object({
       path: ['subtext'],
     })
     .refine(
-      (data) =>
-        Boolean(
-          data.trigger ||
-          data.action ||
-          data.scheduledFor ||
-          data.date ||
+      (data) => {
+        const hasTriggerOrAction = Boolean(data.trigger || data.action);
+        const hasOneTimeDate = Boolean(data.scheduledFor || data.date);
+        const isOneTimeMode =
           data.isRepeatable === false ||
           data.mode === 'one_time' ||
           data.mode === 'scheduled' ||
-          data.mode === 'datetime',
-        ),
+          data.mode === 'datetime' ||
+          (typeof data.schedule === 'string' && data.schedule.toLowerCase().includes('one'));
+        const isWeeklySchedule =
+          Boolean(data.dayOfWeek) ||
+          (typeof data.day === 'string' && WEEKDAYS.includes(data.day.toLowerCase())) ||
+          (typeof data.schedule === 'string' && data.schedule.toLowerCase().includes('recur')) ||
+          data.mode === 'weekly' ||
+          (typeof data.type === 'string' && data.type.toLowerCase() === 'schedule');
+
+        return Boolean(hasTriggerOrAction || hasOneTimeDate || isOneTimeMode || isWeeklySchedule);
+      },
       {
         message:
-          'Either a trigger (for weekly/repeatable notifications) or a scheduledFor date/time (for one-time notifications) must be provided',
+          'Either a trigger (for event rules), a weekly schedule (day & time), or a scheduledFor/date (for one-time notifications) must be provided',
         path: ['trigger'],
       },
     ),
@@ -91,11 +118,14 @@ export const UpdateNotificationRuleSchema = z.object({
     timing: z.enum(['before', 'after']).optional(),
     scheduleDelay: z.number().int().min(0).optional(),
     scheduleUnit: z.enum(['seconds', 'minutes', 'hours', 'days', 'weeks']).optional(),
-    day: numericField,
+    day: dayField,
     days: numericField,
     hours: numericField,
     min: numericField,
     minutes: numericField,
+    dayOfWeek: z.string().optional().nullable(),
+    type: z.string().optional().nullable(),
+    schedule: z.string().optional().nullable(),
     scheduledFor: z.union([z.string(), z.date(), z.number()]).optional().nullable(),
     date: z.string().optional().nullable(),
     time: z.string().optional().nullable(),
@@ -125,6 +155,8 @@ export const CreateOneTimeNotificationSchema = z.object({
       scheduledFor: z.union([z.string(), z.date(), z.number()]).optional().nullable(),
       date: z.string().optional().nullable(),
       time: z.string().optional().nullable(),
+      type: z.string().optional().nullable(),
+      schedule: z.string().optional().nullable(),
       iconUrl: z.string().url('Invalid icon URL').optional().nullable(),
       category: z
         .enum(['orderUpdates', 'deliveryReminders', 'subscriptionAlerts', 'promotions', 'system'])

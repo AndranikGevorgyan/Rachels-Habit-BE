@@ -3485,14 +3485,30 @@ paths:
                     - after
                   default: before
                 day:
-                  type: integer
-                  example: 1
+                  description: Delay days for trigger rules (number) or Day of Week for weekly recurring schedules (e.g. Sunday)
+                  oneOf:
+                    - type: integer
+                      example: 1
+                    - type: string
+                      example: Sunday
                 hours:
                   type: integer
                   example: 10
                 min:
                   type: integer
                   example: 0
+                dayOfWeek:
+                  type: string
+                  description: Day of week for weekly recurring schedules (e.g. Sunday)
+                  example: Sunday
+                type:
+                  type: string
+                  description: Rule creation type (Schedule or Trigger)
+                  example: Schedule
+                schedule:
+                  type: string
+                  description: Schedule recurrence (Recurring or One-time)
+                  example: Recurring
                 scheduleDelay:
                   type: integer
                   example: 34
@@ -3541,6 +3557,17 @@ paths:
                     - promotions
                     - system
             examples:
+              weeklyRecurringSchedule:
+                summary: Weekly Recurring Schedule (Every Sunday at 12:00 ET)
+                value:
+                  type: Schedule
+                  schedule: Recurring
+                  day: Sunday
+                  time: "12:00"
+                  header: Deadline is tonight at 9 pm!
+                  description: Don't miss out on this week's delivery!
+                  iconUrl: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/calendar.png
+                  category: deliveryReminders
               weeklyTriggerRule:
                 summary: Way 1 - Weekly Trigger Notification (Repeatable)
                 value:
@@ -7175,6 +7202,17 @@ paths:
                     - promotions
                     - system
             examples:
+              weeklyRecurringSchedule:
+                summary: Weekly Recurring Schedule (Every Sunday at 12:00 ET)
+                value:
+                  type: Schedule
+                  schedule: Recurring
+                  day: Sunday
+                  time: "12:00"
+                  header: Deadline is tonight at 9 pm!
+                  description: Don't miss out on this week's delivery!
+                  iconUrl: https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/calendar.png
+                  category: deliveryReminders
               weeklyTriggerRule:
                 summary: Way 1 - Weekly Trigger Notification (Repeatable)
                 value:
