@@ -43,6 +43,15 @@ export const createApp = () => {
   // Trust the reverse proxy (Coolify/Traefik) so rate-limiter reads the real client IP
   app.set('trust proxy', 1);
 
+  // Enable CORS first so all requests and preflights get proper headers
+  app.use(
+    cors({
+      origin: true,
+      credentials: true,
+    }),
+  );
+  app.options('*', cors({ origin: true, credentials: true }));
+
   // Standard Middlewares
   app.use(
     helmet({
@@ -68,22 +77,6 @@ export const createApp = () => {
     }),
   });
   app.use(limiter);
-
-  app.use(
-    cors({
-      origin: [
-        env.FRONTEND_URL,
-        'https://rachels-habit.vercel.app',
-        'https://rachelshabits.massiv.cc',
-        'https://development.rachelshabit.com',
-        'https://development.rachelshabit.com/',
-        'https://getreal-xi.vercel.app',
-        'http://localhost:3000',
-        'http://localhost:5173',
-      ],
-      credentials: true,
-    }),
-  );
 
   // Mount Stripe webhook before express.json so it gets raw body
   app.use('/api/v1/stripe', stripeRoutes);
