@@ -12,6 +12,7 @@ import {
   sendSignupVerificationSchema,
   verifyAuthCodeSchema,
   changePasswordSchema,
+  refreshTokenSchema,
 } from '../dtos/auth.dto';
 import { catchAsync } from '../middlewares/async.middleware';
 import { authenticate } from '../middlewares/auth.middleware';
@@ -78,6 +79,12 @@ router.post(
   authLimiter,
   validate(socialLoginSchema),
   catchAsync(authController.socialLogin),
+);
+router.post(
+  '/refresh',
+  authLimiter,
+  validate(refreshTokenSchema),
+  catchAsync(authController.refreshToken),
 );
 router.post('/logout', authenticate, catchAsync(authController.logout));
 router.post(

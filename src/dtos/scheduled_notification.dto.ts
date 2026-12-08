@@ -1,4 +1,10 @@
 import { z } from 'zod';
+import { normalizeWeekdayName } from '../helpers/order.helper';
+
+const optionalIconUrl = z.preprocess(
+  (val) => (typeof val === 'string' && val.trim() === '' ? null : val),
+  z.string().url('Invalid icon URL').optional().nullable(),
+);
 
 export const createScheduledNotificationSchema = z.object({
   body: z
@@ -13,8 +19,19 @@ export const createScheduledNotificationSchema = z.object({
         .refine((val) => !isNaN(new Date(val).getTime()), {
           message:
             'scheduledFor must be a valid date or datetime string (e.g. ISO 8601 or YYYY-MM-DDTHH:mm:ss)',
-        }),
-      iconUrl: z.string().url('Invalid icon URL').optional().nullable(),
+        })
+        .optional()
+        .nullable(),
+      date: z.string().optional().nullable(),
+      time: z.string().optional().nullable(),
+      day: z.union([z.string(), z.number()]).optional().nullable(),
+      dayOfWeek: z.union([z.string(), z.number()]).optional().nullable(),
+      schedule: z.string().optional().nullable(),
+      mode: z.string().optional().nullable(),
+      type: z.string().optional().nullable(),
+      isRepeatable: z.boolean().optional().nullable(),
+      isRecurring: z.boolean().optional().nullable(),
+      iconUrl: optionalIconUrl,
       category: z
         .enum(['orderUpdates', 'deliveryReminders', 'subscriptionAlerts', 'promotions', 'system'])
         .optional()
@@ -29,7 +46,24 @@ export const createScheduledNotificationSchema = z.object({
     .refine((data) => data.body || data.description || data.subtext, {
       message: 'Body, description, or subtext is required',
       path: ['body'],
-    }),
+    })
+    .refine(
+      (data) => {
+        const hasDate = Boolean(data.scheduledFor || data.date);
+        const isRecurring =
+          data.isRepeatable === true ||
+          data.isRecurring === true ||
+          Boolean(normalizeWeekdayName(data.dayOfWeek)) ||
+          Boolean(normalizeWeekdayName(data.day)) ||
+          (typeof data.schedule === 'string' && /recur|week|repeat/i.test(data.schedule)) ||
+          (typeof data.mode === 'string' && /recur|week/i.test(data.mode));
+        return hasDate || isRecurring;
+      },
+      {
+        message: 'Either scheduledFor/date or recurring schedule (day/time) is required',
+        path: ['scheduledFor'],
+      },
+    ),
 });
 
 export const updateScheduledNotificationSchema = z.object({
@@ -44,8 +78,18 @@ export const updateScheduledNotificationSchema = z.object({
       .refine((val) => !isNaN(new Date(val).getTime()), {
         message: 'scheduledFor must be a valid date or datetime string',
       })
-      .optional(),
-    iconUrl: z.string().url('Invalid icon URL').optional().nullable(),
+      .optional()
+      .nullable(),
+    date: z.string().optional().nullable(),
+    time: z.string().optional().nullable(),
+    day: z.union([z.string(), z.number()]).optional().nullable(),
+    dayOfWeek: z.union([z.string(), z.number()]).optional().nullable(),
+    schedule: z.string().optional().nullable(),
+    mode: z.string().optional().nullable(),
+    type: z.string().optional().nullable(),
+    isRepeatable: z.boolean().optional().nullable(),
+    isRecurring: z.boolean().optional().nullable(),
+    iconUrl: optionalIconUrl,
     category: z
       .enum(['orderUpdates', 'deliveryReminders', 'subscriptionAlerts', 'promotions', 'system'])
       .optional()

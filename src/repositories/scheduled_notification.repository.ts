@@ -51,12 +51,13 @@ export class ScheduledNotificationRepository implements IScheduledNotificationRe
   }
 
   async getPending(now: Date): Promise<ScheduledNotification[]> {
+    const nowIso = now.toISOString();
     const res = await db.execute(sql`
       UPDATE scheduled_notifications
       SET is_sent = true, updated_at = NOW()
       WHERE id IN (
         SELECT id FROM scheduled_notifications
-        WHERE is_sent = false AND scheduled_for <= ${now}
+        WHERE is_sent = false AND scheduled_for <= ${nowIso}::timestamp
         FOR UPDATE SKIP LOCKED
       )
       RETURNING *;

@@ -61,31 +61,52 @@ export class ItemService {
     return sliced.map((p, idx) => ({ url: p.url, isPrimary: idx === primaryIdx }));
   }
 
+  private resolveWeightGroup(values: (string | null | undefined)[]): {
+    provided: boolean;
+    value: string | null;
+  } {
+    const provided = values.some((v) => v !== undefined);
+    const nonEmpty = values.find((v) => v !== undefined && v !== null && String(v).trim() !== '');
+    return {
+      provided,
+      value: nonEmpty !== undefined && nonEmpty !== null ? String(nonEmpty).trim() : null,
+    };
+  }
+
+  private getCaseWeightValues(input: Partial<CreateItemInput>): (string | null | undefined)[] {
+    return [
+      input.totalCaseWeight,
+      input.total_case_weight,
+      input.caseWeight,
+      input.case_weight,
+      input.totalWeight,
+      input.total_weight,
+    ];
+  }
+
+  private getMerchandiseWeightValues(
+    input: Partial<CreateItemInput>,
+  ): (string | null | undefined)[] {
+    return [
+      input.merchandiseWeight,
+      input.merchandisingWeight,
+      input.merchandise_weight,
+      input.merchandising_weight,
+      input.merchendiseWeight,
+      input.merchendiseweight,
+      input.merchandiseweight,
+      input.merchendisingWeight,
+      input.merchendising_weight,
+      input.weight,
+    ];
+  }
+
   async createItem(input: CreateItemInput): Promise<Item> {
     const categoryId = await this.getCategoryIdByName(input.category);
 
-    const rawWeight =
-      input.merchandiseWeight ??
-      input.merchandisingWeight ??
-      input.merchandise_weight ??
-      input.merchandising_weight ??
-      input.merchendiseWeight ??
-      input.merchendiseweight ??
-      input.merchandiseweight ??
-      input.merchendisingWeight ??
-      input.merchendising_weight ??
-      input.weight ??
-      input.totalCaseWeight ??
-      input.total_case_weight ??
-      input.caseWeight ??
-      input.case_weight ??
-      input.totalWeight ??
-      input.total_weight;
-
-    const merchandiseWeight =
-      rawWeight !== undefined && rawWeight !== null && String(rawWeight).trim() !== ''
-        ? String(rawWeight).trim()
-        : null;
+    const caseGroup = this.resolveWeightGroup(this.getCaseWeightValues(input));
+    const merchGroup = this.resolveWeightGroup(this.getMerchandiseWeightValues(input));
+    const merchandiseWeight = caseGroup.value ?? merchGroup.value ?? null;
 
     const effectiveBuyingPrice = input.buyingPrice ?? 0;
     const effectiveContents = input.contents ?? 1;
@@ -123,33 +144,27 @@ export class ItemService {
       categoryId = await this.getCategoryIdByName(input.category);
     }
 
-    const weightValues = [
-      input.merchandiseWeight,
-      input.merchandisingWeight,
-      input.merchandise_weight,
-      input.merchandising_weight,
-      input.merchendiseWeight,
-      input.merchendiseweight,
-      input.merchandiseweight,
-      input.merchendisingWeight,
-      input.merchendising_weight,
-      input.weight,
-      input.totalCaseWeight,
-      input.total_case_weight,
-      input.caseWeight,
-      input.case_weight,
-      input.totalWeight,
-      input.total_weight,
-    ];
-    const hasWeight = weightValues.some((v) => v !== undefined);
+    const caseGroup = this.resolveWeightGroup(this.getCaseWeightValues(input));
+    const merchGroup = this.resolveWeightGroup(this.getMerchandiseWeightValues(input));
+    const hasWeight = caseGroup.provided || merchGroup.provided;
 
     let merchandiseWeight: string | null | undefined = undefined;
     if (hasWeight) {
-      const rawWeight = weightValues.find((v) => v !== undefined);
-      merchandiseWeight =
-        rawWeight !== undefined && rawWeight !== null && String(rawWeight).trim() !== ''
-          ? String(rawWeight).trim()
-          : null;
+      const existingNorm = (existingItem.merchandiseWeight || '').trim() || null;
+
+      if (caseGroup.provided && merchGroup.provided) {
+        if (caseGroup.value !== existingNorm && merchGroup.value === existingNorm) {
+          merchandiseWeight = caseGroup.value;
+        } else if (merchGroup.value !== existingNorm && caseGroup.value === existingNorm) {
+          merchandiseWeight = merchGroup.value;
+        } else {
+          merchandiseWeight = caseGroup.value ?? merchGroup.value ?? null;
+        }
+      } else if (caseGroup.provided) {
+        merchandiseWeight = caseGroup.value;
+      } else {
+        merchandiseWeight = merchGroup.value;
+      }
     }
 
     const itemData: Partial<Item> = {};

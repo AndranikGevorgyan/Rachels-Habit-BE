@@ -20,7 +20,12 @@ import {
   findTriggerByNameOrKey,
   findTriggerByActionAndMethod,
 } from '../constants/notification.constants';
-import { getUpcomingCutoffDate, getNextWeeklyOccurrence } from '../helpers/order.helper';
+import {
+  getUpcomingCutoffDate,
+  getNextWeeklyOccurrence,
+  normalizeWeekdayName,
+  extractNyWeekdayAndTime,
+} from '../helpers/order.helper';
 
 export interface EnrichedNotificationRule extends NotificationRule {
   header: string;
@@ -30,7 +35,7 @@ export interface EnrichedNotificationRule extends NotificationRule {
   scheduledFor: Date | null;
   isSent: boolean;
   scheduledNotificationId: string | null;
-  day: number;
+  day: number | string;
   hours: number;
   min: number;
   dayOfWeek?: string | null;
@@ -138,17 +143,23 @@ export class NotificationRuleService {
     let rawStr = typeof scheduledFor === 'string' ? scheduledFor.trim() : '';
     if (!rawStr && dateStr) {
       const cleanDate = dateStr.trim();
-      let cleanTime = (timeStr || '21:00').trim();
-      const amPmMatch = cleanTime.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+      let cleanTime = (timeStr || '21:00')
+        .trim()
+        .replace(/\s*(ET|EST|EDT)$/i, '')
+        .trim();
+      const amPmMatch = cleanTime.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)$/i);
       if (amPmMatch) {
         let hr = parseInt(amPmMatch[1], 10);
         const mn = amPmMatch[2];
-        const mer = amPmMatch[3].toUpperCase();
+        const sec = amPmMatch[3] || '00';
+        const mer = amPmMatch[4].toUpperCase();
         if (mer === 'PM' && hr < 12) hr += 12;
         if (mer === 'AM' && hr === 12) hr = 0;
-        cleanTime = `${String(hr).padStart(2, '0')}:${mn}:00`;
+        cleanTime = `${String(hr).padStart(2, '0')}:${mn}:${sec}`;
       } else if (/^\d{1,2}:\d{2}$/.test(cleanTime)) {
         cleanTime = `${cleanTime.padStart(5, '0')}:00`;
+      } else if (/^\d{1,2}:\d{2}:\d{2}$/.test(cleanTime)) {
+        cleanTime = cleanTime.length === 7 ? `0${cleanTime}` : cleanTime;
       }
       rawStr = `${cleanDate}T${cleanTime}`;
     }
@@ -170,34 +181,234 @@ export class NotificationRuleService {
     return isNaN(parsed.getTime()) ? null : parsed;
   }
 
+  private isScheduledAnnouncementRecord(item: ScheduledNotification): boolean {
+    const d = item.data as Record<string, unknown> | null;
+    if (!d) return false;
+
+    // Exclude per-event trigger queue rows created by notificationTriggerMiddleware
+    const hasSpecificRecipient =
+      (typeof d.userId === 'string' && d.userId.trim() !== '') ||
+      (typeof d.customerId === 'string' && d.customerId.trim() !== '') ||
+      (typeof d.targetUserId === 'string' && d.targetUserId.trim() !== '');
+    if (hasSpecificRecipient) return false;
+    if (d.type === 'order' || d.type === 'system') return false;
+
+    return (
+      d.type === 'weekly_scheduled_announcement' ||
+      d.type === 'one_time_scheduled_announcement' ||
+      typeof d.isRepeatable === 'boolean'
+    );
+  }
+
+  private pickPreferredLinkedNotification(
+    candidates: ScheduledNotification[],
+  ): ScheduledNotification | null {
+    const broadcastCandidates = candidates.filter((c) => this.isScheduledAnnouncementRecord(c));
+    if (broadcastCandidates.length === 0) return null;
+    const sorted = [...broadcastCandidates].sort((a, b) => {
+      const aPending = !a.isSent ? 1 : 0;
+      const bPending = !b.isSent ? 1 : 0;
+      if (aPending !== bPending) return bPending - aPending;
+
+      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+    });
+    return sorted[0];
+  }
+
+  private extractTriggerDayAndTime(trigger?: string | null): {
+    dayOfWeek: string | null;
+    time: string | null;
+  } {
+    if (!trigger) return { dayOfWeek: null, time: null };
+    const dayMatch = trigger.match(/\bEvery\s+([A-Za-z]+)/i);
+    const timeMatch = trigger.match(/\bat\s+(\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:AM|PM))?)/i);
+    return {
+      dayOfWeek: dayMatch ? normalizeWeekdayName(dayMatch[1]) || dayMatch[1] : null,
+      time: timeMatch ? timeMatch[1].trim() : null,
+    };
+  }
+
+  private classifyRuleKind(params: {
+    input: Partial<CreateNotificationRuleInput & UpdateNotificationRuleInput>;
+    dayOfWeekName?: string;
+    parsedScheduledFor: Date | null;
+    existing?: NotificationRule | null;
+    existingLinked?: ScheduledNotification | null;
+  }): 'weekly' | 'one_time' | 'trigger' {
+    const { input, dayOfWeekName, parsedScheduledFor, existing, existingLinked } = params;
+    const norm = (val?: string | null) => (typeof val === 'string' ? val.trim().toLowerCase() : '');
+
+    const scheduleStr = norm(input.schedule);
+    const modeStr = norm(input.mode);
+    const typeStr = norm(input.type);
+    const freqStr = norm(input.frequency);
+    const recStr = norm(input.recurrence);
+    const inputTriggerStr = norm(input.trigger);
+    const inputActionStr = norm(input.action);
+
+    const isScheduleRecurringStr = /recur|week|repeat/.test(scheduleStr);
+    const isScheduleOneTimeStr = /one[\s_-]*time|once|single/.test(scheduleStr);
+    const isFreqRecurring = /recur|week/.test(freqStr) || /recur|week/.test(recStr);
+    const isFreqOneTime = /one[\s_-]*time|once/.test(freqStr) || /one[\s_-]*time|once/.test(recStr);
+    const isModeRecurring = modeStr === 'weekly' || modeStr === 'recurring';
+    const isModeOneTime =
+      modeStr === 'one_time' ||
+      modeStr === 'one-time' ||
+      modeStr === 'datetime' ||
+      modeStr === 'once';
+
+    const isExistingScheduled = existing?.action === '/api/v1/scheduled-notifications';
+    const existingLinkedData = (existingLinked?.data as Record<string, unknown> | null) || {};
+    const existingLinkedIsWeekly =
+      existingLinkedData.type === 'weekly_scheduled_announcement' ||
+      existingLinkedData.isRepeatable === true ||
+      existingLinkedData.isRepeatable === 'true' ||
+      existingLinkedData.isRecurring === true ||
+      existingLinkedData.mode === 'weekly' ||
+      existingLinkedData.mode === 'recurring' ||
+      (typeof existingLinkedData.schedule === 'string' &&
+        /recur|week|repeat/i.test(existingLinkedData.schedule));
+    const existingLinkedIsOneTime =
+      existingLinkedData.type === 'one_time_scheduled_announcement' ||
+      existingLinkedData.isRepeatable === false;
+    const existingTriggerLooksWeekly = Boolean(
+      existing?.trigger?.toLowerCase().includes('weekly scheduled announcement') ||
+      existing?.trigger?.includes('Every '),
+    );
+    const existingIsWeekly =
+      isExistingScheduled &&
+      (existingLinkedIsWeekly || (!existingLinkedIsOneTime && existingTriggerLooksWeekly));
+    const existingIsOneTime = isExistingScheduled && !existingIsWeekly;
+
+    const matchedInputTrigger = input.trigger ? findTriggerByNameOrKey(input.trigger) : undefined;
+    const isMatchedEventTrigger = Boolean(
+      matchedInputTrigger && matchedInputTrigger.action !== '/api/v1/scheduled-notifications',
+    );
+    const isCustomNonScheduledAction = Boolean(
+      inputActionStr && inputActionStr !== '/api/v1/scheduled-notifications',
+    );
+    const isScheduledTriggerLabel =
+      inputTriggerStr.includes('one-time') ||
+      inputTriggerStr.includes('weekly scheduled announcement') ||
+      inputTriggerStr.includes('scheduled announcement');
+
+    const hasStrongScheduleSignal =
+      typeStr === 'schedule' ||
+      modeStr === 'scheduled' ||
+      inputActionStr === '/api/v1/scheduled-notifications' ||
+      isScheduleRecurringStr ||
+      isScheduleOneTimeStr ||
+      isModeRecurring ||
+      isModeOneTime ||
+      isFreqRecurring ||
+      isFreqOneTime ||
+      input.isRecurring === true ||
+      input.isRecurring === false ||
+      Boolean(dayOfWeekName);
+
+    const isExplicitEventTrigger =
+      typeStr === 'trigger' ||
+      modeStr === 'trigger' ||
+      (!hasStrongScheduleSignal &&
+        (isMatchedEventTrigger || isCustomNonScheduledAction) &&
+        !isScheduledTriggerLabel);
+
+    if (isExplicitEventTrigger) {
+      return 'trigger';
+    }
+
+    const isScheduleContext =
+      hasStrongScheduleSignal ||
+      isExistingScheduled ||
+      input.isRepeatable === false ||
+      isScheduledTriggerLabel ||
+      (!input.trigger && !input.action && (Boolean(parsedScheduledFor) || Boolean(input.date)));
+
+    if (!isScheduleContext) {
+      return 'trigger';
+    }
+
+    // Precedence for Schedule rules (Recurring vs One-Time):
+    // 1. Explicit `schedule` string ("Recurring" vs "One-time") takes top priority
+    if (isScheduleRecurringStr) return 'weekly';
+    if (isScheduleOneTimeStr) return 'one_time';
+
+    // 2. Explicit `isRecurring`, `mode`, `frequency`, or `recurrence`
+    if (input.isRecurring === true || isModeRecurring || isFreqRecurring) return 'weekly';
+    if (input.isRecurring === false || isModeOneTime || isFreqOneTime) return 'one_time';
+
+    // 3. Explicit `isRepeatable` boolean (within a Schedule context)
+    if (input.isRepeatable === true || modeStr === 'repeatable') return 'weekly';
+    if (input.isRepeatable === false) return 'one_time';
+
+    // 4. Explicit weekday provided in `day` or `dayOfWeek`
+    if (dayOfWeekName) return 'weekly';
+
+    // 5. Preserve existing rule kind on partial updates (e.g. editing title/time while form echoes scheduledFor)
+    if (existingIsWeekly) return 'weekly';
+    if (existingIsOneTime) return 'one_time';
+
+    // 6. Creation fallback when only type='Schedule' or date/scheduledFor was supplied
+    if (parsedScheduledFor || input.date) return 'one_time';
+    if (typeStr === 'schedule') return 'weekly';
+    return 'one_time';
+  }
+
   private enrichRule(
     rule: NotificationRule,
     linkedScheduled?: ScheduledNotification | null,
   ): EnrichedNotificationRule {
-    const linkedData = (linkedScheduled?.data as Record<string, unknown> | null) || {};
-    const isOneTime =
-      rule.action === '/api/v1/scheduled-notifications' &&
-      (Boolean(rule.trigger?.toLowerCase().includes('one-time')) ||
-        linkedData.isRepeatable === false ||
-        linkedData.type === 'one_time_scheduled_announcement');
+    const isScheduledAction = rule.action === '/api/v1/scheduled-notifications';
+    const broadcastLinked =
+      isScheduledAction && linkedScheduled && this.isScheduledAnnouncementRecord(linkedScheduled)
+        ? linkedScheduled
+        : null;
+    const linkedData = (broadcastLinked?.data as Record<string, unknown> | null) || {};
 
-    const isWeekly = rule.action === '/api/v1/scheduled-notifications' && !isOneTime;
+    const linkedIsWeekly =
+      linkedData.type === 'weekly_scheduled_announcement' ||
+      linkedData.isRepeatable === true ||
+      linkedData.isRepeatable === 'true' ||
+      linkedData.isRecurring === true ||
+      linkedData.mode === 'weekly' ||
+      linkedData.mode === 'recurring' ||
+      (typeof linkedData.schedule === 'string' && /recur|week|repeat/i.test(linkedData.schedule));
+
+    const linkedIsOneTime =
+      linkedData.type === 'one_time_scheduled_announcement' ||
+      linkedData.isRepeatable === false ||
+      linkedData.isRecurring === false;
+
+    const triggerLooksWeekly = Boolean(
+      rule.trigger?.toLowerCase().includes('weekly scheduled announcement') ||
+      rule.trigger?.includes('Every '),
+    );
+    const triggerLooksOneTime = Boolean(rule.trigger?.toLowerCase().includes('one-time'));
+
+    const isWeekly =
+      isScheduledAction &&
+      (linkedIsWeekly || (!linkedIsOneTime && (triggerLooksWeekly || !triggerLooksOneTime)));
+    const isOneTime = isScheduledAction && !isWeekly;
 
     const { day, hours, min } = this.decomposeDelay(rule.scheduleDelay, rule.scheduleUnit);
+    const triggerParsed = this.extractTriggerDayAndTime(rule.trigger);
 
-    const dayOfWeek =
-      typeof linkedData.dayOfWeek === 'string'
-        ? linkedData.dayOfWeek
-        : rule.trigger && rule.trigger.includes('Every ')
-          ? rule.trigger.split('Every ')[1]?.split(' ')[0] || null
-          : null;
+    const resolvedDayOfWeek = isWeekly
+      ? normalizeWeekdayName(linkedData.dayOfWeek) ||
+        triggerParsed.dayOfWeek ||
+        (broadcastLinked?.scheduledFor
+          ? extractNyWeekdayAndTime(new Date(broadcastLinked.scheduledFor)).dayOfWeek
+          : null)
+      : null;
 
-    const time =
-      typeof linkedData.time === 'string'
-        ? linkedData.time
-        : rule.trigger && rule.trigger.includes(' at ')
-          ? rule.trigger.split(' at ')[1]?.split(' ')[0] || null
-          : null;
+    const resolvedTime = isScheduledAction
+      ? typeof linkedData.time === 'string' && linkedData.time.trim()
+        ? linkedData.time.trim()
+        : triggerParsed.time ||
+          (isWeekly && broadcastLinked?.scheduledFor
+            ? extractNyWeekdayAndTime(new Date(broadcastLinked.scheduledFor)).time
+            : null)
+      : null;
 
     return {
       ...rule,
@@ -205,30 +416,35 @@ export class NotificationRuleService {
       description: rule.subtext,
       isRepeatable: !isOneTime,
       mode: isOneTime ? 'one_time' : isWeekly ? 'weekly' : 'repeatable',
-      scheduledFor: linkedScheduled?.scheduledFor || null,
-      isSent: linkedScheduled ? linkedScheduled.isSent : false,
-      scheduledNotificationId: linkedScheduled?.id || null,
-      day,
+      scheduledFor: broadcastLinked?.scheduledFor || null,
+      isSent: broadcastLinked ? broadcastLinked.isSent : false,
+      scheduledNotificationId: broadcastLinked?.id || null,
+      day: isWeekly && resolvedDayOfWeek ? resolvedDayOfWeek : day,
       hours,
       min,
-      dayOfWeek: dayOfWeek || null,
-      time: time || null,
+      dayOfWeek: resolvedDayOfWeek,
+      time: resolvedTime,
       schedule: isOneTime ? 'One-time' : isWeekly ? 'Recurring' : null,
-      type: rule.action === '/api/v1/scheduled-notifications' ? 'Schedule' : 'Trigger',
+      type: isScheduledAction ? 'Schedule' : 'Trigger',
     };
+  }
+
+  private async findAllLinkedScheduledNotifications(
+    ruleId: string,
+  ): Promise<ScheduledNotification[]> {
+    if (!this.scheduledNotificationRepository) return [];
+    const allScheduled = await this.scheduledNotificationRepository.getAll();
+    return allScheduled.filter((item) => {
+      const d = item.data as Record<string, unknown> | null;
+      return d && d.ruleId === ruleId && this.isScheduledAnnouncementRecord(item);
+    });
   }
 
   private async findLinkedScheduledNotification(
     ruleId: string,
   ): Promise<ScheduledNotification | null> {
-    if (!this.scheduledNotificationRepository) return null;
-    const allScheduled = await this.scheduledNotificationRepository.getAll();
-    return (
-      allScheduled.find((item) => {
-        const d = item.data as Record<string, unknown> | null;
-        return d && d.ruleId === ruleId;
-      }) || null
-    );
+    const matches = await this.findAllLinkedScheduledNotifications(ruleId);
+    return this.pickPreferredLinkedNotification(matches);
   }
 
   async createRule(input: CreateNotificationRuleInput): Promise<EnrichedNotificationRule> {
@@ -241,11 +457,7 @@ export class NotificationRuleService {
     let targetStatus = input.targetStatus || undefined;
     let category = input.category || undefined;
 
-    const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-    const isDayString =
-      typeof input.day === 'string' && WEEKDAYS.includes(input.day.trim().toLowerCase());
-    const dayOfWeekName =
-      input.dayOfWeek || (isDayString ? (input.day as string).trim() : undefined);
+    const dayOfWeekName = normalizeWeekdayName(input.dayOfWeek) || normalizeWeekdayName(input.day);
 
     const { scheduleDelay, scheduleUnit } = this.resolveDelayAndUnit(input);
     const parsedScheduledFor = this.parseScheduledDateTime(
@@ -254,41 +466,32 @@ export class NotificationRuleService {
       input.time,
     );
 
-    const isExplicitOneTime =
-      input.isRepeatable === false ||
-      input.mode === 'one_time' ||
-      input.mode === 'scheduled' ||
-      input.mode === 'datetime' ||
-      (typeof input.schedule === 'string' && input.schedule.toLowerCase().includes('one')) ||
-      Boolean(trigger?.toLowerCase().includes('one-time'));
+    const ruleKind = this.classifyRuleKind({
+      input,
+      dayOfWeekName,
+      parsedScheduledFor,
+    });
+    const isWeeklySchedule = ruleKind === 'weekly';
+    const isOneTime = ruleKind === 'one_time';
 
-    const isWeeklySchedule =
-      !isExplicitOneTime &&
-      (Boolean(dayOfWeekName) ||
-        (typeof input.schedule === 'string' && input.schedule.toLowerCase().includes('recur')) ||
-        input.mode === 'weekly' ||
-        (typeof input.type === 'string' &&
-          input.type.toLowerCase() === 'schedule' &&
-          !input.date &&
-          !parsedScheduledFor));
+    const derivedFromDate = parsedScheduledFor ? extractNyWeekdayAndTime(parsedScheduledFor) : null;
+    const weeklyDay = dayOfWeekName || derivedFromDate?.dayOfWeek || 'Sunday';
+    const weeklyTime =
+      (typeof input.time === 'string' && input.time.trim()) || derivedFromDate?.time || '12:00';
 
     if (isWeeklySchedule) {
       action = '/api/v1/scheduled-notifications';
       httpMethod = 'POST';
-      const cleanDay = dayOfWeekName
-        ? dayOfWeekName.charAt(0).toUpperCase() + dayOfWeekName.slice(1).toLowerCase()
-        : 'Sunday';
-      const cleanTime = (input.time || '12:00').trim();
-      trigger = trigger || `Weekly Scheduled Announcement (Every ${cleanDay} at ${cleanTime} ET)`;
+      trigger = `Weekly Scheduled Announcement (Every ${weeklyDay} at ${weeklyTime} ET)`;
+      targetStatus = undefined;
       category = category || 'deliveryReminders';
-    } else if (isExplicitOneTime && !action) {
+    } else if (isOneTime) {
       action = '/api/v1/scheduled-notifications';
       httpMethod = 'POST';
-      trigger = trigger || 'One-Time Scheduled Announcement (No Trigger)';
+      trigger = 'One-Time Scheduled Announcement (No Trigger)';
+      targetStatus = undefined;
       category = category || 'deliveryReminders';
-    }
-
-    if (trigger) {
+    } else if (trigger) {
       const matched = findTriggerByNameOrKey(trigger);
       if (matched) {
         action = action || matched.action;
@@ -310,13 +513,6 @@ export class NotificationRuleService {
       throw new BadRequestError('Unable to determine endpoint action for notification rule');
     }
 
-    const isOneTime =
-      isExplicitOneTime || (action === '/api/v1/scheduled-notifications' && !isWeeklySchedule);
-
-    if (isOneTime && !trigger) {
-      trigger = 'One-Time Scheduled Announcement (No Trigger)';
-    }
-
     const createdRule = await this.notificationRuleRepository.create({
       title: resolvedTitle,
       subtext: resolvedSubtext,
@@ -335,11 +531,7 @@ export class NotificationRuleService {
     let createdScheduled: ScheduledNotification | null = null;
     if (this.scheduledNotificationRepository) {
       if (isWeeklySchedule) {
-        const cleanDay = dayOfWeekName
-          ? dayOfWeekName.charAt(0).toUpperCase() + dayOfWeekName.slice(1).toLowerCase()
-          : 'Sunday';
-        const cleanTime = (input.time || '12:00').trim();
-        const scheduledForDate = getNextWeeklyOccurrence(cleanDay, cleanTime);
+        const scheduledForDate = getNextWeeklyOccurrence(weeklyDay, weeklyTime);
 
         createdScheduled = await this.scheduledNotificationRepository.create({
           title: resolvedTitle,
@@ -353,9 +545,12 @@ export class NotificationRuleService {
             category: createdRule.category || 'deliveryReminders',
             targetRole: 'customer',
             type: 'weekly_scheduled_announcement',
+            mode: 'weekly',
+            schedule: 'Recurring',
             isRepeatable: true,
-            dayOfWeek: cleanDay,
-            time: cleanTime,
+            isRecurring: true,
+            dayOfWeek: weeklyDay,
+            time: weeklyTime,
           },
         });
       } else if (isOneTime) {
@@ -393,7 +588,13 @@ export class NotificationRuleService {
             category: createdRule.category || 'deliveryReminders',
             targetRole: 'customer',
             type: 'one_time_scheduled_announcement',
+            mode: 'one_time',
+            schedule: 'One-time',
             isRepeatable: false,
+            isRecurring: false,
+            ...(typeof input.time === 'string' && input.time.trim()
+              ? { time: input.time.trim() }
+              : {}),
           },
         });
       }
@@ -409,15 +610,24 @@ export class NotificationRuleService {
     }
 
     const allScheduled = await this.scheduledNotificationRepository.getAll();
-    const byRuleId = new Map<string, ScheduledNotification>();
+    const groupedByRuleId = new Map<string, ScheduledNotification[]>();
     for (const item of allScheduled) {
+      if (!this.isScheduledAnnouncementRecord(item)) continue;
       const d = item.data as Record<string, unknown> | null;
-      if (d && typeof d.ruleId === 'string' && !byRuleId.has(d.ruleId)) {
-        byRuleId.set(d.ruleId, item);
+      if (d && typeof d.ruleId === 'string') {
+        const list = groupedByRuleId.get(d.ruleId) || [];
+        list.push(item);
+        groupedByRuleId.set(d.ruleId, list);
       }
     }
 
-    return rules.map((r) => this.enrichRule(r, byRuleId.get(r.id) || null));
+    return rules.map((r) => {
+      const linked =
+        r.action === '/api/v1/scheduled-notifications'
+          ? this.pickPreferredLinkedNotification(groupedByRuleId.get(r.id) || [])
+          : null;
+      return this.enrichRule(r, linked);
+    });
   }
 
   async getRuleById(id: string): Promise<EnrichedNotificationRule> {
@@ -425,7 +635,10 @@ export class NotificationRuleService {
     if (!rule) {
       throw new NotFoundError(`NotificationRule with ID ${id} not found`);
     }
-    const linked = await this.findLinkedScheduledNotification(id);
+    const linked =
+      rule.action === '/api/v1/scheduled-notifications'
+        ? await this.findLinkedScheduledNotification(id)
+        : null;
     return this.enrichRule(rule, linked);
   }
 
@@ -438,6 +651,10 @@ export class NotificationRuleService {
       throw new NotFoundError(`NotificationRule with ID ${id} not found`);
     }
 
+    let linkedScheduled = await this.findLinkedScheduledNotification(id);
+    const existingLinkedData = (linkedScheduled?.data as Record<string, unknown> | null) || {};
+    const existingTriggerParsed = this.extractTriggerDayAndTime(existing.trigger);
+
     const resolvedTitle = input.title ?? input.header;
     const resolvedSubtext = input.subtext ?? input.description ?? input.body;
     const { scheduleDelay, scheduleUnit } = this.resolveDelayAndUnit(input);
@@ -446,6 +663,18 @@ export class NotificationRuleService {
       input.date,
       input.time,
     );
+
+    const dayOfWeekName = normalizeWeekdayName(input.dayOfWeek) || normalizeWeekdayName(input.day);
+
+    const ruleKind = this.classifyRuleKind({
+      input,
+      dayOfWeekName,
+      parsedScheduledFor,
+      existing,
+      existingLinked: linkedScheduled,
+    });
+    const isWeeklySchedule = ruleKind === 'weekly';
+    const isNowOneTime = ruleKind === 'one_time';
 
     let action = input.action !== undefined ? input.action || undefined : existing.action;
     let httpMethod =
@@ -461,61 +690,50 @@ export class NotificationRuleService {
     let category =
       input.category !== undefined ? input.category || undefined : existing.category || undefined;
 
-    if (input.trigger) {
+    const fallbackDateForWeekly = parsedScheduledFor || linkedScheduled?.scheduledFor || null;
+    const derivedFromDate = fallbackDateForWeekly
+      ? extractNyWeekdayAndTime(new Date(fallbackDateForWeekly))
+      : null;
+
+    const weeklyDay =
+      dayOfWeekName ||
+      normalizeWeekdayName(existingLinkedData.dayOfWeek) ||
+      existingTriggerParsed.dayOfWeek ||
+      derivedFromDate?.dayOfWeek ||
+      'Sunday';
+
+    const weeklyTime =
+      (typeof input.time === 'string' && input.time.trim()) ||
+      (typeof existingLinkedData.time === 'string' && existingLinkedData.time.trim()) ||
+      existingTriggerParsed.time ||
+      derivedFromDate?.time ||
+      '12:00';
+
+    if (isWeeklySchedule) {
+      action = '/api/v1/scheduled-notifications';
+      httpMethod = 'POST';
+      trigger = `Weekly Scheduled Announcement (Every ${weeklyDay} at ${weeklyTime} ET)`;
+      targetStatus = undefined;
+      category = category || 'deliveryReminders';
+    } else if (isNowOneTime) {
+      action = '/api/v1/scheduled-notifications';
+      httpMethod = 'POST';
+      trigger = 'One-Time Scheduled Announcement (No Trigger)';
+      targetStatus = undefined;
+      category = category || 'deliveryReminders';
+    } else if (input.trigger) {
       const matched = findTriggerByNameOrKey(input.trigger);
       if (matched) {
         action = input.action || matched.action;
         httpMethod = input.httpMethod ? input.httpMethod.toUpperCase() : matched.httpMethod;
         trigger = matched.name;
-        if (input.targetStatus === undefined && matched.targetStatus) {
+        if (input.targetStatus === undefined) {
           targetStatus = matched.targetStatus;
         }
         if (input.category === undefined && matched.category) {
           category = matched.category;
         }
       }
-    }
-
-    const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-    const isDayString =
-      typeof input.day === 'string' && WEEKDAYS.includes(input.day.trim().toLowerCase());
-    const dayOfWeekName =
-      input.dayOfWeek || (isDayString ? (input.day as string).trim() : undefined);
-
-    const isExplicitOneTime =
-      input.isRepeatable === false ||
-      input.mode === 'one_time' ||
-      input.mode === 'scheduled' ||
-      input.mode === 'datetime' ||
-      (typeof input.schedule === 'string' && input.schedule.toLowerCase().includes('one')) ||
-      Boolean(parsedScheduledFor);
-
-    const isWeeklySchedule =
-      !isExplicitOneTime &&
-      (Boolean(dayOfWeekName) ||
-        (typeof input.schedule === 'string' && input.schedule.toLowerCase().includes('recur')) ||
-        input.mode === 'weekly' ||
-        (typeof input.type === 'string' &&
-          input.type.toLowerCase() === 'schedule' &&
-          !input.date &&
-          !parsedScheduledFor) ||
-        (existing.action === '/api/v1/scheduled-notifications' &&
-          Boolean(existing.trigger?.includes('Weekly Scheduled Announcement'))));
-
-    if (isWeeklySchedule) {
-      action = '/api/v1/scheduled-notifications';
-      httpMethod = 'POST';
-      const cleanDay = dayOfWeekName
-        ? dayOfWeekName.charAt(0).toUpperCase() + dayOfWeekName.slice(1).toLowerCase()
-        : 'Sunday';
-      const cleanTime = (input.time || '12:00').trim();
-      trigger =
-        input.trigger || `Weekly Scheduled Announcement (Every ${cleanDay} at ${cleanTime} ET)`;
-      category = category || 'deliveryReminders';
-    } else if (isExplicitOneTime) {
-      action = '/api/v1/scheduled-notifications';
-      httpMethod = 'POST';
-      trigger = input.trigger || 'One-Time Scheduled Announcement (No Trigger)';
     }
 
     const updateData: Partial<NotificationRule> = {
@@ -528,7 +746,11 @@ export class NotificationRuleService {
       ...(scheduleDelay !== undefined ? { scheduleDelay } : {}),
       ...(scheduleUnit !== undefined ? { scheduleUnit } : {}),
       ...(input.iconUrl !== undefined ? { iconUrl: input.iconUrl } : {}),
-      ...(targetStatus !== undefined ? { targetStatus } : {}),
+      ...(isWeeklySchedule || isNowOneTime
+        ? { targetStatus: null }
+        : targetStatus !== undefined
+          ? { targetStatus }
+          : {}),
       ...(category !== undefined ? { category } : {}),
       ...(input.notificationCode !== undefined ? { notificationCode: input.notificationCode } : {}),
     };
@@ -538,37 +760,28 @@ export class NotificationRuleService {
       throw new NotFoundError(`NotificationRule with ID ${id} not found`);
     }
 
-    let linkedScheduled = await this.findLinkedScheduledNotification(id);
-    const isNowOneTime =
-      !isWeeklySchedule &&
-      (updated.action === '/api/v1/scheduled-notifications' ||
-        Boolean(updated.trigger?.toLowerCase().includes('one-time')) ||
-        isExplicitOneTime);
-
     if (this.scheduledNotificationRepository) {
       if (isWeeklySchedule) {
-        const cleanDay = dayOfWeekName
-          ? dayOfWeekName.charAt(0).toUpperCase() + dayOfWeekName.slice(1).toLowerCase()
-          : (linkedScheduled?.data as Record<string, unknown> | null)?.dayOfWeek
-            ? String((linkedScheduled?.data as Record<string, unknown>).dayOfWeek)
-            : 'Sunday';
-        const rawTime =
-          input.time || (linkedScheduled?.data as Record<string, unknown> | null)?.time || '12:00';
-        const cleanTime = String(rawTime).trim();
-        const nextScheduledFor = getNextWeeklyOccurrence(cleanDay, cleanTime);
+        const nextScheduledFor = getNextWeeklyOccurrence(weeklyDay, weeklyTime);
 
-        const mergedData = {
-          ...((linkedScheduled?.data as Record<string, unknown>) || {}),
+        const mergedData: Record<string, unknown> = {
+          ...existingLinkedData,
           ruleId: updated.id,
           notificationCode: updated.notificationCode,
           iconUrl: updated.iconUrl || null,
           imageUrl: updated.iconUrl || null,
           category: updated.category || 'deliveryReminders',
-          targetRole: 'customer',
+          targetRole:
+            typeof existingLinkedData.targetRole === 'string'
+              ? existingLinkedData.targetRole
+              : 'customer',
           type: 'weekly_scheduled_announcement',
+          mode: 'weekly',
+          schedule: 'Recurring',
           isRepeatable: true,
-          dayOfWeek: cleanDay,
-          time: cleanTime,
+          isRecurring: true,
+          dayOfWeek: weeklyDay,
+          time: weeklyTime,
         };
 
         if (linkedScheduled) {
@@ -608,21 +821,34 @@ export class NotificationRuleService {
           }
         }
 
-        const mergedData = {
-          ...((linkedScheduled?.data as Record<string, unknown>) || {}),
+        const { dayOfWeek: _removedDayOfWeek, ...cleanedExistingData } = existingLinkedData;
+        void _removedDayOfWeek;
+
+        const mergedData: Record<string, unknown> = {
+          ...cleanedExistingData,
           ruleId: updated.id,
           notificationCode: updated.notificationCode,
           iconUrl: updated.iconUrl || null,
           imageUrl: updated.iconUrl || null,
           category: updated.category || 'deliveryReminders',
-          targetRole: 'customer',
+          targetRole:
+            typeof existingLinkedData.targetRole === 'string'
+              ? existingLinkedData.targetRole
+              : 'customer',
           type: 'one_time_scheduled_announcement',
+          mode: 'one_time',
+          schedule: 'One-time',
           isRepeatable: false,
+          isRecurring: false,
+          ...(typeof input.time === 'string' && input.time.trim()
+            ? { time: input.time.trim() }
+            : {}),
         };
 
         if (linkedScheduled) {
           const shouldResetSent =
-            parsedScheduledFor !== null && parsedScheduledFor.getTime() > Date.now();
+            nextScheduledFor.getTime() > Date.now() ||
+            existingLinkedData.type === 'weekly_scheduled_announcement';
           linkedScheduled = await this.scheduledNotificationRepository.update(linkedScheduled.id, {
             title: updated.title,
             body: updated.subtext,
@@ -649,9 +875,9 @@ export class NotificationRuleService {
 
   async deleteRule(id: string): Promise<void> {
     if (this.scheduledNotificationRepository) {
-      const linked = await this.findLinkedScheduledNotification(id);
-      if (linked) {
-        await this.scheduledNotificationRepository.delete([linked.id]);
+      const linkedList = await this.findAllLinkedScheduledNotifications(id);
+      if (linkedList.length > 0) {
+        await this.scheduledNotificationRepository.delete(linkedList.map((item) => item.id));
       }
     }
     const deleted = await this.notificationRuleRepository.delete(id);

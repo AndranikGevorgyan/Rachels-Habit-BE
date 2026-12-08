@@ -71,6 +71,16 @@ export const changePasswordSchema = z.object({
   }),
 });
 
+export const refreshTokenSchema = z.object({
+  body: z
+    .object({
+      refreshToken: z.string().min(1).optional(),
+      refresh_token: z.string().min(1).optional(),
+    })
+    .optional()
+    .default({}),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>['body'];
 export type LoginInput = z.infer<typeof loginSchema>['body'];
 export type SocialLoginInput = z.infer<typeof socialLoginSchema>['body'];
@@ -79,3 +89,4 @@ export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>['body'];
 export type SendSignupVerificationInput = z.infer<typeof sendSignupVerificationSchema>['body'];
 export type VerifyAuthCodeInput = z.infer<typeof verifyAuthCodeSchema>['body'];
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>['body'];
+export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>['body'];

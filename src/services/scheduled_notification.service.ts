@@ -6,7 +6,12 @@ import { IUserRepository } from '../interfaces/repositories/user.repository.inte
 import { IUserNotificationRepository } from '../interfaces/repositories/user_notification.repository.interface';
 import { NotFoundError } from '../shared/errors/app-error';
 import { db } from '../db/connection';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, inArray } from 'drizzle-orm';
+import {
+  extractNyWeekdayAndTime,
+  getNextWeeklyOccurrence,
+  normalizeWeekdayName,
+} from '../helpers/order.helper';
 
 export class ScheduledNotificationService {
   private isProcessing = false;
@@ -36,6 +41,48 @@ export class ScheduledNotificationService {
     return notification;
   }
 
+  private isRecurringWeeklyData(rawData: Record<string, unknown>): boolean {
+    if (
+      rawData.isRepeatable === true ||
+      rawData.isRepeatable === 'true' ||
+      rawData.isRecurring === true ||
+      rawData.isRecurring === 'true' ||
+      rawData.type === 'weekly_scheduled_announcement' ||
+      rawData.mode === 'weekly' ||
+      rawData.mode === 'recurring'
+    ) {
+      return true;
+    }
+    if (typeof rawData.schedule === 'string' && /recur|week|repeat/i.test(rawData.schedule)) {
+      return true;
+    }
+    return false;
+  }
+
+  private computeNextWeeklyOccurrence(
+    currentScheduledFor: Date,
+    rawData: Record<string, unknown>,
+  ): Date {
+    const dayOfWeek = normalizeWeekdayName(rawData.dayOfWeek);
+    const timeStr =
+      typeof rawData.time === 'string' && rawData.time.trim() ? rawData.time.trim() : undefined;
+    // Reference point strictly after both now and the scheduled time so we always advance to the next future week
+    const referenceNow = new Date(
+      Math.max(Date.now(), new Date(currentScheduledFor).getTime()) + 60_000,
+    );
+
+    if (dayOfWeek) {
+      return getNextWeeklyOccurrence(
+        dayOfWeek,
+        timeStr || extractNyWeekdayAndTime(new Date(currentScheduledFor)).time,
+        referenceNow,
+      );
+    }
+
+    const derived = extractNyWeekdayAndTime(new Date(currentScheduledFor));
+    return getNextWeeklyOccurrence(derived.dayOfWeek, timeStr || derived.time, referenceNow);
+  }
+
   async update(
     id: string,
     payload: {
@@ -45,12 +92,19 @@ export class ScheduledNotificationService {
       iconUrl?: string | null;
       category?: string | null;
       targetRole?: string;
+      isRecurring?: boolean;
+      dayOfWeek?: string;
+      time?: string;
       data?: Record<string, unknown>;
     },
   ): Promise<ScheduledNotification> {
     const existing = await this.getById(id);
     const existingData = (existing.data as Record<string, unknown>) || {};
-    const mergedData = {
+    const existingIsRecurring = this.isRecurringWeeklyData(existingData);
+    const nextIsRecurring =
+      payload.isRecurring !== undefined ? payload.isRecurring : existingIsRecurring;
+
+    const mergedData: Record<string, unknown> = {
       ...existingData,
       ...(payload.data || {}),
       ...(payload.iconUrl !== undefined ? { iconUrl: payload.iconUrl } : {}),
@@ -58,13 +112,55 @@ export class ScheduledNotificationService {
       ...(payload.targetRole ? { targetRole: payload.targetRole } : {}),
     };
 
-    const shouldResetSent =
+    let resolvedScheduledFor = payload.scheduledFor;
+    let shouldResetSent =
       payload.scheduledFor instanceof Date && payload.scheduledFor.getTime() > Date.now();
+
+    if (nextIsRecurring) {
+      const refDate = payload.scheduledFor || existing.scheduledFor;
+      const derived = extractNyWeekdayAndTime(new Date(refDate));
+      const cleanDay =
+        normalizeWeekdayName(payload.dayOfWeek) ||
+        normalizeWeekdayName(existingData.dayOfWeek) ||
+        derived.dayOfWeek;
+      const cleanTime =
+        payload.time ||
+        (typeof existingData.time === 'string' && existingData.time.trim()) ||
+        derived.time;
+
+      mergedData.type = 'weekly_scheduled_announcement';
+      mergedData.mode = 'weekly';
+      mergedData.schedule = 'Recurring';
+      mergedData.isRepeatable = true;
+      mergedData.isRecurring = true;
+      mergedData.dayOfWeek = cleanDay;
+      mergedData.time = cleanTime;
+
+      if (
+        payload.isRecurring === true ||
+        payload.dayOfWeek !== undefined ||
+        payload.time !== undefined ||
+        existing.isSent
+      ) {
+        resolvedScheduledFor = getNextWeeklyOccurrence(cleanDay, cleanTime);
+        shouldResetSent = true;
+      }
+    } else if (payload.isRecurring === false) {
+      delete mergedData.dayOfWeek;
+      mergedData.type = 'one_time_scheduled_announcement';
+      mergedData.mode = 'one_time';
+      mergedData.schedule = 'One-time';
+      mergedData.isRepeatable = false;
+      mergedData.isRecurring = false;
+      if (payload.time) {
+        mergedData.time = payload.time;
+      }
+    }
 
     const updated = await this.notificationRepository.update(id, {
       ...(payload.title ? { title: payload.title } : {}),
       ...(payload.body ? { body: payload.body } : {}),
-      ...(payload.scheduledFor ? { scheduledFor: payload.scheduledFor } : {}),
+      ...(resolvedScheduledFor ? { scheduledFor: resolvedScheduledFor } : {}),
       ...(shouldResetSent ? { isSent: false } : {}),
       data: mergedData,
     });
@@ -91,8 +187,11 @@ export class ScheduledNotificationService {
       let dispatchedCount = 0;
 
       for (const notification of pending) {
+        const rawData = (notification.data as Record<string, unknown>) || {};
+        const isRecurringWeekly = this.isRecurringWeeklyData(rawData);
+        let rescheduled = false;
+
         try {
-          const rawData = (notification.data as Record<string, unknown>) || {};
           const targetUserId =
             (typeof rawData.userId === 'string' && rawData.userId) ||
             (typeof rawData.customerId === 'string' && rawData.customerId) ||
@@ -215,7 +314,7 @@ export class ScheduledNotificationService {
               })
               .from(users)
               .innerJoin(roles, eq(users.roleId, roles.id))
-              .where(and(eq(users.isBlocked, false), eq(users.status, 'regular')));
+              .where(and(eq(users.isBlocked, false), inArray(users.status, ['regular', 'active'])));
 
             if (targetRoleName !== 'all') {
               roleUsersQuery = db
@@ -230,7 +329,7 @@ export class ScheduledNotificationService {
                   and(
                     eq(roles.name, targetRoleName),
                     eq(users.isBlocked, false),
-                    eq(users.status, 'regular'),
+                    inArray(users.status, ['regular', 'active']),
                   ),
                 );
             }
@@ -284,16 +383,16 @@ export class ScheduledNotificationService {
             }
           }
 
-          const isRecurringWeekly =
-            rawData.isRepeatable === true || rawData.type === 'weekly_scheduled_announcement';
-
           if (isRecurringWeekly) {
-            const currentSchedTime = new Date(notification.scheduledFor).getTime();
-            const nextSched = new Date(currentSchedTime + 7 * 24 * 60 * 60 * 1000);
+            const nextSched = this.computeNextWeeklyOccurrence(
+              new Date(notification.scheduledFor),
+              rawData,
+            );
             await this.notificationRepository.update(notification.id, {
               scheduledFor: nextSched,
               isSent: false,
             });
+            rescheduled = true;
             logger.info(
               `Recurring weekly notification ${notification.id} dispatched and rescheduled for ${nextSched.toISOString()}.`,
             );
@@ -305,6 +404,26 @@ export class ScheduledNotificationService {
           logger.error(
             `Error processing scheduled notification ${notification.id}: ${(itemError as Error).message}`,
           );
+          // Never leave a recurring weekly notification permanently stuck as isSent=true after a transient error
+          if (isRecurringWeekly && !rescheduled) {
+            try {
+              const nextSched = this.computeNextWeeklyOccurrence(
+                new Date(notification.scheduledFor),
+                rawData,
+              );
+              await this.notificationRepository.update(notification.id, {
+                scheduledFor: nextSched,
+                isSent: false,
+              });
+              logger.warn(
+                `Recurring weekly notification ${notification.id} rescheduled for ${nextSched.toISOString()} despite dispatch error.`,
+              );
+            } catch (reschedErr: unknown) {
+              logger.error(
+                `Failed to reschedule recurring notification ${notification.id}: ${(reschedErr as Error).message}`,
+              );
+            }
+          }
         }
       }
 

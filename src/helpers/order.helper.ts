@@ -181,46 +181,138 @@ export function getUpcomingCutoffDate(now: Date = new Date()): Date {
   return new Date(`${sunYear}-${sunMonth}-${sunDay}T21:00:00${isoOffset}`);
 }
 
+const WEEKDAY_INDEX_MAP: Record<string, number> = {
+  sunday: 0,
+  sun: 0,
+  monday: 1,
+  mon: 1,
+  tuesday: 2,
+  tue: 2,
+  tues: 2,
+  wednesday: 3,
+  wed: 3,
+  thursday: 4,
+  thu: 4,
+  thur: 4,
+  thurs: 4,
+  friday: 5,
+  fri: 5,
+  saturday: 6,
+  sat: 6,
+};
+
+const CANONICAL_WEEKDAYS = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+] as const;
+
+export function normalizeWeekdayName(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const cleaned = value
+    .trim()
+    .toLowerCase()
+    .replace(/^every\s+/i, '')
+    .trim();
+  if (!cleaned) return undefined;
+  const idx = WEEKDAY_INDEX_MAP[cleaned];
+  return idx !== undefined ? CANONICAL_WEEKDAYS[idx] : undefined;
+}
+
+export function extractNyWeekdayAndTime(date: Date): { dayOfWeek: string; time: string } {
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    weekday: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  const parts = formatter.formatToParts(date);
+  const getPart = (type: string) => parts.find((p) => p.type === type)?.value || '';
+  const weekday = normalizeWeekdayName(getPart('weekday')) || 'Sunday';
+  const hour = String(parseInt(getPart('hour'), 10) % 24).padStart(2, '0');
+  const minute = getPart('minute').padStart(2, '0');
+  return { dayOfWeek: weekday, time: `${hour}:${minute}` };
+}
+
+function resolveNyWallClockDate(
+  year: number,
+  monthIndex: number,
+  day: number,
+  hour: number,
+  minute: number,
+): Date {
+  const yStr = String(year);
+  const mStr = String(monthIndex + 1).padStart(2, '0');
+  const dStr = String(day).padStart(2, '0');
+  const hStr = String(hour).padStart(2, '0');
+  const minStr = String(minute).padStart(2, '0');
+
+  const getOffsetAt = (probe: Date): string => {
+    const offsetParts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/New_York',
+      timeZoneName: 'longOffset',
+    }).formatToParts(probe);
+    const tzOffsetRaw = offsetParts.find((p) => p.type === 'timeZoneName')?.value || 'GMT-05:00';
+    return tzOffsetRaw.replace('GMT', '') || '-05:00';
+  };
+
+  // Approximate UTC moment for ET (+5h) to determine initial EST/EDT offset, then refine once
+  const approxUtc = new Date(Date.UTC(year, monthIndex, day, hour + 5, minute, 0));
+  const offset1 = getOffsetAt(approxUtc);
+  const candidate1 = new Date(`${yStr}-${mStr}-${dStr}T${hStr}:${minStr}:00${offset1}`);
+  const offset2 = getOffsetAt(candidate1);
+  if (offset2 !== offset1) {
+    return new Date(`${yStr}-${mStr}-${dStr}T${hStr}:${minStr}:00${offset2}`);
+  }
+  return candidate1;
+}
+
 export function getNextWeeklyOccurrence(
   dayNameOrIndex: string | number,
   timeStr: string = '12:00',
   now: Date = new Date(),
 ): Date {
-  const daysMap: Record<string, number> = {
-    sunday: 0,
-    sun: 0,
-    monday: 1,
-    mon: 1,
-    tuesday: 2,
-    tue: 2,
-    wednesday: 3,
-    wed: 3,
-    thursday: 4,
-    thu: 4,
-    friday: 5,
-    fri: 5,
-    saturday: 6,
-    sat: 6,
-  };
-
   let targetDay: number | undefined;
   if (typeof dayNameOrIndex === 'number') {
     targetDay = Math.abs(Math.floor(dayNameOrIndex)) % 7;
   } else if (typeof dayNameOrIndex === 'string') {
-    const clean = dayNameOrIndex.trim().toLowerCase();
-    targetDay = daysMap[clean] !== undefined ? daysMap[clean] : parseInt(clean, 10);
+    const clean = dayNameOrIndex
+      .trim()
+      .toLowerCase()
+      .replace(/^every\s+/i, '')
+      .trim();
+    targetDay =
+      WEEKDAY_INDEX_MAP[clean] !== undefined ? WEEKDAY_INDEX_MAP[clean] : parseInt(clean, 10);
   }
   if (targetDay === undefined || isNaN(targetDay)) targetDay = 0; // Default to Sunday
 
   let [hr, mn] = [12, 0];
-  const amPmMatch = (timeStr || '12:00').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
-  if (amPmMatch) {
-    hr = parseInt(amPmMatch[1], 10);
-    mn = parseInt(amPmMatch[2], 10);
-    const mer = amPmMatch[3] ? amPmMatch[3].toUpperCase() : null;
+  const cleanedTime = (timeStr || '12:00')
+    .trim()
+    .replace(/\s*(ET|EST|EDT)$/i, '')
+    .trim();
+  const fullTimeMatch = cleanedTime.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i);
+  const hourOnlyMatch = cleanedTime.match(/^(\d{1,2})\s*(AM|PM)$/i);
+  if (fullTimeMatch) {
+    hr = parseInt(fullTimeMatch[1], 10);
+    mn = parseInt(fullTimeMatch[2], 10);
+    const mer = fullTimeMatch[3] ? fullTimeMatch[3].toUpperCase() : null;
+    if (mer === 'PM' && hr < 12) hr += 12;
+    if (mer === 'AM' && hr === 12) hr = 0;
+  } else if (hourOnlyMatch) {
+    hr = parseInt(hourOnlyMatch[1], 10);
+    mn = 0;
+    const mer = hourOnlyMatch[2].toUpperCase();
     if (mer === 'PM' && hr < 12) hr += 12;
     if (mer === 'AM' && hr === 12) hr = 0;
   }
+  hr = Math.max(0, Math.min(23, isNaN(hr) ? 12 : hr));
+  mn = Math.max(0, Math.min(59, isNaN(mn) ? 0 : mn));
 
   const formatter = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/New_York',
@@ -228,7 +320,7 @@ export function getNextWeeklyOccurrence(
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
-    hour12: false,
+    hourCycle: 'h23',
     weekday: 'short',
   });
 
@@ -253,38 +345,28 @@ export function getNextWeeklyOccurrence(
   const diff = (targetDay - currentDay + 7) % 7;
 
   const targetDateObj = new Date(Date.UTC(year, month, day + diff));
-  const yStr = targetDateObj.getUTCFullYear();
-  const mStr = String(targetDateObj.getUTCMonth() + 1).padStart(2, '0');
-  const dStr = String(targetDateObj.getUTCDate()).padStart(2, '0');
-  const hStr = String(hr).padStart(2, '0');
-  const minStr = String(mn).padStart(2, '0');
-
-  const probeUtc = new Date(
-    Date.UTC(yStr, targetDateObj.getUTCMonth(), targetDateObj.getUTCDate(), hr, mn, 0),
+  let candidate = resolveNyWallClockDate(
+    targetDateObj.getUTCFullYear(),
+    targetDateObj.getUTCMonth(),
+    targetDateObj.getUTCDate(),
+    hr,
+    mn,
   );
-  const offsetParts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/New_York',
-    timeZoneName: 'longOffset',
-  }).formatToParts(probeUtc);
-  const tzOffsetRaw = offsetParts.find((p) => p.type === 'timeZoneName')?.value || 'GMT-05:00';
-  const isoOffset = tzOffsetRaw.replace('GMT', '') || '-05:00';
-
-  let candidate = new Date(`${yStr}-${mStr}-${dStr}T${hStr}:${minStr}:00${isoOffset}`);
   if (candidate.getTime() <= now.getTime()) {
-    const nextWeekObj = new Date(targetDateObj.getTime() + 7 * 86400000);
-    const ny2 = nextWeekObj.getUTCFullYear();
-    const nm2 = String(nextWeekObj.getUTCMonth() + 1).padStart(2, '0');
-    const nd2 = String(nextWeekObj.getUTCDate()).padStart(2, '0');
-    const probeUtc2 = new Date(
-      Date.UTC(ny2, nextWeekObj.getUTCMonth(), nextWeekObj.getUTCDate(), hr, mn, 0),
+    const nextWeekObj = new Date(
+      Date.UTC(
+        targetDateObj.getUTCFullYear(),
+        targetDateObj.getUTCMonth(),
+        targetDateObj.getUTCDate() + 7,
+      ),
     );
-    const offsetParts2 = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'America/New_York',
-      timeZoneName: 'longOffset',
-    }).formatToParts(probeUtc2);
-    const tzOffsetRaw2 = offsetParts2.find((p) => p.type === 'timeZoneName')?.value || 'GMT-05:00';
-    const isoOffset2 = tzOffsetRaw2.replace('GMT', '') || '-05:00';
-    candidate = new Date(`${ny2}-${nm2}-${nd2}T${hStr}:${minStr}:00${isoOffset2}`);
+    candidate = resolveNyWallClockDate(
+      nextWeekObj.getUTCFullYear(),
+      nextWeekObj.getUTCMonth(),
+      nextWeekObj.getUTCDate(),
+      hr,
+      mn,
+    );
   }
 
   return candidate;

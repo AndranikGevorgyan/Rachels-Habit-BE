@@ -13,6 +13,7 @@ export class AuthController {
       data: {
         user: result.user,
         token: result.token,
+        refreshToken: result.refreshToken,
       },
     });
   };
@@ -25,6 +26,7 @@ export class AuthController {
       data: {
         user: result.user,
         token: result.token,
+        refreshToken: result.refreshToken,
       },
     });
   };
@@ -37,15 +39,49 @@ export class AuthController {
       data: {
         user: result.user,
         token: result.token,
+        refreshToken: result.refreshToken,
+      },
+    });
+  };
+
+  refreshToken = async (req: Request, res: Response): Promise<void> => {
+    const bodyRefreshToken = req.body?.refreshToken || req.body?.refresh_token;
+    const headerRefreshToken =
+      typeof req.headers['x-refresh-token'] === 'string'
+        ? req.headers['x-refresh-token']
+        : undefined;
+    const authHeader = req.headers.authorization;
+    const accessToken =
+      authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : undefined;
+
+    const result = await this.authService.refreshSession({
+      refreshToken: bodyRefreshToken || headerRefreshToken,
+      accessToken,
+    });
+
+    res.status(200).json({
+      status: 'success',
+      data: {
+        user: result.user,
+        token: result.token,
+        refreshToken: result.refreshToken,
       },
     });
   };
 
   logout = async (req: Request, res: Response): Promise<void> => {
     const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.split(' ')[1];
-      await this.authService.logout(token);
+    const accessToken =
+      authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : undefined;
+    const refreshToken =
+      req.body?.refreshToken ||
+      req.body?.refresh_token ||
+      (typeof req.headers['x-refresh-token'] === 'string'
+        ? req.headers['x-refresh-token']
+        : undefined);
+
+    if (accessToken || refreshToken) {
+      await this.authService.logout(accessToken, refreshToken);
     }
 
     res.status(200).json({

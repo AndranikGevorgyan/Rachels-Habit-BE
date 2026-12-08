@@ -1,6 +1,27 @@
 import { z } from 'zod';
+import { normalizeWeekdayName } from '../helpers/order.helper';
 
-const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const CANONICAL_WEEKDAYS = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
+
+const VALID_MODES = [
+  'repeatable',
+  'trigger',
+  'weekly',
+  'recurring',
+  'one_time',
+  'one-time',
+  'once',
+  'scheduled',
+  'datetime',
+] as const;
 
 const numericField = z
   .union([z.number(), z.string()])
@@ -20,12 +41,73 @@ const dayField = z
     if (val === undefined || val === null || val === '' || val === 'Select') return undefined;
     if (typeof val === 'number') return Math.max(0, Math.floor(val));
     const trimmed = String(val).trim();
-    if (WEEKDAYS.includes(trimmed.toLowerCase())) {
-      return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
-    }
+    const weekday = normalizeWeekdayName(trimmed);
+    if (weekday) return weekday;
     const parsed = Number(trimmed);
     return isNaN(parsed) ? trimmed : Math.max(0, Math.floor(parsed));
   });
+
+const dayOfWeekField = z
+  .union([z.string(), z.number()])
+  .optional()
+  .nullable()
+  .transform((val) => {
+    if (val === undefined || val === null || val === '' || val === 'Select') return undefined;
+    if (typeof val === 'number') {
+      return CANONICAL_WEEKDAYS[Math.abs(Math.floor(val)) % 7];
+    }
+    const trimmed = String(val).trim();
+    return normalizeWeekdayName(trimmed) || trimmed;
+  });
+
+const modeField = z
+  .string()
+  .optional()
+  .nullable()
+  .transform((val) => {
+    if (val === undefined || val === null || val.trim() === '') return undefined;
+    return val.trim().toLowerCase();
+  })
+  .refine((val) => val === undefined || (VALID_MODES as readonly string[]).includes(val), {
+    message: `mode must be one of: ${VALID_MODES.join(', ')}`,
+  });
+
+const optionalIconUrl = z.preprocess(
+  (val) => (typeof val === 'string' && val.trim() === '' ? null : val),
+  z.string().url('Invalid icon URL').optional().nullable(),
+);
+
+const optionalTimingCreate = z.preprocess(
+  (val) => (val === undefined || val === null || val === '' ? 'after' : val),
+  z.enum(['before', 'after']).default('after'),
+);
+
+const optionalTimingUpdate = z.preprocess(
+  (val) => (val === undefined || val === null || val === '' ? undefined : val),
+  z.enum(['before', 'after']).optional(),
+);
+
+const optionalScheduleDelayCreate = z.preprocess((val) => {
+  if (val === undefined || val === null || val === '') return 0;
+  const n = Number(val);
+  return isNaN(n) ? val : Math.floor(n);
+}, z.number().int().min(0, 'Schedule delay must be positive').optional().default(0));
+
+const optionalScheduleDelayUpdate = z.preprocess((val) => {
+  if (val === undefined || val === null || val === '') return undefined;
+  const n = Number(val);
+  return isNaN(n) ? val : Math.floor(n);
+}, z.number().int().min(0).optional());
+
+const optionalScheduleUnitCreate = z.preprocess(
+  (val) => (val === undefined || val === null || val === '' ? 'minutes' : val),
+  z.enum(['seconds', 'minutes', 'hours', 'days', 'weeks']).default('minutes'),
+);
+
+const optionalScheduleUnitUpdate = z.preprocess(
+  (val) => (val === undefined || val === null || val === '' ? undefined : val),
+  z.enum(['seconds', 'minutes', 'hours', 'days', 'weeks']).optional(),
+);
 
 export const CreateNotificationRuleSchema = z.object({
   body: z
@@ -38,31 +120,26 @@ export const CreateNotificationRuleSchema = z.object({
       trigger: z.string().max(255).optional().nullable(),
       action: z.string().max(255).optional().nullable(),
       httpMethod: z.string().max(10).optional().nullable(),
-      timing: z.enum(['before', 'after']).default('after'),
-      scheduleDelay: z
-        .number()
-        .int()
-        .min(0, 'Schedule delay must be positive')
-        .optional()
-        .default(0),
-      scheduleUnit: z.enum(['seconds', 'minutes', 'hours', 'days', 'weeks']).default('minutes'),
+      timing: optionalTimingCreate,
+      scheduleDelay: optionalScheduleDelayCreate,
+      scheduleUnit: optionalScheduleUnitCreate,
       day: dayField,
       days: numericField,
       hours: numericField,
       min: numericField,
       minutes: numericField,
-      dayOfWeek: z.string().optional().nullable(),
+      dayOfWeek: dayOfWeekField,
       type: z.string().optional().nullable(),
       schedule: z.string().optional().nullable(),
+      frequency: z.string().optional().nullable(),
+      recurrence: z.string().optional().nullable(),
       scheduledFor: z.union([z.string(), z.date(), z.number()]).optional().nullable(),
       date: z.string().optional().nullable(),
       time: z.string().optional().nullable(),
-      isRepeatable: z.boolean().optional(),
-      mode: z
-        .enum(['repeatable', 'trigger', 'weekly', 'one_time', 'scheduled', 'datetime'])
-        .optional()
-        .nullable(),
-      iconUrl: z.string().url('Invalid icon URL').optional().nullable(),
+      isRepeatable: z.boolean().optional().nullable(),
+      isRecurring: z.boolean().optional().nullable(),
+      mode: modeField,
+      iconUrl: optionalIconUrl,
       targetStatus: z.string().max(50).optional().nullable(),
       category: z
         .enum(['orderUpdates', 'deliveryReminders', 'subscriptionAlerts', 'promotions', 'system'])
@@ -84,16 +161,23 @@ export const CreateNotificationRuleSchema = z.object({
         const hasOneTimeDate = Boolean(data.scheduledFor || data.date);
         const isOneTimeMode =
           data.isRepeatable === false ||
+          data.isRecurring === false ||
           data.mode === 'one_time' ||
+          data.mode === 'one-time' ||
+          data.mode === 'once' ||
           data.mode === 'scheduled' ||
           data.mode === 'datetime' ||
-          (typeof data.schedule === 'string' && data.schedule.toLowerCase().includes('one'));
+          (typeof data.schedule === 'string' && /one[\s_-]*time|once|single/i.test(data.schedule));
         const isWeeklySchedule =
-          Boolean(data.dayOfWeek) ||
-          (typeof data.day === 'string' && WEEKDAYS.includes(data.day.toLowerCase())) ||
-          (typeof data.schedule === 'string' && data.schedule.toLowerCase().includes('recur')) ||
+          Boolean(normalizeWeekdayName(data.dayOfWeek)) ||
+          Boolean(normalizeWeekdayName(data.day)) ||
+          (typeof data.schedule === 'string' && /recur|week|repeat/i.test(data.schedule)) ||
+          (typeof data.frequency === 'string' && /recur|week/i.test(data.frequency)) ||
+          (typeof data.recurrence === 'string' && /recur|week/i.test(data.recurrence)) ||
           data.mode === 'weekly' ||
-          (typeof data.type === 'string' && data.type.toLowerCase() === 'schedule');
+          data.mode === 'recurring' ||
+          data.isRecurring === true ||
+          (typeof data.type === 'string' && data.type.trim().toLowerCase() === 'schedule');
 
         return Boolean(hasTriggerOrAction || hasOneTimeDate || isOneTimeMode || isWeeklySchedule);
       },
@@ -115,26 +199,26 @@ export const UpdateNotificationRuleSchema = z.object({
     trigger: z.string().max(255).optional().nullable(),
     action: z.string().max(255).optional().nullable(),
     httpMethod: z.string().max(10).optional().nullable(),
-    timing: z.enum(['before', 'after']).optional(),
-    scheduleDelay: z.number().int().min(0).optional(),
-    scheduleUnit: z.enum(['seconds', 'minutes', 'hours', 'days', 'weeks']).optional(),
+    timing: optionalTimingUpdate,
+    scheduleDelay: optionalScheduleDelayUpdate,
+    scheduleUnit: optionalScheduleUnitUpdate,
     day: dayField,
     days: numericField,
     hours: numericField,
     min: numericField,
     minutes: numericField,
-    dayOfWeek: z.string().optional().nullable(),
+    dayOfWeek: dayOfWeekField,
     type: z.string().optional().nullable(),
     schedule: z.string().optional().nullable(),
+    frequency: z.string().optional().nullable(),
+    recurrence: z.string().optional().nullable(),
     scheduledFor: z.union([z.string(), z.date(), z.number()]).optional().nullable(),
     date: z.string().optional().nullable(),
     time: z.string().optional().nullable(),
-    isRepeatable: z.boolean().optional(),
-    mode: z
-      .enum(['repeatable', 'trigger', 'weekly', 'one_time', 'scheduled', 'datetime'])
-      .optional()
-      .nullable(),
-    iconUrl: z.string().url().optional().nullable(),
+    isRepeatable: z.boolean().optional().nullable(),
+    isRecurring: z.boolean().optional().nullable(),
+    mode: modeField,
+    iconUrl: optionalIconUrl,
     targetStatus: z.string().max(50).optional().nullable(),
     category: z
       .enum(['orderUpdates', 'deliveryReminders', 'subscriptionAlerts', 'promotions', 'system'])
@@ -157,7 +241,7 @@ export const CreateOneTimeNotificationSchema = z.object({
       time: z.string().optional().nullable(),
       type: z.string().optional().nullable(),
       schedule: z.string().optional().nullable(),
-      iconUrl: z.string().url('Invalid icon URL').optional().nullable(),
+      iconUrl: optionalIconUrl,
       category: z
         .enum(['orderUpdates', 'deliveryReminders', 'subscriptionAlerts', 'promotions', 'system'])
         .optional()

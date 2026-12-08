@@ -131,6 +131,14 @@ export const notificationTriggerMiddleware = (req: Request, res: Response, next:
         const endpoint = `${req.baseUrl}${routePath}`.replace(/\/+$/, '');
         const method = req.method.toUpperCase();
 
+        // Never auto-trigger notification rules from notification management endpoints themselves
+        if (
+          endpoint.startsWith('/api/v1/scheduled-notifications') ||
+          endpoint.startsWith('/api/v1/notification-rules')
+        ) {
+          return;
+        }
+
         const rules = await notificationRuleRepository.findByActionAndMethod(endpoint, method);
         if (!rules || rules.length === 0) {
           return;

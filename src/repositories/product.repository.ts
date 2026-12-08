@@ -122,10 +122,14 @@ export class ProductRepository implements IProductRepository {
       return {
         ...r,
         merchandiseWeight: weight,
+        totalCaseWeight: weight,
+        total_case_weight: weight,
         item: r.item
           ? {
               ...r.item,
               merchandiseWeight: weight,
+              totalCaseWeight: weight,
+              total_case_weight: weight,
             }
           : null,
       };
@@ -145,10 +149,14 @@ export class ProductRepository implements IProductRepository {
     return {
       ...result,
       merchandiseWeight: weight,
+      totalCaseWeight: weight,
+      total_case_weight: weight,
       item: result.item
         ? {
             ...result.item,
             merchandiseWeight: weight,
+            totalCaseWeight: weight,
+            total_case_weight: weight,
           }
         : null,
     };

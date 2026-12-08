@@ -1,6 +1,4 @@
 import { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
-import { env } from '../config/env';
 import { UnauthorizedError, ForbiddenError } from '../shared/errors/app-error';
 import { tokenService } from '../container';
 
@@ -12,13 +10,6 @@ export type RequiredAuthRequest = Request & {
     permissions: string[];
   };
 };
-
-interface DecodedToken {
-  id: string;
-  email: string;
-  role: string;
-  permissions: string[];
-}
 
 export const authenticate = async (
   req: Request,
@@ -32,12 +23,7 @@ export const authenticate = async (
 
   const token = authHeader.split(' ')[1];
   try {
-    const isBlacklisted = await tokenService.isTokenBlacklisted(token);
-    if (isBlacklisted) {
-      return next(new UnauthorizedError('Session has expired or you are logged out'));
-    }
-
-    const decoded = jwt.verify(token, env.JWT_SECRET) as DecodedToken;
+    const decoded = await tokenService.verifyAccessToken(token);
     req.user = {
       id: decoded.id,
       email: decoded.email,
@@ -46,6 +32,9 @@ export const authenticate = async (
     };
     next();
   } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      return next(error);
+    }
     next(new UnauthorizedError('Invalid or expired authentication token'));
   }
 };

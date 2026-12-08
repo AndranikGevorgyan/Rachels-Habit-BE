@@ -185,6 +185,8 @@ export function mapRelationalOrderToDetails(
           merchandisingName:
             item.product?.merchandisingName || item.product?.item?.merchandisingName || null,
           merchandiseWeight: item.product?.item?.merchandiseWeight || '',
+          totalCaseWeight: item.product?.item?.merchandiseWeight || '',
+          total_case_weight: item.product?.item?.merchandiseWeight || '',
           quantity: item.quantity,
           contents,
           qtyPerUnit: contents,

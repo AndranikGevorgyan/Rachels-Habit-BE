@@ -37,6 +37,7 @@ import { ZipCodeService } from './zip_code.service';
 interface AuthResponse {
   user: Omit<UserWithRole, 'password'>;
   token: string;
+  refreshToken: string;
 }
 
 export class AuthService {
@@ -88,7 +89,7 @@ export class AuthService {
       authProvider: 'email',
     });
 
-    const token = this.tokenService.generateToken(createdUser);
+    const { token, refreshToken } = this.tokenService.generateTokenPair(createdUser);
 
     // Clean up verification flag
     await this.cacheService.del(`auth_verified:signup:${input.email}`);
@@ -96,6 +97,7 @@ export class AuthService {
     return {
       user: sanitizeUser(createdUser),
       token,
+      refreshToken,
     };
   }
 
@@ -149,10 +151,11 @@ export class AuthService {
       throw new ForbiddenError('Your account has been deactivated. Please contact support.');
     }
 
-    const token = this.tokenService.generateToken(user);
+    const { token, refreshToken } = this.tokenService.generateTokenPair(user);
     return {
       user: sanitizeUser(user),
       token,
+      refreshToken,
     };
   }
 
@@ -220,10 +223,11 @@ export class AuthService {
         throw new ForbiddenError('Your account has been deactivated. Please contact support.');
       }
 
-      const token = this.tokenService.generateToken(existingUser);
+      const { token, refreshToken } = this.tokenService.generateTokenPair(existingUser);
       return {
         user: sanitizeUser(existingUser),
         token,
+        refreshToken,
       };
     }
 
@@ -245,10 +249,11 @@ export class AuthService {
       providerId: input.providerId,
     });
 
-    const token = this.tokenService.generateToken(createdUser);
+    const { token, refreshToken } = this.tokenService.generateTokenPair(createdUser);
     return {
       user: sanitizeUser(createdUser),
       token,
+      refreshToken,
     };
   }
 
@@ -300,6 +305,7 @@ export class AuthService {
     const hashedPassword = await this.passwordService.hashPassword(input.newPassword);
 
     await this.authRepository.updatePassword(user.id, hashedPassword);
+    await this.tokenService.markPasswordChanged(user.id);
 
     // Delete verification flag after successful use
     await this.cacheService.del(`auth_verified:reset_password:${input.email}`);
@@ -376,10 +382,75 @@ export class AuthService {
 
     const hashedPassword = await this.passwordService.hashPassword(input.newPassword);
     await this.authRepository.updatePassword(user.id, hashedPassword);
+    await this.tokenService.markPasswordChanged(user.id);
   }
 
-  async logout(token: string): Promise<void> {
-    await this.tokenService.blacklistToken(token);
+  private assertActiveUser(user: UserWithRole | null): UserWithRole {
+    if (!user) {
+      throw new UnauthorizedError('User account not found');
+    }
+    if (user.isBlocked) {
+      throw new ForbiddenError('Your account has been blocked. Please contact support.');
+    }
+    if (user.status === 'deleted') {
+      throw new UnauthorizedError('Account has been deleted');
+    }
+    if (user.status === 'pending_deletion') {
+      throw new UnauthorizedError('Account is scheduled for deletion');
+    }
+    if (user.status === 'inactive') {
+      throw new ForbiddenError('Your account has been deactivated. Please contact support.');
+    }
+    return user;
+  }
+
+  async refreshSession(params: {
+    refreshToken?: string;
+    accessToken?: string;
+  }): Promise<AuthResponse> {
+    if (params.refreshToken) {
+      const { payload, gracePair } = await this.tokenService.verifyRefreshToken(
+        params.refreshToken,
+      );
+      const user = this.assertActiveUser(await this.authRepository.findById(payload.id));
+
+      if (gracePair) {
+        return {
+          user: sanitizeUser(user),
+          token: gracePair.token,
+          refreshToken: gracePair.refreshToken,
+        };
+      }
+
+      const { token, refreshToken } = await this.tokenService.rotateRefreshToken(payload, user);
+      return {
+        user: sanitizeUser(user),
+        token,
+        refreshToken,
+      };
+    }
+
+    if (params.accessToken) {
+      const payload = await this.tokenService.verifyAccessToken(params.accessToken);
+      const user = this.assertActiveUser(await this.authRepository.findById(payload.id));
+      const { token, refreshToken } = this.tokenService.generateTokenPair(user);
+      return {
+        user: sanitizeUser(user),
+        token,
+        refreshToken,
+      };
+    }
+
+    throw new UnauthorizedError('Refresh token is required');
+  }
+
+  async logout(token?: string, refreshToken?: string): Promise<void> {
+    if (token) {
+      await this.tokenService.blacklistToken(token);
+    }
+    if (refreshToken) {
+      await this.tokenService.blacklistRefreshToken(refreshToken);
+    }
   }
 
   async isTokenBlacklisted(token: string): Promise<boolean> {

@@ -164,6 +164,8 @@ export interface OrderWithDetails extends Order {
     name: string;
     merchandisingName?: string | null;
     merchandiseWeight?: string;
+    totalCaseWeight?: string;
+    total_case_weight?: string;
     quantity: number;
     contents?: number | null;
     qtyPerUnit?: number | null;
