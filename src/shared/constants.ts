@@ -66,6 +66,8 @@ export const VALID_PERMISSIONS = [
   'read:orders',
   'create:orders',
   'update:orders',
+  'update:customer_orders',
+  'update:distributor_orders',
   'update:order_status',
   'manage:products',
   'read:products',

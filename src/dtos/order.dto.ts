@@ -122,9 +122,52 @@ export const editOrderSchema = z.object({
           preOrderInformation: z.string().optional().nullable(),
         }),
       )
-      .min(1, 'Order must contain at least one item')
       .optional(),
   }),
+});
+
+export const addOrderItemSchema = z.object({
+  body: z
+    .object({
+      productId: z.string().uuid('Product ID must be a valid UUID').optional(),
+      itemId: z.string().uuid('Item ID must be a valid UUID').optional(),
+      quantity: z.number().positive('Quantity must be greater than 0'),
+      frequency: z.enum(['one_time', 'weekly']).optional(),
+      preOrderInformation: z.string().optional().nullable(),
+    })
+    .refine((data) => Boolean(data.productId || data.itemId), {
+      message: 'Either productId or itemId must be provided',
+      path: ['productId'],
+    }),
+});
+
+export const updateOrderItemQuantitySchema = z.object({
+  body: z
+    .object({
+      quantity: z.number().nonnegative('Quantity must be 0 or greater').optional(),
+      delta: z
+        .number()
+        .refine((v) => v !== 0, 'Delta must be non-zero')
+        .optional(),
+      frequency: z.enum(['one_time', 'weekly']).optional(),
+      preOrderInformation: z.string().optional().nullable(),
+    })
+    .refine((data) => !(data.quantity !== undefined && data.delta !== undefined), {
+      message: 'Provide either quantity (absolute) or delta (relative change), not both',
+      path: ['delta'],
+    })
+    .refine(
+      (data) =>
+        data.quantity !== undefined ||
+        data.delta !== undefined ||
+        data.frequency !== undefined ||
+        data.preOrderInformation !== undefined,
+      {
+        message:
+          'At least one of quantity, delta, frequency, or preOrderInformation must be provided',
+        path: ['quantity'],
+      },
+    ),
 });
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>['body'];
@@ -133,6 +176,8 @@ export type AssignOrderInput = z.infer<typeof assignOrderSchema>['body'];
 export type AssignPackerInput = z.infer<typeof assignPackerSchema>['body'];
 export type GetOrdersQueryInput = z.infer<typeof getOrdersQuerySchema>['query'];
 export type EditOrderInput = z.infer<typeof editOrderSchema>['body'];
+export type AddOrderItemInput = z.infer<typeof addOrderItemSchema>['body'];
+export type UpdateOrderItemQuantityInput = z.infer<typeof updateOrderItemQuantitySchema>['body'];
 
 export const packOrderItemSchema = z.object({
   body: z.object({

@@ -27,6 +27,8 @@ import receivingRoutes from './api/receiving.routes';
 import userNotificationRoutes from './api/user_notification.routes';
 import subscriptionRoutes from './api/subscription.routes';
 import zipCodeRoutes from './api/zip_code.routes';
+import cartRoutes from './api/cart.routes';
+import settingRoutes from './api/setting.routes';
 import { notificationTriggerMiddleware } from './middlewares/notification_trigger.middleware';
 import { errorHandler } from './middlewares/error.middleware';
 import { NotFoundError } from './shared/errors/app-error';
@@ -69,9 +71,32 @@ export const createApp = () => {
     );
   }
 
+  // Health check endpoint (mounted before rate limiting so infra probes never hit Redis quota)
+  app.get('/health', async (_req, res) => {
+    try {
+      await pool.query('SELECT 1');
+      res.status(200).json({
+        status: 'ok',
+        database: 'ok',
+        redis: redisClient.isOpen ? 'connected' : 'disconnected',
+        timestamp: new Date(),
+      });
+    } catch {
+      res.status(503).json({ status: 'error', message: 'Database connection failed' });
+    }
+  });
+
   const limiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
     max: 1000, // limit each IP to 1000 requests per windowMs
+    standardHeaders: true,
+    legacyHeaders: false,
+    passOnStoreError: true, // Never crash API requests if Redis hits quota or disconnects
+    validate: { creationStack: false },
+    skip: (req) =>
+      req.path === '/health' ||
+      req.path.startsWith('/api-docs') ||
+      req.path === '/openapi.latest.yaml',
     store: new RedisStore({
       sendCommand: (...args: string[]) => redisClient.sendCommand(args),
     }),
@@ -88,6 +113,8 @@ export const createApp = () => {
   try {
     const swaggerPath = path.join(__dirname, '../openapi.yaml');
     const swaggerDocument = YAML.load(swaggerPath);
+    const latestSwaggerPath = path.join(__dirname, '../openapi.latest.yaml');
+    const latestSwaggerDocument = YAML.load(latestSwaggerPath);
 
     // Fix trailing slash issue in swagger-ui-express
     app.get('/api-docs', (req, res, next) => {
@@ -98,7 +125,29 @@ export const createApp = () => {
       }
     });
 
-    app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument, { explorer: true }));
+    app.get('/api-docs-latest', (req, res, next) => {
+      if (req.originalUrl === '/api-docs-latest') {
+        res.redirect('/api-docs-latest/');
+      } else {
+        next();
+      }
+    });
+
+    app.get('/openapi.latest.yaml', (_req, res) => {
+      res.sendFile(latestSwaggerPath);
+    });
+
+    app.use(
+      '/api-docs-latest',
+      swaggerUi.serveFiles(latestSwaggerDocument),
+      swaggerUi.setup(latestSwaggerDocument, { explorer: true }),
+    );
+
+    app.use(
+      '/api-docs',
+      swaggerUi.serveFiles(swaggerDocument),
+      swaggerUi.setup(swaggerDocument, { explorer: true }),
+    );
   } catch (err) {
     logger.error('Failed to load Swagger openapi.yaml', err);
   }
@@ -106,17 +155,6 @@ export const createApp = () => {
   // Intercept requests for dynamic notification scheduling
   // Filter out health checks, stripe webhooks, etc.
   app.use('/api', notificationTriggerMiddleware);
-
-  // Health check endpoint (no auth required)
-  app.get('/health', async (_req, res) => {
-    try {
-      await pool.query('SELECT 1');
-      await redisClient.ping();
-      res.status(200).json({ status: 'ok', timestamp: new Date() });
-    } catch (error) {
-      res.status(503).json({ status: 'error', message: 'Database connection failed' });
-    }
-  });
 
   // Domain Routes
   app.use('/api/v1/auth', authRoutes);
@@ -139,6 +177,8 @@ export const createApp = () => {
   app.use('/api/v1/user-notifications', userNotificationRoutes);
   app.use('/api/v1/subscriptions', subscriptionRoutes);
   app.use('/api/v1/zip-codes', zipCodeRoutes);
+  app.use('/api/v1/cart', cartRoutes);
+  app.use('/api/v1/settings', settingRoutes);
 
   // Catch-all route (404 handler)
   app.use((_req, _res, next) => {

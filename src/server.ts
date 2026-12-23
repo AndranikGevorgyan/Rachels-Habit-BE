@@ -15,8 +15,9 @@ const startServer = async (): Promise<void> => {
     await connectRedis();
   } catch (error) {
     const msg = error instanceof Error ? (error as Error).message : String(error);
-    logger.error(`Failed to connect to Redis (required for rate limiting): ${msg}`);
-    process.exit(1);
+    logger.warn(
+      `Failed to connect to Redis; starting in degraded mode (pass-through rate limit & memory cache): ${msg}`,
+    );
   }
 
   const app = createApp();
@@ -36,8 +37,10 @@ const handleSystemTermination = async (signal: string): Promise<void> => {
       try {
         await pool.end();
         logger.info('Database connection pool terminated successfully.');
-        await redisClient.disconnect();
-        logger.info('Redis client disconnected successfully.');
+        if (redisClient.isOpen) {
+          await redisClient.disconnect();
+          logger.info('Redis client disconnected successfully.');
+        }
         process.exit(0);
       } catch (error) {
         const message = error instanceof Error ? (error as Error).message : String(error);

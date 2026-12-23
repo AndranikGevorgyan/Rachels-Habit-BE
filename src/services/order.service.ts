@@ -1,22 +1,20 @@
 import { db } from '../db/connection';
 import { adjustStockForStatusChange } from '../helpers/stock.helper';
 import {
+  calculateStandardTaxCents,
   verifyAndProcessOrderItems,
   validateOrderEditable,
   isOrderPastCustomerCutoff,
-  getOrderCutoffDate,
-  getUpcomingCutoffDate,
 } from '../helpers/order.helper';
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { IDistributorRepository } from '../interfaces/repositories/distributor.repository.interface';
 import { ForbiddenError, NotFoundError, BadRequestError } from '../shared/errors/app-error';
-import { OrderWithDetails, orders, orderUsers, users, roles } from '../entities';
-import { notificationRules } from '../entities/notification_rule.entity';
-import { userNotifications } from '../entities/user_notification.entity';
+import { OrderWithDetails, orders, products } from '../entities';
 import { ICacheService } from '../interfaces/services/cache.service.interface';
 import { NotificationService } from './notification.service';
 import { ScheduledNotificationService } from './scheduled_notification.service';
 import { StripeService } from './stripe.service';
+import { OrderSchedulerService } from './order_scheduler.service';
 import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
 import { logger } from '../shared/logger';
 import {
@@ -25,7 +23,7 @@ import {
   DISTRIBUTOR_ORDER_TRANSITIONS,
   BUSINESS_RULES,
 } from '../shared/constants';
-import { eq, and, lt, lte, gte, or, sql, ne, isNotNull } from 'drizzle-orm';
+import { eq, and, desc } from 'drizzle-orm';
 import crypto from 'crypto';
 
 import { ISubscriptionRepository } from '../interfaces/repositories/subscription.repository.interface';
@@ -38,7 +36,7 @@ import {
 } from '../utils/date.util';
 
 export class OrderService {
-  private isProcessingCutoffOrders = false;
+  private readonly schedulerService: OrderSchedulerService;
 
   constructor(
     private readonly orderRepository: IOrderRepository,
@@ -47,11 +45,64 @@ export class OrderService {
     private readonly roleRepository: IRoleRepository,
     private readonly cacheService: ICacheService,
     private readonly subscriptionRepository?: ISubscriptionRepository,
-    private readonly scheduledNotificationService?: ScheduledNotificationService,
+    scheduledNotificationService?: ScheduledNotificationService,
     private readonly settingRepository?: ISettingRepository,
     private readonly coolerRepository?: ICoolerRepository,
     private readonly stripeService?: StripeService,
-  ) {}
+    orderSchedulerService?: OrderSchedulerService,
+  ) {
+    this.schedulerService =
+      orderSchedulerService ||
+      new OrderSchedulerService(
+        orderRepository,
+        roleRepository,
+        cacheService,
+        subscriptionRepository,
+        scheduledNotificationService,
+        stripeService,
+      );
+  }
+
+  /** Syncs assigned order and item cooler statuses when an order transitions to a new status. */
+  private async syncOrderCoolerStatuses(order: OrderWithDetails, status: string): Promise<void> {
+    if (!this.coolerRepository) return;
+
+    const coolerIds = new Set<string>();
+    if (order.coolerId) coolerIds.add(order.coolerId);
+    for (const item of order.items || []) {
+      if (item.coolerId) coolerIds.add(item.coolerId);
+    }
+    if (coolerIds.size === 0) return;
+
+    let targetCoolerStatus: 'IN_USE' | 'READY_TO_PICK_UP' | 'PICKED_UP' | null = null;
+    if (status === 'delivered') {
+      targetCoolerStatus = 'READY_TO_PICK_UP';
+    } else if (
+      status === 'cooler_pickup' ||
+      status === 'return' ||
+      status === 'cancelled' ||
+      status === 'archived'
+    ) {
+      targetCoolerStatus = 'PICKED_UP';
+    } else if (
+      status === 'cooler_ready' ||
+      status === 'loaded' ||
+      status === 'on_route' ||
+      status === 'packing'
+    ) {
+      targetCoolerStatus = 'IN_USE';
+    }
+
+    if (!targetCoolerStatus) return;
+
+    for (const cId of coolerIds) {
+      try {
+        await this.coolerRepository.updateStatus(cId, targetCoolerStatus);
+      } catch (err) {
+        logger.warn(`Failed to update cooler ${cId} status: ${(err as Error).message}`);
+      }
+    }
+  }
 
   private formatOrderForCustomer(order: OrderWithDetails): OrderWithDetails {
     if (order.status === 'requested' && isOrderPastCustomerCutoff(order.deliveryDate)) {
@@ -228,9 +279,13 @@ export class OrderService {
     const isLinked = order.users.some((u) => u.id === user.id);
 
     if (order.type === 'distributor') {
-      if (!user.permissions?.includes('manage:orders')) {
+      const canUpdateDistributorStatus = Boolean(
+        user.permissions?.includes('manage:orders') ||
+        user.permissions?.includes('update:distributor_orders'),
+      );
+      if (!canUpdateDistributorStatus) {
         throw new ForbiddenError(
-          'Only users with manage:orders permission can update distributor orders status',
+          'Only users with manage:orders or update:distributor_orders permission can update distributor orders status',
         );
       }
     } else {
@@ -366,43 +421,8 @@ export class OrderService {
       logger.warn(`Redis delete failed for order ${orderId}: ${(err as Error).message}`);
     }
 
-    if (this.coolerRepository && updated) {
-      const coolerIds = new Set<string>();
-      if (updated.coolerId) coolerIds.add(updated.coolerId);
-      for (const item of updated.items || []) {
-        if (item.coolerId) coolerIds.add(item.coolerId);
-      }
-
-      if (coolerIds.size > 0) {
-        let targetCoolerStatus: 'IN_USE' | 'READY_TO_PICK_UP' | 'PICKED_UP' | null = null;
-        if (status === 'delivered') {
-          targetCoolerStatus = 'READY_TO_PICK_UP';
-        } else if (
-          status === 'cooler_pickup' ||
-          status === 'return' ||
-          status === 'cancelled' ||
-          status === 'archived'
-        ) {
-          targetCoolerStatus = 'PICKED_UP';
-        } else if (
-          status === 'cooler_ready' ||
-          status === 'loaded' ||
-          status === 'on_route' ||
-          status === 'packing'
-        ) {
-          targetCoolerStatus = 'IN_USE';
-        }
-
-        if (targetCoolerStatus) {
-          for (const cId of coolerIds) {
-            try {
-              await this.coolerRepository.updateStatus(cId, targetCoolerStatus);
-            } catch (err) {
-              logger.warn(`Failed to update cooler ${cId} status: ${(err as Error).message}`);
-            }
-          }
-        }
-      }
+    if (updated) {
+      await this.syncOrderCoolerStatuses(updated, status);
     }
 
     if (user.role === 'customer' && updated) {
@@ -410,6 +430,261 @@ export class OrderService {
     }
 
     return updated;
+  }
+
+  private assertCanEditOrder(
+    order: OrderWithDetails,
+    user: { id: string; role: string; permissions?: string[] },
+  ): { isStaff: boolean; isPostDelivery: boolean; hasLeftWarehouse: boolean } {
+    const isCustomerRole = user.role === 'customer';
+    const canManageCustomerOrders =
+      !isCustomerRole &&
+      Boolean(
+        user.permissions?.includes('manage:orders') ||
+        user.permissions?.includes('update:customer_orders'),
+      );
+    const canManageDistributorOrders =
+      !isCustomerRole &&
+      Boolean(
+        user.permissions?.includes('manage:orders') ||
+        user.permissions?.includes('update:distributor_orders') ||
+        user.permissions?.includes('update:orders'),
+      );
+
+    const isStaff =
+      order.type === 'distributor' ? canManageDistributorOrders : canManageCustomerOrders;
+    const isLinked = order.users.some((u) => u.id === user.id);
+
+    const postDeliveryEditableStatuses: OrderStatus[] = ['delivered', 'cooler_pickup'];
+    const postWarehouseStatuses: OrderStatus[] = [
+      'on_route',
+      'delivered',
+      'cooler_pickup',
+      'return',
+      'archived',
+    ];
+    const nonEditableStatuses: OrderStatus[] = ['return', 'cancelled', 'archived'];
+    const isPostDelivery = postDeliveryEditableStatuses.includes(order.status as OrderStatus);
+    const hasLeftWarehouse = postWarehouseStatuses.includes(order.status as OrderStatus);
+
+    if (nonEditableStatuses.includes(order.status as OrderStatus) || (!isStaff && isPostDelivery)) {
+      throw new BadRequestError(`Orders with status '${order.status}' cannot be edited`);
+    }
+
+    if (order.type === 'distributor') {
+      if (!isStaff) {
+        throw new ForbiddenError('Only authorized staff can edit distributor orders');
+      }
+    } else if (!isStaff) {
+      if (!isLinked) {
+        throw new ForbiddenError('You do not have permission to edit this order');
+      }
+      if (order.status !== 'requested') {
+        throw new BadRequestError('Only requested standard orders can be edited by customers');
+      }
+      if (order.paymentStatus === 'paid') {
+        throw new BadRequestError('Paid orders cannot be edited by customers');
+      }
+
+      validateOrderEditable(order.deliveryDate, 'edited');
+    }
+
+    return { isStaff, isPostDelivery, hasLeftWarehouse };
+  }
+
+  /**
+   * Computes admin-edited standard order items & totals so newly added products or extra
+   * quantities act as $0 gifts, while removals/reductions lower the order subtotal and tax.
+   */
+  private applyAdminStandardGiftAndRemovalPricing(
+    order: OrderWithDetails,
+    catalogVerifiedItems: {
+      productId: string;
+      quantity: number;
+      price: number;
+      cost: number;
+      frequency: 'one_time' | 'weekly';
+      preOrderInformation: string | null;
+    }[],
+  ): {
+    totalPrice: number;
+    tax: number;
+    deliveryFee: number;
+    finalItems: typeof catalogVerifiedItems;
+  } {
+    const existingByProductId = new Map(order.items.map((ei) => [ei.productId, ei]));
+    const incomingByProductId = new Map(catalogVerifiedItems.map((ci) => [ci.productId, ci]));
+
+    let removedSubtotalCents = 0;
+    for (const prev of order.items) {
+      const next = incomingByProductId.get(prev.productId);
+      const nextQty = next ? next.quantity : 0;
+      if (nextQty < prev.quantity && prev.price > 0) {
+        removedSubtotalCents += Math.round(prev.price * (prev.quantity - nextQty));
+      }
+    }
+
+    const finalItems = catalogVerifiedItems.map((item) => {
+      const prev = existingByProductId.get(item.productId);
+      if (!prev) {
+        // Brand-new product added by admin is treated as a gift ($0 customer charge)
+        return { ...item, price: 0 };
+      }
+      if (item.quantity > prev.quantity) {
+        // Additional units added by admin keep cumulative line charge unchanged (extra units are gifts)
+        const giftedUnitPrice =
+          prev.price > 0 && prev.quantity > 0
+            ? Math.round((prev.price * prev.quantity) / item.quantity)
+            : 0;
+        return { ...item, price: giftedUnitPrice };
+      }
+      return { ...item, price: prev.price };
+    });
+
+    const totalPrice = Math.max(
+      0,
+      Math.min(order.totalPrice, order.totalPrice - removedSubtotalCents),
+    );
+    const tax =
+      totalPrice === order.totalPrice
+        ? (order.tax ?? 0)
+        : calculateStandardTaxCents(totalPrice, order.type);
+    const deliveryFee = order.deliveryFee ?? 0;
+
+    return { totalPrice, tax, deliveryFee, finalItems };
+  }
+
+  /**
+   * Computes which Stripe side-effect and DB `paymentStatus` transition should accompany
+   * an order edit, without firing external Stripe calls until DB writes succeed.
+   */
+  private planStripeOrderEditAction(
+    order: OrderWithDetails,
+    newGrandTotal: number,
+    isStaff: boolean,
+  ): {
+    action: 'none' | 'cancel_pi' | 'update_pi' | 'refund_pi';
+    amountInCents: number;
+    nextPaymentStatus?: OrderWithDetails['paymentStatus'];
+  } {
+    if (!this.stripeService || !order.stripePaymentIntentId) {
+      return { action: 'none', amountInCents: 0 };
+    }
+
+    const oldGrandTotal = order.totalPrice + (order.tax || 0) + (order.deliveryFee || 0);
+    const reductionCents = oldGrandTotal - newGrandTotal;
+
+    if (!isStaff) {
+      if (order.paymentStatus === 'unpaid') {
+        return { action: 'update_pi', amountInCents: newGrandTotal };
+      }
+      return { action: 'none', amountInCents: 0 };
+    }
+
+    // Admin added gift items or did not reduce order total -> no Stripe changes needed
+    if (reductionCents <= 0) {
+      return { action: 'none', amountInCents: 0 };
+    }
+
+    if (order.paymentStatus === 'unpaid') {
+      if (newGrandTotal <= 0) {
+        return { action: 'cancel_pi', amountInCents: 0, nextPaymentStatus: 'cancelled' };
+      }
+      return { action: 'update_pi', amountInCents: newGrandTotal };
+    }
+
+    if (order.paymentStatus === 'paid') {
+      return {
+        action: 'refund_pi',
+        amountInCents: reductionCents,
+        nextPaymentStatus: newGrandTotal <= 0 ? 'refunded' : undefined,
+      };
+    }
+
+    return { action: 'none', amountInCents: 0 };
+  }
+
+  /**
+   * Executes the planned Stripe adjustment after DB edits inside the transaction succeed.
+   * Live refunds throw on Stripe failure so the surrounding DB transaction rolls back cleanly.
+   */
+  private async executeStripeOrderEditAction(
+    order: OrderWithDetails,
+    plan: {
+      action: 'none' | 'cancel_pi' | 'update_pi' | 'refund_pi';
+      amountInCents: number;
+    },
+  ): Promise<void> {
+    if (!this.stripeService || !order.stripePaymentIntentId || plan.action === 'none') {
+      return;
+    }
+
+    if (plan.action === 'cancel_pi') {
+      try {
+        await this.stripeService.cancelPaymentIntent(
+          order.stripePaymentIntentId,
+          'requested_by_customer',
+        );
+      } catch (err) {
+        logger.warn(
+          `Could not cancel Stripe intent for edited order ${order.id}: ${(err as Error).message}`,
+        );
+      }
+      return;
+    }
+
+    if (plan.action === 'update_pi') {
+      try {
+        await this.stripeService.updatePaymentIntentAmount(
+          order.stripePaymentIntentId,
+          plan.amountInCents,
+        );
+      } catch (err) {
+        logger.warn(
+          `Could not update Stripe intent amount for edited order ${order.id}: ${(err as Error).message}`,
+        );
+      }
+      return;
+    }
+
+    if (plan.action === 'refund_pi') {
+      if (!this.stripeService.isConfigured()) {
+        logger.warn(
+          `Stripe is not configured; skipping live refund of ${plan.amountInCents} cents for order ${order.id}.`,
+        );
+        return;
+      }
+      await this.stripeService.refundPayment(order.stripePaymentIntentId, {
+        amountInCents: plan.amountInCents,
+        reason: 'requested_by_customer',
+      });
+      logger.info(
+        `Issued Stripe refund of ${plan.amountInCents} cents for order ${order.id} (intent ${order.stripePaymentIntentId}).`,
+      );
+    }
+  }
+
+  private async resolveProductIdForOrder(input: {
+    productId?: string;
+    itemId?: string;
+  }): Promise<string> {
+    if (input.productId) {
+      return input.productId;
+    }
+    if (input.itemId) {
+      const [prod] = await db
+        .select({ id: products.id })
+        .from(products)
+        .where(and(eq(products.itemId, input.itemId), eq(products.isArchived, false)))
+        .orderBy(desc(products.isLive))
+        .limit(1);
+
+      if (!prod) {
+        throw new NotFoundError(`No active product found for Item ID ${input.itemId}`);
+      }
+      return prod.id;
+    }
+    throw new BadRequestError('Either productId or itemId must be provided');
   }
 
   async editOrder(
@@ -420,42 +695,15 @@ export class OrderService {
       status?: OrderStatus;
       deliveryDate?: string;
       deliveryCode?: string;
-      items?: { productId: string; quantity: number; frequency?: 'one_time' | 'weekly' }[];
+      items?: {
+        productId: string;
+        quantity: number;
+        frequency?: 'one_time' | 'weekly';
+        preOrderInformation?: string | null;
+      }[];
     },
     user: { id: string; role: string; permissions?: string[] },
   ): Promise<OrderWithDetails | null> {
-    const order = await this.orderRepository.findById(orderId);
-    if (!order) {
-      throw new NotFoundError(`Order with ID ${orderId} not found`);
-    }
-
-    const isLinked = order.users.some((u) => u.id === user.id);
-
-    if (order.status === 'delivered') {
-      throw new BadRequestError('Delivered distributor orders cannot be edited');
-    }
-
-    if (order.type === 'distributor') {
-      if (!user.permissions?.includes('manage:orders')) {
-        throw new ForbiddenError('Only users with manage:orders can edit distributor orders');
-      }
-    } else {
-      if (!user.permissions?.includes('manage:orders')) {
-        if (!isLinked) {
-          throw new ForbiddenError('You do not have permission to edit this order');
-        }
-        if (order.status !== 'requested') {
-          throw new BadRequestError('Only requested standard orders can be edited by customers');
-        }
-        if (order.paymentStatus === 'paid') {
-          throw new BadRequestError('Paid orders cannot be edited by customers');
-        }
-
-        validateOrderEditable(order.deliveryDate, 'edited');
-      }
-    }
-    const orderUserLinks: { userId: string; roleId: string }[] | undefined = undefined;
-
     if (updateData.distributorId) {
       const distributor = await this.distributorRepository.findById(updateData.distributorId);
       if (!distributor) {
@@ -466,7 +714,40 @@ export class OrderService {
     const roleRecord = await this.roleRepository.findByName(user.role);
     if (!roleRecord) throw new BadRequestError('Invalid role');
 
-    const updated = await db.transaction(async (tx) => {
+    const { updated, isPostDelivery } = await db.transaction(async (tx) => {
+      // Lock the order row first so concurrent edits/refunds serialize cleanly
+      const [lockedOrder] = await tx
+        .select({ id: orders.id })
+        .from(orders)
+        .where(eq(orders.id, orderId))
+        .for('update');
+      if (!lockedOrder) {
+        throw new NotFoundError(`Order with ID ${orderId} not found`);
+      }
+
+      const order = await this.orderRepository.findById(orderId, tx);
+      if (!order) {
+        throw new NotFoundError(`Order with ID ${orderId} not found`);
+      }
+
+      const {
+        isStaff,
+        isPostDelivery: postDelivery,
+        hasLeftWarehouse,
+      } = this.assertCanEditOrder(order, user);
+
+      if (!isStaff) {
+        if (
+          updateData.status !== undefined ||
+          updateData.deliveryDate !== undefined ||
+          updateData.deliveryCode !== undefined ||
+          updateData.distributorId !== undefined ||
+          updateData.communicationChannel !== undefined
+        ) {
+          throw new ForbiddenError('Customers can only update items on their order');
+        }
+      }
+
       let totalPrice: number | undefined;
       let tax: number | undefined;
       let deliveryFee: number | undefined;
@@ -477,15 +758,34 @@ export class OrderService {
             price?: number;
             cost?: number;
             frequency?: 'one_time' | 'weekly';
+            preOrderInformation?: string | null;
           }[]
         | undefined;
 
       if (updateData.items !== undefined) {
-        const result = await verifyAndProcessOrderItems(tx, updateData.items, order.type);
-        totalPrice = result.totalPrice;
-        tax = result.tax;
-        deliveryFee = result.deliveryFee;
-        finalItems = result.verifiedItems;
+        if (updateData.items.length === 0 && !postDelivery) {
+          throw new BadRequestError(
+            'Order must contain at least one item. Cancel the order instead.',
+          );
+        }
+        const result = await verifyAndProcessOrderItems(tx, updateData.items, order.type, {
+          skipMinimumSubtotalCheck: isStaff,
+        });
+        if (isStaff && order.type === 'standard') {
+          const adjusted = this.applyAdminStandardGiftAndRemovalPricing(
+            order,
+            result.verifiedItems,
+          );
+          totalPrice = adjusted.totalPrice;
+          tax = adjusted.tax;
+          deliveryFee = adjusted.deliveryFee;
+          finalItems = adjusted.finalItems;
+        } else {
+          totalPrice = result.totalPrice;
+          tax = result.tax;
+          deliveryFee = result.deliveryFee;
+          finalItems = result.verifiedItems;
+        }
       }
 
       let deliveryCode = updateData.deliveryCode;
@@ -505,44 +805,37 @@ export class OrderService {
             : Math.random().toString(36).substring(2, 8).toUpperCase());
       }
 
+      let stripePlan: ReturnType<OrderService['planStripeOrderEditAction']> = {
+        action: 'none',
+        amountInCents: 0,
+      };
+      if (totalPrice !== undefined) {
+        const effectiveTax = tax !== undefined ? tax : order.tax || 0;
+        const effectiveDeliveryFee =
+          deliveryFee !== undefined ? deliveryFee : order.deliveryFee || 0;
+        const newGrandTotal = totalPrice + effectiveTax + effectiveDeliveryFee;
+        stripePlan = this.planStripeOrderEditAction(order, newGrandTotal, isStaff);
+      }
+
+      // Apply DB updates inside the transaction before calling Stripe
       const res = await this.orderRepository.edit(
         orderId,
         {
           ...updateData,
           deliveryDate: parsedDeliveryDate,
-          orderUserLinks,
+          orderUserLinks: undefined,
           totalPrice,
           tax,
           deliveryFee,
           deliveryCode,
+          paymentStatus: stripePlan.nextPaymentStatus,
+          skipRestoreInventoryOnEdit: hasLeftWarehouse,
           items: finalItems,
         },
         user.id,
         roleRecord.id,
         tx,
       );
-
-      if (
-        totalPrice !== undefined &&
-        order.stripePaymentIntentId &&
-        order.paymentStatus === 'unpaid' &&
-        this.stripeService
-      ) {
-        try {
-          const effectiveTax = tax !== undefined ? tax : order.tax || 0;
-          const effectiveDeliveryFee =
-            deliveryFee !== undefined ? deliveryFee : order.deliveryFee || 0;
-          const totalWithTaxAndDelivery = totalPrice + effectiveTax + effectiveDeliveryFee;
-          await this.stripeService.updatePaymentIntentAmount(
-            order.stripePaymentIntentId,
-            totalWithTaxAndDelivery,
-          );
-        } catch (err) {
-          logger.warn(
-            `Could not update Stripe intent amount for edited order ${orderId}: ${(err as Error).message}`,
-          );
-        }
-      }
 
       if (updateData.status && updateData.status !== order.status) {
         const itemsToAdjust =
@@ -557,7 +850,10 @@ export class OrderService {
         );
       }
 
-      return res;
+      // Execute Stripe PI update/refund last before commit so failed DB writes never refund
+      await this.executeStripeOrderEditAction(order, stripePlan);
+
+      return { updated: res, isPostDelivery: postDelivery };
     });
 
     try {
@@ -566,50 +862,21 @@ export class OrderService {
       logger.warn(`Redis delete failed for order ${orderId}: ${(err as Error).message}`);
     }
 
-    if (this.coolerRepository && updated) {
-      const coolerIds = new Set<string>();
-      if (updated.coolerId) coolerIds.add(updated.coolerId);
-      for (const item of updated.items || []) {
-        if (item.coolerId) coolerIds.add(item.coolerId);
-      }
-
-      if (coolerIds.size > 0) {
-        let targetCoolerStatus: 'IN_USE' | 'READY_TO_PICK_UP' | 'PICKED_UP' | null = null;
-        if (status === 'delivered') {
-          targetCoolerStatus = 'READY_TO_PICK_UP';
-        } else if (
-          status === 'cooler_pickup' ||
-          status === 'return' ||
-          status === 'cancelled' ||
-          status === 'archived'
-        ) {
-          targetCoolerStatus = 'PICKED_UP';
-        } else if (
-          status === 'cooler_ready' ||
-          status === 'loaded' ||
-          status === 'on_route' ||
-          status === 'packing'
-        ) {
-          targetCoolerStatus = 'IN_USE';
-        }
-
-        if (targetCoolerStatus) {
-          for (const cId of coolerIds) {
-            try {
-              await this.coolerRepository.updateStatus(cId, targetCoolerStatus);
-            } catch (err) {
-              logger.warn(`Failed to update cooler ${cId} status: ${(err as Error).message}`);
-            }
-          }
-        }
-      }
+    const effectiveStatus = updateData.status;
+    if (updated && effectiveStatus) {
+      await this.syncOrderCoolerStatuses(updated, effectiveStatus);
     }
 
     if (updated && updated.type === 'distributor') {
       this.notificationService.sendOrderToDistributor(updated);
     }
 
-    if (this.subscriptionRepository && updateData.items !== undefined && updated) {
+    if (
+      this.subscriptionRepository &&
+      updateData.items !== undefined &&
+      updated &&
+      !isPostDelivery
+    ) {
       const weeklyItems = updated.items.filter((i) => i.frequency === 'weekly');
       const customerUser = updated.users.find((u) => u.role === 'customer');
       const subscriptionOwnerId =
@@ -650,6 +917,156 @@ export class OrderService {
     }
 
     return updated;
+  }
+
+  async addOrderItem(
+    orderId: string,
+    input: {
+      productId?: string;
+      itemId?: string;
+      quantity: number;
+      frequency?: 'one_time' | 'weekly';
+      preOrderInformation?: string | null;
+    },
+    user: { id: string; role: string; permissions?: string[] },
+  ): Promise<OrderWithDetails | null> {
+    const order = await this.orderRepository.findById(orderId);
+    if (!order) {
+      throw new NotFoundError(`Order with ID ${orderId} not found`);
+    }
+
+    this.assertCanEditOrder(order, user);
+    const productId = await this.resolveProductIdForOrder({
+      productId: input.productId,
+      itemId: input.itemId,
+    });
+
+    const nextItems = order.items.map((item) => ({
+      productId: item.productId,
+      quantity: item.quantity,
+      frequency: item.frequency || ('one_time' as const),
+      preOrderInformation: item.preOrderInformation ?? null,
+    }));
+
+    const existing = nextItems.find((item) => item.productId === productId);
+    if (existing) {
+      existing.quantity += input.quantity;
+      if (input.frequency !== undefined) {
+        existing.frequency = input.frequency;
+      }
+      if (input.preOrderInformation !== undefined) {
+        existing.preOrderInformation = input.preOrderInformation;
+      }
+    } else {
+      nextItems.push({
+        productId,
+        quantity: input.quantity,
+        frequency: input.frequency || 'one_time',
+        preOrderInformation: input.preOrderInformation ?? null,
+      });
+    }
+
+    return this.editOrder(orderId, { items: nextItems }, user);
+  }
+
+  async updateOrderItemQuantity(
+    orderId: string,
+    productIdOrItemId: string,
+    input: {
+      quantity?: number;
+      delta?: number;
+      frequency?: 'one_time' | 'weekly';
+      preOrderInformation?: string | null;
+    },
+    user: { id: string; role: string; permissions?: string[] },
+  ): Promise<OrderWithDetails | null> {
+    const order = await this.orderRepository.findById(orderId);
+    if (!order) {
+      throw new NotFoundError(`Order with ID ${orderId} not found`);
+    }
+
+    this.assertCanEditOrder(order, user);
+
+    const matched = order.items.find(
+      (i) => i.productId === productIdOrItemId || i.itemId === productIdOrItemId,
+    );
+    if (!matched) {
+      throw new NotFoundError(`Item '${productIdOrItemId}' not found in Order ${orderId}`);
+    }
+
+    const nextQuantity =
+      input.delta !== undefined
+        ? matched.quantity + input.delta
+        : input.quantity !== undefined
+          ? input.quantity
+          : matched.quantity;
+
+    if (nextQuantity < 0) {
+      throw new BadRequestError(
+        `Cannot reduce quantity below 0. Current quantity: ${matched.quantity}`,
+      );
+    }
+
+    if (nextQuantity === 0) {
+      return this.removeOrderItem(orderId, matched.productId, user);
+    }
+
+    const nextItems = order.items.map((item) => {
+      if (item.productId === matched.productId) {
+        return {
+          productId: item.productId,
+          quantity: nextQuantity,
+          frequency: input.frequency ?? item.frequency ?? ('one_time' as const),
+          preOrderInformation:
+            input.preOrderInformation !== undefined
+              ? input.preOrderInformation
+              : (item.preOrderInformation ?? null),
+        };
+      }
+      return {
+        productId: item.productId,
+        quantity: item.quantity,
+        frequency: item.frequency || ('one_time' as const),
+        preOrderInformation: item.preOrderInformation ?? null,
+      };
+    });
+
+    return this.editOrder(orderId, { items: nextItems }, user);
+  }
+
+  async removeOrderItem(
+    orderId: string,
+    productIdOrItemId: string,
+    user: { id: string; role: string; permissions?: string[] },
+  ): Promise<OrderWithDetails | null> {
+    const order = await this.orderRepository.findById(orderId);
+    if (!order) {
+      throw new NotFoundError(`Order with ID ${orderId} not found`);
+    }
+
+    const { isPostDelivery } = this.assertCanEditOrder(order, user);
+
+    const matched = order.items.find(
+      (i) => i.productId === productIdOrItemId || i.itemId === productIdOrItemId,
+    );
+    if (!matched) {
+      throw new NotFoundError(`Item '${productIdOrItemId}' not found in Order ${orderId}`);
+    }
+
+    const remainingItems = order.items
+      .filter((i) => i.productId !== matched.productId)
+      .map((item) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+        frequency: item.frequency || ('one_time' as const),
+        preOrderInformation: item.preOrderInformation ?? null,
+      }));
+
+    if (remainingItems.length === 0 && !isPostDelivery) {
+      throw new BadRequestError('Order must contain at least one item. Cancel the order instead.');
+    }
+
+    return this.editOrder(orderId, { items: remainingItems }, user);
   }
 
   async archiveOldOrders(daysOld: number = 7): Promise<number> {
@@ -800,274 +1217,14 @@ export class OrderService {
   async advanceScheduledOrders(
     now: Date = new Date(),
   ): Promise<{ onRouteCount: number; coolerPickupCount: number }> {
-    await this.processDeadlineReminders(now);
-    await this.processCutoffOrders(now);
-
-    const dueStandardOrders = await db.query.orders.findMany({
-      where: and(eq(orders.status, 'loaded'), lte(orders.deliveryDate, now)),
-      with: { items: true },
-    });
-
-    let standardAdvancedCount = 0;
-    for (const dueOrder of dueStandardOrders) {
-      let advanced = false;
-      await db.transaction(async (tx) => {
-        const [claimed] = await tx
-          .update(orders)
-          .set({
-            status: 'on_route',
-            onRouteAt: now,
-            updatedAt: now,
-          })
-          .where(and(eq(orders.id, dueOrder.id), eq(orders.status, 'loaded')))
-          .returning({ id: orders.id });
-
-        if (!claimed) return;
-        advanced = true;
-
-        await adjustStockForStatusChange(
-          tx,
-          dueOrder.type,
-          'loaded',
-          'on_route',
-          dueOrder.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
-          dueOrder.id,
-        );
-      });
-
-      if (advanced) {
-        standardAdvancedCount++;
-        try {
-          await this.cacheService.del(`order:${dueOrder.id}`);
-        } catch (err) {
-          logger.warn(`Redis delete failed for order ${dueOrder.id}: ${(err as Error).message}`);
-        }
-      }
-    }
-
-    const result = await this.orderRepository.advanceScheduledOrders(now);
-    return {
-      onRouteCount: standardAdvancedCount + result.onRouteCount,
-      coolerPickupCount: result.coolerPickupCount,
-    };
+    return this.schedulerService.advanceScheduledOrders(now);
   }
 
   async processCutoffOrders(now: Date = new Date()): Promise<{
     cancelledCount: number;
     rescheduledCount: number;
   }> {
-    if (this.isProcessingCutoffOrders) {
-      return { cancelledCount: 0, rescheduledCount: 0 };
-    }
-
-    this.isProcessingCutoffOrders = true;
-    try {
-      const candidateOrders = await db.query.orders.findMany({
-        where: and(
-          eq(orders.status, 'requested'),
-          lt(orders.totalPrice, BUSINESS_RULES.MIN_STANDARD_ORDER_SUBTOTAL_CENTS),
-        ),
-        with: {
-          items: true,
-          users: {
-            with: { role: true },
-          },
-        },
-      });
-
-      let cancelledCount = 0;
-      let rescheduledCount = 0;
-
-      for (const order of candidateOrders) {
-        const hasWeeklyItems = order.items.some((i) => i.frequency === 'weekly');
-        const primaryUser = order.users.find((u) => u.role?.name === 'customer');
-        let isWeekly = hasWeeklyItems;
-
-        if (!isWeekly && primaryUser && this.subscriptionRepository) {
-          const sub = await this.subscriptionRepository.findActiveByUserId(primaryUser.userId);
-          if (sub) {
-            isWeekly = true;
-          }
-        }
-
-        if (!isWeekly || !primaryUser || !primaryUser.role) {
-          continue;
-        }
-
-        if (!isOrderPastCustomerCutoff(order.deliveryDate, now)) {
-          continue;
-        }
-
-        try {
-          const wasClaimed = await db.transaction(async (tx) => {
-            const [claimed] = await tx
-              .update(orders)
-              .set({
-                status: 'cancelled',
-                cancelledAt: now,
-                updatedAt: now,
-              })
-              .where(and(eq(orders.id, order.id), eq(orders.status, 'requested')))
-              .returning({ id: orders.id });
-
-            if (!claimed) {
-              return false;
-            }
-
-            const itemsList = order.items.map((i) => ({
-              productId: i.productId,
-              quantity: i.quantity,
-            }));
-            await adjustStockForStatusChange(
-              tx,
-              order.type,
-              order.status,
-              'cancelled',
-              itemsList,
-              order.id,
-            );
-
-            const nextDeliveryDate = new Date(order.deliveryDate);
-            nextDeliveryDate.setDate(nextDeliveryDate.getDate() + 7);
-
-            const userLinks = await tx
-              .select({
-                userId: orderUsers.userId,
-                roleId: orderUsers.roleId,
-              })
-              .from(orderUsers)
-              .where(eq(orderUsers.orderId, order.id));
-
-            const prefix = order.type === 'distributor' ? 'DISTORD' : 'CUSTORD';
-            const newOrderCode = `${prefix}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
-            const newDeliveryCode = `DEL-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
-
-            const clonedItems = order.items.map((item) => ({
-              productId: item.productId,
-              quantity: item.quantity,
-              price: item.price,
-              cost: item.cost,
-              frequency: item.frequency,
-              preOrderInformation: item.preOrderInformation,
-            }));
-
-            const newOrder = await this.orderRepository.create(
-              {
-                type: order.type,
-                distributorId: order.distributorId || undefined,
-                communicationChannel: order.communicationChannel || undefined,
-                deliveryDate: nextDeliveryDate,
-                orderCode: newOrderCode,
-                deliveryCode: newDeliveryCode,
-                totalPrice: order.totalPrice,
-                deliveryFee: order.deliveryFee,
-              },
-              clonedItems,
-              userLinks,
-              tx,
-            );
-
-            if (primaryUser && this.subscriptionRepository) {
-              const activeSub = await this.subscriptionRepository.findActiveByUserId(
-                primaryUser.userId,
-                tx,
-              );
-              if (activeSub) {
-                const subDelivery = new Date(nextDeliveryDate);
-                subDelivery.setDate(subDelivery.getDate() + 7);
-                subDelivery.setHours(12, 0, 0, 0);
-                await this.subscriptionRepository.updateNextDeliveryDate(
-                  activeSub.id,
-                  subDelivery,
-                  tx,
-                );
-              }
-            }
-
-            cancelledCount++;
-            rescheduledCount++;
-
-            logger.info(
-              `Cutoff reached: Weekly order ${order.id} total ($${(order.totalPrice / 100).toFixed(2)}) is < $100. Automatically cancelled and rescheduled as new order ${newOrder.id} for ${nextDeliveryDate.toISOString()}.`,
-            );
-            return true;
-          });
-
-          if (!wasClaimed) {
-            continue;
-          }
-
-          await this.cacheService.del(`order:${order.id}`);
-
-          // Notification #3: This Week’s Order Has Been Canceled
-          if (primaryUser && primaryUser.role && this.scheduledNotificationService) {
-            try {
-              const cancelRules = await db.query.notificationRules.findMany({
-                where: or(
-                  eq(notificationRules.trigger, 'This Week’s Order Has Been Canceled'),
-                  eq(notificationRules.action, '/api/v1/orders/cutoff-cancelled'),
-                ),
-              });
-              const nextDeliveryFormatted = new Date(
-                new Date(order.deliveryDate).getTime() + 7 * 86400 * 1000,
-              ).toLocaleDateString('en-US', {
-                month: 'short',
-                day: 'numeric',
-                year: 'numeric',
-                timeZone: 'America/New_York',
-              });
-
-              for (const customRule of cancelRules) {
-                const title = customRule.title
-                  .replace(/\{\{orderCode\}\}/g, order.orderCode || '')
-                  .replace(/\{\{deliveryDate\}\}/g, nextDeliveryFormatted);
-                const body = customRule.subtext
-                  .replace(/\{\{orderCode\}\}/g, order.orderCode || '')
-                  .replace(/\{\{deliveryDate\}\}/g, nextDeliveryFormatted);
-                const iconUrl =
-                  customRule.iconUrl ||
-                  'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png';
-
-                await this.scheduledNotificationService.sendDirectNotification(
-                  primaryUser.userId,
-                  title,
-                  body,
-                  {
-                    type: 'order',
-                    category:
-                      (customRule.category as
-                        | 'orderUpdates'
-                        | 'deliveryReminders'
-                        | 'subscriptionAlerts'
-                        | 'promotions'
-                        | 'system') || 'orderUpdates',
-                    iconUrl,
-                    data: {
-                      ruleId: customRule.id,
-                      orderId: order.id,
-                      orderCode: order.orderCode,
-                      type: 'weekly_order_cancelled_below_minimum',
-                    },
-                  },
-                );
-              }
-            } catch (notifErr) {
-              logger.error(
-                `Failed to send cancellation notification for order ${order.id}: ${(notifErr as Error).message}`,
-              );
-            }
-          }
-        } catch (err) {
-          logger.error(
-            `Failed to auto-cancel and reschedule low-value weekly order ${order.id}: ${(err as Error).message}`,
-          );
-        }
-      }
-
-      return { cancelledCount, rescheduledCount };
-    } finally {
-      this.isProcessingCutoffOrders = false;
-    }
+    return this.schedulerService.processCutoffOrders(now);
   }
 
   async processCutoffPayments(now: Date = new Date()): Promise<{
@@ -1075,513 +1232,14 @@ export class OrderService {
     successCount: number;
     failedCount: number;
   }> {
-    if (!this.stripeService) {
-      return { processedCount: 0, successCount: 0, failedCount: 0 };
-    }
-
-    const candidateOrders = await db.query.orders.findMany({
-      where: and(
-        ne(orders.status, 'cancelled'),
-        ne(orders.status, 'return'),
-        ne(orders.status, 'archived'),
-        eq(orders.paymentStatus, 'unpaid'),
-        isNotNull(orders.stripePaymentIntentId),
-      ),
-      with: {
-        items: true,
-        users: { with: { role: true } },
-      },
-    });
-
-    let processedCount = 0;
-    let successCount = 0;
-    let failedCount = 0;
-
-    for (const order of candidateOrders) {
-      if (!order.stripePaymentIntentId) continue;
-      // Only process orders whose customer cutoff deadline (Sunday 9 PM) has passed
-      if (!isOrderPastCustomerCutoff(order.deliveryDate, now)) {
-        continue;
-      }
-
-      const primaryUser = order.users.find((u) => u.role?.name === 'customer');
-      const totalFormatted = `$${((order.totalPrice + (order.tax || 0) + (order.deliveryFee || 0)) / 100).toFixed(2)}`;
-      const deliveryFormatted = order.deliveryDate
-        ? new Date(order.deliveryDate).toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-            timeZone: 'America/New_York',
-          })
-        : '';
-
-      processedCount++;
-      try {
-        // Re-sync PaymentIntent amount with the current finalized order total before capturing
-        const expectedAmount = Math.max(
-          50,
-          order.totalPrice + (order.tax || 0) + (order.deliveryFee || 0),
-        );
-        try {
-          await this.stripeService.updatePaymentIntentAmount(
-            order.stripePaymentIntentId,
-            expectedAmount,
-          );
-        } catch (updateErr) {
-          logger.warn(
-            `Could not re-sync PaymentIntent amount for order ${order.orderCode || order.id} before confirmation: ${(updateErr as Error).message}`,
-          );
-        }
-
-        const intent = await this.stripeService.confirmPaymentIntent(order.stripePaymentIntentId);
-        if (intent.status === 'succeeded') {
-          await this.orderRepository.update(
-            order.id,
-            { paymentStatus: 'paid' },
-            undefined,
-            undefined,
-          );
-          successCount++;
-          logger.info(
-            `Post-cutoff payment succeeded for order ${order.orderCode || order.id} ($${(order.totalPrice / 100).toFixed(2)})`,
-          );
-
-          if (primaryUser && this.scheduledNotificationService) {
-            const chargedRules = await db.query.notificationRules.findMany({
-              where: or(
-                eq(notificationRules.trigger, 'Weekly Order Charged'),
-                eq(notificationRules.action, '/api/v1/orders/:id/charge'),
-              ),
-            });
-            for (const rule of chargedRules) {
-              const title = rule.title
-                .replace(/\{\{orderCode\}\}/g, order.orderCode || '')
-                .replace(/\{\{totalPrice\}\}/g, totalFormatted)
-                .replace(/\{\{deliveryDate\}\}/g, deliveryFormatted);
-              const body = rule.subtext
-                .replace(/\{\{orderCode\}\}/g, order.orderCode || '')
-                .replace(/\{\{totalPrice\}\}/g, totalFormatted)
-                .replace(/\{\{deliveryDate\}\}/g, deliveryFormatted);
-              const iconUrl =
-                rule.iconUrl ||
-                'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/order_confirmed.png';
-
-              await this.scheduledNotificationService.sendDirectNotification(
-                primaryUser.userId,
-                title,
-                body,
-                {
-                  type: 'order',
-                  category:
-                    (rule.category as
-                      | 'orderUpdates'
-                      | 'deliveryReminders'
-                      | 'subscriptionAlerts'
-                      | 'promotions'
-                      | 'system') || 'orderUpdates',
-                  iconUrl,
-                  data: {
-                    ruleId: rule.id,
-                    orderId: order.id,
-                    orderCode: order.orderCode,
-                    type: 'weekly_order_locked',
-                  },
-                },
-              );
-            }
-          }
-        } else {
-          logger.warn(
-            `PaymentIntent ${intent.id} status is ${intent.status} post-cutoff for order ${order.id}`,
-          );
-        }
-      } catch (err) {
-        failedCount++;
-        logger.error(
-          `Post-cutoff payment confirmation failed for order ${order.orderCode || order.id}: ${(err as Error).message}`,
-        );
-        await this.orderRepository.update(
-          order.id,
-          { paymentStatus: 'failed' },
-          undefined,
-          undefined,
-        );
-
-        if (primaryUser && this.scheduledNotificationService) {
-          try {
-            const failedRules = await db.query.notificationRules.findMany({
-              where: or(
-                eq(notificationRules.trigger, 'Payment Failed'),
-                eq(notificationRules.action, '/api/v1/orders/:id/payment-failed'),
-              ),
-            });
-            for (const rule of failedRules) {
-              const title = rule.title
-                .replace(/\{\{orderCode\}\}/g, order.orderCode || '')
-                .replace(/\{\{totalPrice\}\}/g, totalFormatted)
-                .replace(/\{\{deliveryDate\}\}/g, deliveryFormatted)
-                .replace(/\{\{cutoffTime\}\}/g, 'Sunday at 9:00 PM');
-              const body = rule.subtext
-                .replace(/\{\{orderCode\}\}/g, order.orderCode || '')
-                .replace(/\{\{totalPrice\}\}/g, totalFormatted)
-                .replace(/\{\{deliveryDate\}\}/g, deliveryFormatted)
-                .replace(/\{\{cutoffTime\}\}/g, 'Sunday at 9:00 PM');
-              const iconUrl =
-                rule.iconUrl ||
-                'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png';
-
-              await this.scheduledNotificationService.sendDirectNotification(
-                primaryUser.userId,
-                title,
-                body,
-                {
-                  type: 'order',
-                  category:
-                    (rule.category as
-                      | 'orderUpdates'
-                      | 'deliveryReminders'
-                      | 'subscriptionAlerts'
-                      | 'promotions'
-                      | 'system') || 'orderUpdates',
-                  iconUrl,
-                  data: {
-                    ruleId: rule.id,
-                    orderId: order.id,
-                    orderCode: order.orderCode,
-                    type: 'weekly_payment_failed',
-                  },
-                },
-              );
-            }
-          } catch (notifErr) {
-            logger.error(
-              `Failed to send payment failed notification for order ${order.id}: ${(notifErr as Error).message}`,
-            );
-          }
-        }
-      }
-    }
-
-    return { processedCount, successCount, failedCount };
+    return this.schedulerService.processCutoffPayments(now);
   }
 
   async processDeadlineReminders(now: Date = new Date()): Promise<{
     deadlineRemindersCount: number;
     belowMinimumRemindersCount: number;
   }> {
-    if (!this.scheduledNotificationService) {
-      return { deadlineRemindersCount: 0, belowMinimumRemindersCount: 0 };
-    }
-
-    let deadlineRemindersCount = 0;
-    let belowMinimumRemindersCount = 0;
-
-    const [deadlineRules, belowMinRules] = await Promise.all([
-      db.query.notificationRules.findMany({
-        where: or(
-          eq(notificationRules.trigger, 'Hurry Up! Deadline Is Coming'),
-          eq(notificationRules.action, '/api/v1/orders/cutoff'),
-        ),
-      }),
-      db.query.notificationRules.findMany({
-        where: or(
-          eq(notificationRules.trigger, 'Your Order Is Below $100'),
-          eq(notificationRules.action, '/api/v1/orders/cutoff-below-minimum'),
-        ),
-      }),
-    ]);
-
-    const parseRuleDelayMs = (
-      rule?: { scheduleDelay?: number | null; scheduleUnit?: string | null } | null,
-      fallbackMs = 6 * 60 * 60 * 1000,
-    ): number => {
-      if (!rule || typeof rule.scheduleDelay !== 'number' || rule.scheduleDelay <= 0) {
-        return fallbackMs;
-      }
-      const unit = (rule.scheduleUnit || 'minutes').toLowerCase().trim();
-      switch (unit) {
-        case 'seconds':
-        case 'second':
-        case 'sec':
-        case 's':
-          return rule.scheduleDelay * 1000;
-        case 'hours':
-        case 'hour':
-        case 'h':
-          return rule.scheduleDelay * 3600 * 1000;
-        case 'days':
-        case 'day':
-        case 'd':
-          return rule.scheduleDelay * 86400 * 1000;
-        case 'weeks':
-        case 'week':
-        case 'w':
-          return rule.scheduleDelay * 7 * 86400 * 1000;
-        case 'minutes':
-        case 'minute':
-        case 'min':
-        case 'm':
-        default:
-          return rule.scheduleDelay * 60 * 1000;
-      }
-    };
-
-    const isWithinWindow = (
-      baseDate: Date,
-      delayMs: number,
-      timing: 'before' | 'after' = 'before',
-    ): boolean => {
-      if (timing === 'before') {
-        const windowStart = new Date(baseDate.getTime() - delayMs);
-        return now.getTime() >= windowStart.getTime() && now.getTime() < baseDate.getTime();
-      } else {
-        const windowEnd = new Date(baseDate.getTime() + delayMs);
-        return now.getTime() >= baseDate.getTime() && now.getTime() < windowEnd.getTime();
-      }
-    };
-
-    const candidateOrders = await db.query.orders.findMany({
-      where: eq(orders.status, 'requested'),
-      with: {
-        items: true,
-        users: {
-          with: { role: true },
-        },
-      },
-    });
-
-    // 1. Process all "Your Order Is Below $100" rules for candidate requested orders
-    for (let rIdx = 0; rIdx < belowMinRules.length; rIdx++) {
-      const belowMinRule = belowMinRules[rIdx];
-      const belowMinDelayMs = parseRuleDelayMs(belowMinRule, 6 * 60 * 60 * 1000);
-      const belowMinTiming = (belowMinRule.timing as 'before' | 'after') || 'before';
-
-      for (const order of candidateOrders) {
-        const primaryUser = order.users.find((u) => u.role?.name === 'customer');
-        if (!primaryUser) continue;
-
-        const cutoff = getOrderCutoffDate(order.deliveryDate);
-        if (!cutoff) continue;
-
-        if (isWithinWindow(cutoff, belowMinDelayMs, belowMinTiming)) {
-          const isBelowMinimum =
-            order.totalPrice < BUSINESS_RULES.MIN_STANDARD_ORDER_SUBTOTAL_CENTS;
-          if (isBelowMinimum) {
-            const ruleDedupeCondition =
-              rIdx === 0
-                ? or(
-                    sql`${userNotifications.data}->>'ruleId' = ${belowMinRule.id}`,
-                    sql`${userNotifications.data}->>'ruleId' IS NULL`,
-                  )
-                : sql`${userNotifications.data}->>'ruleId' = ${belowMinRule.id}`;
-
-            const belowMinSent = await db.query.userNotifications.findFirst({
-              where: and(
-                eq(userNotifications.userId, primaryUser.userId),
-                sql`${userNotifications.data}->>'orderId' = ${order.id}`,
-                sql`${userNotifications.data}->>'type' = 'weekly_order_below_minimum'`,
-                ruleDedupeCondition,
-              ),
-            });
-
-            if (!belowMinSent) {
-              const title = belowMinRule.title
-                .replace(/\{\{orderCode\}\}/g, order.orderCode || '')
-                .replace(/\{\{cutoffTime\}\}/g, 'Sunday at 9:00 PM');
-              const body = belowMinRule.subtext
-                .replace(/\{\{orderCode\}\}/g, order.orderCode || '')
-                .replace(/\{\{cutoffTime\}\}/g, 'Sunday at 9:00 PM');
-              const iconUrl =
-                belowMinRule.iconUrl ||
-                'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png';
-
-              await this.scheduledNotificationService.sendDirectNotification(
-                primaryUser.userId,
-                title,
-                body,
-                {
-                  type: 'delivery',
-                  category:
-                    (belowMinRule.category as
-                      | 'orderUpdates'
-                      | 'deliveryReminders'
-                      | 'subscriptionAlerts'
-                      | 'promotions'
-                      | 'system') || 'deliveryReminders',
-                  iconUrl,
-                  data: {
-                    ruleId: belowMinRule.id,
-                    orderId: order.id,
-                    orderCode: order.orderCode,
-                    type: 'weekly_order_below_minimum',
-                    cutoffDate: cutoff.toISOString(),
-                  },
-                },
-              );
-              belowMinimumRemindersCount++;
-            }
-          }
-        }
-      }
-    }
-
-    // 2. Process all "Hurry Up! Deadline Is Coming" rules
-    const currentCutoff = getUpcomingCutoffDate(now);
-    const cutoffIso = currentCutoff.toISOString();
-
-    for (let rIdx = 0; rIdx < deadlineRules.length; rIdx++) {
-      const deadlineRule = deadlineRules[rIdx];
-      const deadlineDelayMs = parseRuleDelayMs(deadlineRule, 6 * 60 * 60 * 1000);
-      const deadlineTiming = (deadlineRule.timing as 'before' | 'after') || 'before';
-
-      if (isWithinWindow(currentCutoff, deadlineDelayMs, deadlineTiming)) {
-        const iconUrl =
-          deadlineRule.iconUrl ||
-          'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png';
-        const notifiedUserIds = new Set<string>();
-        const ruleDedupeCondition =
-          rIdx === 0
-            ? or(
-                sql`${userNotifications.data}->>'ruleId' = ${deadlineRule.id}`,
-                sql`${userNotifications.data}->>'ruleId' IS NULL`,
-              )
-            : sql`${userNotifications.data}->>'ruleId' = ${deadlineRule.id}`;
-
-        // 2a. Send to customers with open requested orders for this cutoff cycle
-        for (const order of candidateOrders) {
-          const primaryUser = order.users.find((u) => u.role?.name === 'customer');
-          if (!primaryUser) continue;
-
-          const orderCutoff = getOrderCutoffDate(order.deliveryDate);
-          if (!orderCutoff || orderCutoff.getTime() !== currentCutoff.getTime()) continue;
-
-          const deadlineSent = await db.query.userNotifications.findFirst({
-            where: and(
-              eq(userNotifications.userId, primaryUser.userId),
-              sql`${userNotifications.data}->>'type' = 'weekly_cutoff_deadline'`,
-              sql`${userNotifications.data}->>'cutoffDate' = ${cutoffIso}`,
-              ruleDedupeCondition,
-            ),
-          });
-
-          if (!deadlineSent) {
-            const title = deadlineRule.title
-              .replace(/\{\{orderCode\}\}/g, order.orderCode || '')
-              .replace(/\{\{cutoffTime\}\}/g, 'Sunday at 9:00 PM');
-            const body = deadlineRule.subtext
-              .replace(/\{\{orderCode\}\}/g, order.orderCode || '')
-              .replace(/\{\{cutoffTime\}\}/g, 'Sunday at 9:00 PM');
-
-            await this.scheduledNotificationService.sendDirectNotification(
-              primaryUser.userId,
-              title,
-              body,
-              {
-                type: 'delivery',
-                category:
-                  (deadlineRule.category as
-                    | 'orderUpdates'
-                    | 'deliveryReminders'
-                    | 'subscriptionAlerts'
-                    | 'promotions'
-                    | 'system') || 'deliveryReminders',
-                iconUrl,
-                data: {
-                  ruleId: deadlineRule.id,
-                  orderId: order.id,
-                  orderCode: order.orderCode,
-                  type: 'weekly_cutoff_deadline',
-                  cutoffDate: cutoffIso,
-                },
-              },
-            );
-            deadlineRemindersCount++;
-          }
-          notifiedUserIds.add(primaryUser.userId);
-        }
-
-        // 2b. Send to active customers who have not placed a paid order for this delivery cycle
-        const customerRole =
-          (await this.roleRepository?.findByName('customer')) ||
-          (await db.query.roles.findFirst({ where: eq(roles.name, 'customer') }));
-
-        if (customerRole) {
-          const allCustomers = await db.query.users.findMany({
-            where: and(
-              eq(users.roleId, customerRole.id),
-              eq(users.status, 'regular'),
-              eq(users.isBlocked, false),
-            ),
-          });
-
-          const upcomingDeliveryDate = new Date(currentCutoff.getTime() + 3 * 86400 * 1000);
-          const { startOfWeek, endOfWeek } = getDeliveryWeekRange(upcomingDeliveryDate);
-
-          for (const customer of allCustomers) {
-            if (notifiedUserIds.has(customer.id)) continue;
-
-            const deadlineSent = await db.query.userNotifications.findFirst({
-              where: and(
-                eq(userNotifications.userId, customer.id),
-                sql`${userNotifications.data}->>'type' = 'weekly_cutoff_deadline'`,
-                sql`${userNotifications.data}->>'cutoffDate' = ${cutoffIso}`,
-                ruleDedupeCondition,
-              ),
-            });
-
-            if (deadlineSent) continue;
-
-            // Check if customer already placed and paid for an order delivering this week
-            const [paidOrder] = await db
-              .select({ id: orders.id })
-              .from(orders)
-              .innerJoin(orderUsers, eq(orders.id, orderUsers.orderId))
-              .where(
-                and(
-                  eq(orderUsers.userId, customer.id),
-                  eq(orders.paymentStatus, 'paid'),
-                  ne(orders.status, 'cancelled'),
-                  gte(orders.deliveryDate, startOfWeek),
-                  lte(orders.deliveryDate, endOfWeek),
-                ),
-              )
-              .limit(1);
-
-            if (paidOrder) {
-              continue;
-            }
-
-            const title = deadlineRule.title.replace(/\{\{cutoffTime\}\}/g, 'Sunday at 9:00 PM');
-            const body = deadlineRule.subtext.replace(/\{\{cutoffTime\}\}/g, 'Sunday at 9:00 PM');
-
-            await this.scheduledNotificationService.sendDirectNotification(
-              customer.id,
-              title,
-              body,
-              {
-                type: 'delivery',
-                category:
-                  (deadlineRule.category as
-                    | 'orderUpdates'
-                    | 'deliveryReminders'
-                    | 'subscriptionAlerts'
-                    | 'promotions'
-                    | 'system') || 'deliveryReminders',
-                iconUrl,
-                data: {
-                  ruleId: deadlineRule.id,
-                  type: 'weekly_cutoff_deadline',
-                  cutoffDate: cutoffIso,
-                },
-              },
-            );
-            deadlineRemindersCount++;
-          }
-        }
-      }
-    }
-
-    return { deadlineRemindersCount, belowMinimumRemindersCount };
+    return this.schedulerService.processDeadlineReminders(now);
   }
 
   async getWeeklyLimit(targetDateInput?: string): Promise<{

@@ -1,4 +1,4 @@
-import { OrderWithDetails } from '../../entities';
+import { OrderUnavailableItem, OrderWithDetails } from '../../entities';
 import { OrderStatus } from '../../shared/constants';
 import { Transaction } from '../../db/connection';
 
@@ -15,6 +15,9 @@ export interface IOrderRepository {
       deliveryFee?: number;
       orderCode: string;
       deliveryCode?: string;
+      paymentStatus?: 'unpaid' | 'paid' | 'failed' | 'refunded' | 'cancelled';
+      skipRestoreInventoryOnEdit?: boolean;
+      unavailableItems?: OrderUnavailableItem[];
     },
     items: {
       productId: string;
@@ -102,6 +105,9 @@ export interface IOrderRepository {
       tax?: number;
       deliveryFee?: number;
       deliveryCode?: string;
+      paymentStatus?: 'unpaid' | 'paid' | 'failed' | 'refunded' | 'cancelled';
+      skipRestoreInventoryOnEdit?: boolean;
+      unavailableItems?: OrderUnavailableItem[];
     },
     updatedById: string,
     updatedByRoleId: string,

@@ -35,6 +35,7 @@ const defaultRoles = [
     permissions: [
       'read:orders',
       'update:orders',
+      'update:distributor_orders',
       'update:order_status',
       'read:inventory',
       'manage:inventory',

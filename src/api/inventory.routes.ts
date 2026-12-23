@@ -6,6 +6,8 @@ import {
   getInventoryQuerySchema,
   createInventorySchema,
   updateInventorySchema,
+  adjustInventorySchema,
+  adjustItemInventorySchema,
   storeInventorySchema,
   splitInventorySchema,
 } from '../dtos/inventory.dto';
@@ -51,6 +53,22 @@ router.patch(
   requirePermission('manage:inventory'),
   validate(updateInventorySchema),
   catchAsync(inventoryController.updateInventory),
+);
+
+router.patch(
+  '/:id/adjust',
+  authenticate,
+  requirePermission('manage:inventory'),
+  validate(adjustInventorySchema),
+  catchAsync(inventoryController.adjustInventory),
+);
+
+router.post(
+  '/adjust',
+  authenticate,
+  requirePermission('manage:inventory'),
+  validate(adjustItemInventorySchema),
+  catchAsync(inventoryController.adjustInventoryByItem),
 );
 
 router.delete(

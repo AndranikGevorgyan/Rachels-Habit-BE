@@ -148,6 +148,13 @@
       "when": 1794900000000,
       "tag": "0020_add_tax_to_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1796500000000,
+      "tag": "0021_cart_and_unavailable_items",
+      "breakpoints": true
     }
   ]
 }

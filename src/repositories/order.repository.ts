@@ -5,6 +5,7 @@ import {
   orderUsers,
   productCategories,
   categories,
+  OrderUnavailableItem,
   OrderWithDetails,
   inventory,
   users,
@@ -27,6 +28,7 @@ import {
   ilike,
   gt,
 } from 'drizzle-orm';
+import { restoreOrderItemPicks } from '../helpers/stock.helper';
 import { NotFoundError } from '../shared/errors/app-error';
 
 import {
@@ -36,6 +38,36 @@ import {
 
 import { mapRelationalOrderToDetails } from '../mappers/order.mapper';
 import { OrderStatus } from '../shared/constants';
+
+type OrderDetailWithConfig = NonNullable<Parameters<typeof db.query.orders.findFirst>[0]>['with'];
+
+const ORDER_DETAIL_WITH: OrderDetailWithConfig = {
+  items: {
+    with: {
+      product: {
+        with: {
+          item: {
+            with: {
+              source: true,
+              category: true,
+              subcategory: true,
+              inventory: {
+                where: (inv, { eq, gt, and }) =>
+                  and(eq(inv.status, 'in_stock'), gt(inv.quantity, 0)),
+              },
+            },
+          },
+        },
+      },
+      cooler: true,
+      inventoryRecord: true,
+    },
+  },
+  users: { with: { user: true, role: true } },
+  packer: true,
+  cooler: true,
+  distributor: true,
+};
 
 export class OrderRepository implements IOrderRepository {
   async create(
@@ -50,6 +82,9 @@ export class OrderRepository implements IOrderRepository {
       deliveryFee?: number;
       orderCode: string;
       deliveryCode?: string;
+      paymentStatus?: 'unpaid' | 'paid' | 'failed' | 'refunded' | 'cancelled';
+      skipRestoreInventoryOnEdit?: boolean;
+      unavailableItems?: OrderUnavailableItem[];
     },
     items: {
       productId: string;
@@ -76,6 +111,7 @@ export class OrderRepository implements IOrderRepository {
           tax: orderData.tax || 0,
           deliveryFee: orderData.deliveryFee || 0,
           deliveryCode: orderData.deliveryCode,
+          unavailableItems: orderData.unavailableItems || [],
           status: 'requested',
           paymentStatus: 'unpaid',
         })
@@ -111,33 +147,7 @@ export class OrderRepository implements IOrderRepository {
       // Use dbClient (tx if available) to fetch the created record so we don't hang/miss data in transaction
       const order = await dbClient.query.orders.findFirst({
         where: eq(orders.id, newOrder.id),
-        with: {
-          items: {
-            with: {
-              product: {
-                with: {
-                  item: {
-                    with: {
-                      source: true,
-                      category: true,
-                      subcategory: true,
-                      inventory: {
-                        where: (inv, { eq, gt, and }) =>
-                          and(eq(inv.status, 'in_stock'), gt(inv.quantity, 0)),
-                      },
-                    },
-                  },
-                },
-              },
-              cooler: true,
-              inventoryRecord: true,
-            },
-          },
-          users: { with: { user: true, role: true } },
-          packer: true,
-          cooler: true,
-          distributor: true,
-        },
+        with: ORDER_DETAIL_WITH,
       });
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -452,35 +462,7 @@ export class OrderRepository implements IOrderRepository {
       limit: limit,
       offset: (page - 1) * limit,
       orderBy: [sql`${orders.createdAt} DESC`],
-      with: {
-        items: {
-          with: {
-            product: {
-              with: {
-                item: {
-                  with: {
-                    source: true,
-                    category: true,
-                    subcategory: true,
-                    inventory: {
-                      where: (inv, { eq, gt, and }) =>
-                        and(eq(inv.status, 'in_stock'), gt(inv.quantity, 0)),
-                    },
-                  },
-                },
-              },
-            },
-            cooler: true,
-            inventoryRecord: true,
-          },
-        },
-        users: {
-          with: { user: true, role: true },
-        },
-        packer: true,
-        cooler: true,
-        distributor: true,
-      },
+      with: ORDER_DETAIL_WITH,
     });
 
     const data = rawOrders.map((o) =>
@@ -496,35 +478,7 @@ export class OrderRepository implements IOrderRepository {
     const dbClient = tx || db;
     const order = await dbClient.query.orders.findFirst({
       where: eq(orders.id, orderId),
-      with: {
-        items: {
-          with: {
-            product: {
-              with: {
-                item: {
-                  with: {
-                    source: true,
-                    category: true,
-                    subcategory: true,
-                    inventory: {
-                      where: (inv, { eq, gt, and }) =>
-                        and(eq(inv.status, 'in_stock'), gt(inv.quantity, 0)),
-                    },
-                  },
-                },
-              },
-            },
-            cooler: true,
-            inventoryRecord: true,
-          },
-        },
-        users: {
-          with: { user: true, role: true },
-        },
-        packer: true,
-        cooler: true,
-        distributor: true,
-      },
+      with: ORDER_DETAIL_WITH,
     });
 
     if (!order) return null;
@@ -629,33 +583,7 @@ export class OrderRepository implements IOrderRepository {
 
     const order = await dbClient.query.orders.findFirst({
       where: eq(orders.id, orderId),
-      with: {
-        items: {
-          with: {
-            product: {
-              with: {
-                item: {
-                  with: {
-                    source: true,
-                    category: true,
-                    subcategory: true,
-                    inventory: {
-                      where: (inv, { eq, gt, and }) =>
-                        and(eq(inv.status, 'in_stock'), gt(inv.quantity, 0)),
-                    },
-                  },
-                },
-              },
-            },
-            cooler: true,
-            inventoryRecord: true,
-          },
-        },
-        users: { with: { user: true, role: true } },
-        packer: true,
-        cooler: true,
-        distributor: true,
-      },
+      with: ORDER_DETAIL_WITH,
     });
 
     if (!order) return null;
@@ -683,6 +611,9 @@ export class OrderRepository implements IOrderRepository {
       tax?: number;
       deliveryFee?: number;
       deliveryCode?: string;
+      paymentStatus?: 'unpaid' | 'paid' | 'failed' | 'refunded' | 'cancelled';
+      skipRestoreInventoryOnEdit?: boolean;
+      unavailableItems?: OrderUnavailableItem[];
     },
     updatedById: string,
     updatedByRoleId: string,
@@ -716,13 +647,45 @@ export class OrderRepository implements IOrderRepository {
       if (updateData.deliveryFee !== undefined) fieldsToUpdate.deliveryFee = updateData.deliveryFee;
       if (updateData.deliveryCode !== undefined)
         fieldsToUpdate.deliveryCode = updateData.deliveryCode;
+      if (updateData.paymentStatus !== undefined)
+        fieldsToUpdate.paymentStatus = updateData.paymentStatus;
+      if (updateData.unavailableItems !== undefined)
+        fieldsToUpdate.unavailableItems = updateData.unavailableItems;
 
       if (updateData.items !== undefined) {
-        await dbClient.delete(orderItems).where(eq(orderItems.orderId, orderId));
+        const existingItems = await dbClient
+          .select()
+          .from(orderItems)
+          .where(eq(orderItems.orderId, orderId));
 
-        if (updateData.items.length > 0) {
-          await dbClient.insert(orderItems).values(
-            updateData.items.map((item) => ({
+        const existingByProductId = new Map(existingItems.map((ei) => [ei.productId, ei]));
+        const incomingByProductId = new Map(updateData.items.map((item) => [item.productId, item]));
+
+        let needsRepack = false;
+
+        // 1. Remove items no longer in the order and restore unshipped warehouse picks
+        for (const existingItem of existingItems) {
+          if (!incomingByProductId.has(existingItem.productId)) {
+            if (!updateData.skipRestoreInventoryOnEdit) {
+              await restoreOrderItemPicks(dbClient, existingItem);
+            }
+            await dbClient
+              .delete(orderItems)
+              .where(
+                and(
+                  eq(orderItems.orderId, orderId),
+                  eq(orderItems.productId, existingItem.productId),
+                ),
+              );
+          }
+        }
+
+        // 2. Insert added items, update quantity-changed items (restoring old picks if packed),
+        //    and preserve packing/cooler metadata on unchanged items
+        for (const item of updateData.items) {
+          const prev = existingByProductId.get(item.productId);
+          if (!prev) {
+            await dbClient.insert(orderItems).values({
               orderId,
               productId: item.productId,
               quantity: item.quantity,
@@ -730,8 +693,54 @@ export class OrderRepository implements IOrderRepository {
               cost: item.cost || 0,
               frequency: item.frequency || 'one_time',
               preOrderInformation: item.preOrderInformation || null,
-            })),
-          );
+            });
+            needsRepack = true;
+          } else if (prev.quantity !== item.quantity) {
+            const wasPicked =
+              !updateData.skipRestoreInventoryOnEdit &&
+              Boolean(
+                prev.packed || (prev.picks && prev.picks.length > 0) || prev.inventoryRecordId,
+              );
+            if (wasPicked) {
+              await restoreOrderItemPicks(dbClient, prev);
+              needsRepack = true;
+            }
+            await dbClient
+              .update(orderItems)
+              .set({
+                quantity: item.quantity,
+                price: item.price || 0,
+                cost: item.cost || 0,
+                frequency: item.frequency || 'one_time',
+                preOrderInformation: item.preOrderInformation || null,
+                ...(wasPicked
+                  ? {
+                      packed: false,
+                      picks: null,
+                      inventoryRecordId: null,
+                    }
+                  : {}),
+              })
+              .where(
+                and(eq(orderItems.orderId, orderId), eq(orderItems.productId, item.productId)),
+              );
+          } else {
+            await dbClient
+              .update(orderItems)
+              .set({
+                price: item.price || 0,
+                cost: item.cost || 0,
+                frequency: item.frequency || 'one_time',
+                preOrderInformation: item.preOrderInformation || null,
+              })
+              .where(
+                and(eq(orderItems.orderId, orderId), eq(orderItems.productId, item.productId)),
+              );
+          }
+        }
+
+        if (needsRepack && order.status === 'cooler_ready' && updateData.status === undefined) {
+          fieldsToUpdate.status = 'packing';
         }
       }
 
@@ -765,33 +774,7 @@ export class OrderRepository implements IOrderRepository {
 
       const fetchOrder = await dbClient.query.orders.findFirst({
         where: eq(orders.id, orderId),
-        with: {
-          items: {
-            with: {
-              product: {
-                with: {
-                  item: {
-                    with: {
-                      source: true,
-                      category: true,
-                      subcategory: true,
-                      inventory: {
-                        where: (inv, { eq, gt, and }) =>
-                          and(eq(inv.status, 'in_stock'), gt(inv.quantity, 0)),
-                      },
-                    },
-                  },
-                },
-              },
-              cooler: true,
-              inventoryRecord: true,
-            },
-          },
-          users: { with: { user: true, role: true } },
-          packer: true,
-          cooler: true,
-          distributor: true,
-        },
+        with: ORDER_DETAIL_WITH,
       });
 
       if (!fetchOrder) return null;

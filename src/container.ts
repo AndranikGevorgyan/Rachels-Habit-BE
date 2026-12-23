@@ -18,6 +18,7 @@ import { ReceivingRepository } from './repositories/receiving.repository';
 import { UserNotificationRepository } from './repositories/user_notification.repository';
 import { SubscriptionRepository } from './repositories/subscription.repository';
 import { ZipCodeRepository } from './repositories/zip_code.repository';
+import { CartRepository } from './repositories/cart.repository';
 
 import { IAuthRepository } from './interfaces/repositories/auth.repository.interface';
 import { ICategoryRepository } from './interfaces/repositories/category.repository.interface';
@@ -71,8 +72,12 @@ import { NotificationRuleService } from './services/notification_rule.service';
 import { ReceivingService } from './services/receiving.service';
 import { UserNotificationService } from './services/user_notification.service';
 import { ZipCodeService } from './services/zip_code.service';
+import { CartService } from './services/cart.service';
+import { ProductAvailabilityService } from './services/product_availability.service';
+import { OrderSchedulerService } from './services/order_scheduler.service';
 import { SubscriptionController } from './controllers/subscription.controller';
 import { UserNotificationController } from './controllers/user_notification.controller';
+import { CartController } from './controllers/cart.controller';
 
 // --- Repositories ---
 export const authRepository: IAuthRepository = new AuthRepository();
@@ -98,6 +103,7 @@ export const userNotificationRepository: IUserNotificationRepository =
   new UserNotificationRepository();
 export const subscriptionRepository: ISubscriptionRepository = new SubscriptionRepository();
 export const zipCodeRepository: IZipCodeRepository = new ZipCodeRepository();
+export const cartRepository = new CartRepository();
 
 // --- Services ---
 export const zipCodeService = new ZipCodeService(zipCodeRepository);
@@ -121,6 +127,20 @@ export const dashboardService = new DashboardService(dashboardRepository, orderR
 export const coolerService = new CoolerService(coolerRepository);
 export const pushService = new PushService();
 export const stripeService = new StripeService(orderRepository, userRepository);
+export const scheduledNotificationService = new ScheduledNotificationService(
+  pushService,
+  scheduledNotificationRepository,
+  userRepository,
+  userNotificationRepository,
+);
+export const productAvailabilityService = new ProductAvailabilityService(
+  cartRepository,
+  settingRepository,
+  scheduledNotificationService,
+  stripeService,
+  cacheService,
+);
+export const cartService = new CartService(cartRepository, productAvailabilityService);
 export const orderCreationService = new OrderCreationService(
   orderRepository,
   userRepository,
@@ -131,6 +151,8 @@ export const orderCreationService = new OrderCreationService(
   subscriptionRepository,
   settingRepository,
   zipCodeService,
+  cartService,
+  productAvailabilityService,
 );
 export const subscriptionService = new SubscriptionService(
   subscriptionRepository,
@@ -138,11 +160,13 @@ export const subscriptionService = new SubscriptionService(
   orderCreationService,
   orderRepository,
 );
-export const scheduledNotificationService = new ScheduledNotificationService(
-  pushService,
-  scheduledNotificationRepository,
-  userRepository,
-  userNotificationRepository,
+export const orderSchedulerService = new OrderSchedulerService(
+  orderRepository,
+  roleRepository,
+  cacheService,
+  subscriptionRepository,
+  scheduledNotificationService,
+  stripeService,
 );
 export const orderService = new OrderService(
   orderRepository,
@@ -155,18 +179,28 @@ export const orderService = new OrderService(
   settingRepository,
   coolerRepository,
   stripeService,
+  orderSchedulerService,
 );
 export const orderFulfillmentService = new OrderFulfillmentService(
   orderRepository,
   inventoryRepository,
   coolerRepository,
   cacheService,
+  productAvailabilityService,
 );
-export const itemService = new ItemService(itemRepository);
+export const itemService = new ItemService(itemRepository, productAvailabilityService);
 export const distributorService = new DistributorService(distributorRepository);
 export const sourceService = new SourceService(sourceRepository);
-export const inventoryService = new InventoryService(inventoryRepository);
-export const productService = new ProductService(productRepository);
+export const inventoryService = new InventoryService(
+  inventoryRepository,
+  productAvailabilityService,
+);
+export const productService = new ProductService(productRepository, productAvailabilityService);
+export const cartController = new CartController(
+  cartService,
+  productAvailabilityService,
+  orderCreationService,
+);
 export const roleService = new RoleService(roleRepository, userRepository);
 export const notificationRuleService = new NotificationRuleService(
   notificationRuleRepository,

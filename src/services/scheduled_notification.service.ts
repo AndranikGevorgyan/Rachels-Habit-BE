@@ -13,6 +13,71 @@ import {
   normalizeWeekdayName,
 } from '../helpers/order.helper';
 
+/** Replaces legacy brand tokens and unresolved template placeholders in notification text. */
+function sanitizeBrandText(text: string | null | undefined): string {
+  return (text || '')
+    .replace(/GetReal Food/g, "Rachel's Habit")
+    .replace(/GetReal Box/g, "Rachel's Habit Cooler")
+    .replace(/GetReal/g, "Rachel's Habit")
+    .replace(/#\{\{[^}]+\}\}/g, '')
+    .replace(/\{\{[^}]+\}\}/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+/** Converts arbitrary notification metadata into a flat string-only FCM data payload. */
+function buildFcmPayloadData(
+  rawData: Record<string, unknown>,
+  iconUrl?: string,
+  category?: string,
+): { [key: string]: string } {
+  const fcmData: { [key: string]: string } = {};
+  for (const [key, val] of Object.entries(rawData)) {
+    if (val !== undefined && val !== null) {
+      fcmData[key] = typeof val === 'object' ? JSON.stringify(val) : String(val);
+    }
+  }
+  if (iconUrl) {
+    fcmData.iconUrl = iconUrl;
+    fcmData.imageUrl = iconUrl;
+  }
+  if (category) {
+    fcmData.category = category;
+  }
+  return fcmData;
+}
+
+/** Evaluates user notification preferences for a notification category or fallback type. */
+function isCategoryAllowed(
+  prefs:
+    | {
+        orderUpdates?: boolean;
+        deliveryReminders?: boolean;
+        subscriptionAlerts?: boolean;
+        promotions?: boolean;
+      }
+    | null
+    | undefined,
+  category?: string,
+  fallbackType?: string,
+): boolean {
+  const safePrefs = prefs || {};
+  if (category === 'orderUpdates') return safePrefs.orderUpdates !== false;
+  if (category === 'deliveryReminders') return safePrefs.deliveryReminders !== false;
+  if (category === 'subscriptionAlerts') return safePrefs.subscriptionAlerts !== false;
+  if (category === 'promotions') return safePrefs.promotions !== false;
+
+  if (fallbackType === 'order') return safePrefs.orderUpdates !== false;
+  if (fallbackType === 'reminder' || fallbackType === 'delivery') {
+    return safePrefs.deliveryReminders !== false;
+  }
+  if (fallbackType === 'subscription') return safePrefs.subscriptionAlerts !== false;
+  if (fallbackType === 'promo' || fallbackType === 'promotions') {
+    return safePrefs.promotions !== false;
+  }
+  return true;
+}
+
 export class ScheduledNotificationService {
   private isProcessing = false;
 
@@ -206,39 +271,9 @@ export class ScheduledNotificationService {
 
           const iconUrl = typeof rawData.iconUrl === 'string' ? rawData.iconUrl : undefined;
           const rawCategory = typeof rawData.category === 'string' ? rawData.category : undefined;
-
-          // Prepare string-only data map for FCM push notifications
-          const fcmData: { [key: string]: string } = {};
-          for (const [key, val] of Object.entries(rawData)) {
-            if (val !== undefined && val !== null) {
-              fcmData[key] = typeof val === 'object' ? JSON.stringify(val) : String(val);
-            }
-          }
-          if (iconUrl) {
-            fcmData.iconUrl = iconUrl;
-            fcmData.imageUrl = iconUrl;
-          }
-          if (rawCategory) {
-            fcmData.category = rawCategory;
-          }
-
-          const cleanTitle = (notification.title || '')
-            .replace(/GetReal Food/g, "Rachel's Habit")
-            .replace(/GetReal Box/g, "Rachel's Habit Cooler")
-            .replace(/GetReal/g, "Rachel's Habit")
-            .replace(/#\{\{[^}]+\}\}/g, '')
-            .replace(/\{\{[^}]+\}\}/g, '')
-            .replace(/\s{2,}/g, ' ')
-            .trim();
-
-          const cleanBody = (notification.body || '')
-            .replace(/GetReal Food/g, "Rachel's Habit")
-            .replace(/GetReal Box/g, "Rachel's Habit Cooler")
-            .replace(/GetReal/g, "Rachel's Habit")
-            .replace(/#\{\{[^}]+\}\}/g, '')
-            .replace(/\{\{[^}]+\}\}/g, '')
-            .replace(/\s{2,}/g, ' ')
-            .trim();
+          const fcmData = buildFcmPayloadData(rawData, iconUrl, rawCategory);
+          const cleanTitle = sanitizeBrandText(notification.title);
+          const cleanBody = sanitizeBrandText(notification.body);
 
           if (targetUserId) {
             // 1. Create In-App Notification in user_notifications
@@ -260,27 +295,7 @@ export class ScheduledNotificationService {
             const user = await this.userRepository.findById(targetUserId);
             const prefs = user?.notificationPreferences || {};
             const pushMasterEnabled = prefs.pushEnabled !== false;
-
-            let categoryAllowed = true;
-            if (rawCategory === 'orderUpdates') {
-              categoryAllowed = prefs.orderUpdates !== false;
-            } else if (rawCategory === 'deliveryReminders') {
-              categoryAllowed = prefs.deliveryReminders !== false;
-            } else if (rawCategory === 'subscriptionAlerts') {
-              categoryAllowed = prefs.subscriptionAlerts !== false;
-            } else if (rawCategory === 'promotions') {
-              categoryAllowed = prefs.promotions !== false;
-            } else {
-              if (notificationType === 'order') {
-                categoryAllowed = prefs.orderUpdates !== false;
-              } else if (notificationType === 'reminder' || notificationType === 'delivery') {
-                categoryAllowed = prefs.deliveryReminders !== false;
-              } else if (notificationType === 'subscription') {
-                categoryAllowed = prefs.subscriptionAlerts !== false;
-              } else if (notificationType === 'promo' || notificationType === 'promotions') {
-                categoryAllowed = prefs.promotions !== false;
-              }
-            }
+            const categoryAllowed = isCategoryAllowed(prefs, rawCategory, notificationType);
 
             if (user?.pushToken && pushMasterEnabled && categoryAllowed) {
               await this.pushService.sendNotification(
@@ -355,17 +370,7 @@ export class ScheduledNotificationService {
                 const prefs = u.notificationPreferences || {};
                 if (prefs.pushEnabled === false) continue;
 
-                let categoryAllowed = true;
-                if (rawCategory === 'orderUpdates') {
-                  categoryAllowed = prefs.orderUpdates !== false;
-                } else if (rawCategory === 'deliveryReminders') {
-                  categoryAllowed = prefs.deliveryReminders !== false;
-                } else if (rawCategory === 'subscriptionAlerts') {
-                  categoryAllowed = prefs.subscriptionAlerts !== false;
-                } else if (rawCategory === 'promotions') {
-                  categoryAllowed = prefs.promotions !== false;
-                }
-                if (categoryAllowed) {
+                if (isCategoryAllowed(prefs, rawCategory, notificationType)) {
                   targetTokens.push(u.pushToken);
                 }
               }
@@ -457,24 +462,8 @@ export class ScheduledNotificationService {
       options.iconUrl ||
       'https://storage.googleapis.com/getrealfood-57a1b.firebasestorage.app/notification-icons/alert.png';
     const rawData = options.data || {};
-
-    const cleanTitle = (title || '')
-      .replace(/GetReal Food/g, "Rachel's Habit")
-      .replace(/GetReal Box/g, "Rachel's Habit Cooler")
-      .replace(/GetReal/g, "Rachel's Habit")
-      .replace(/#\{\{[^}]+\}\}/g, '')
-      .replace(/\{\{[^}]+\}\}/g, '')
-      .replace(/\s{2,}/g, ' ')
-      .trim();
-
-    const cleanBody = (body || '')
-      .replace(/GetReal Food/g, "Rachel's Habit")
-      .replace(/GetReal Box/g, "Rachel's Habit Cooler")
-      .replace(/GetReal/g, "Rachel's Habit")
-      .replace(/#\{\{[^}]+\}\}/g, '')
-      .replace(/\{\{[^}]+\}\}/g, '')
-      .replace(/\s{2,}/g, ' ')
-      .trim();
+    const cleanTitle = sanitizeBrandText(title);
+    const cleanBody = sanitizeBrandText(body);
 
     // 1. Create In-App Notification in user_notifications
     await this.userNotificationRepository.create({
@@ -494,31 +483,8 @@ export class ScheduledNotificationService {
     const user = await this.userRepository.findById(userId);
     const prefs = user?.notificationPreferences || {};
     const pushMasterEnabled = prefs.pushEnabled !== false;
-
-    let categoryAllowed = true;
-    if (rawCategory === 'orderUpdates') {
-      categoryAllowed = prefs.orderUpdates !== false;
-    } else if (rawCategory === 'deliveryReminders') {
-      categoryAllowed = prefs.deliveryReminders !== false;
-    } else if (rawCategory === 'subscriptionAlerts') {
-      categoryAllowed = prefs.subscriptionAlerts !== false;
-    } else if (rawCategory === 'promotions') {
-      categoryAllowed = prefs.promotions !== false;
-    }
-
-    const fcmData: { [key: string]: string } = {};
-    for (const [key, val] of Object.entries(rawData)) {
-      if (val !== undefined && val !== null) {
-        fcmData[key] = typeof val === 'object' ? JSON.stringify(val) : String(val);
-      }
-    }
-    if (iconUrl) {
-      fcmData.iconUrl = iconUrl;
-      fcmData.imageUrl = iconUrl;
-    }
-    if (rawCategory) {
-      fcmData.category = rawCategory;
-    }
+    const categoryAllowed = isCategoryAllowed(prefs, rawCategory, notificationType);
+    const fcmData = buildFcmPayloadData(rawData, iconUrl, rawCategory);
 
     if (user?.pushToken && pushMasterEnabled && categoryAllowed) {
       await this.pushService.sendNotification(

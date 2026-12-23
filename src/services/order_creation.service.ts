@@ -7,10 +7,12 @@ import { IDistributorRepository } from '../interfaces/repositories/distributor.r
 import { IRoleRepository } from '../interfaces/repositories/role.repository.interface';
 import { ISubscriptionRepository } from '../interfaces/repositories/subscription.repository.interface';
 import { ISettingRepository } from '../interfaces/repositories/setting.repository.interface';
-import { OrderWithDetails } from '../entities';
+import { OrderUnavailableItem, OrderWithDetails } from '../entities';
 import { StripeService } from './stripe.service';
 import { NotificationService } from './notification.service';
 import { ZipCodeService } from './zip_code.service';
+import { CartService } from './cart.service';
+import { ProductAvailabilityService, UNAVAILABLE_MESSAGES } from './product_availability.service';
 import { ForbiddenError, NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { logger } from '../shared/logger';
 import { getDeliveryWeekRange, resolveWeeklyOrderLimit } from '../utils/date.util';
@@ -26,6 +28,8 @@ export class OrderCreationService {
     private readonly subscriptionRepository: ISubscriptionRepository,
     private readonly settingRepository: ISettingRepository,
     private readonly zipCodeService?: ZipCodeService,
+    private readonly cartService?: CartService,
+    private readonly availabilityService?: ProductAvailabilityService,
   ) {}
 
   public calculateDeliveryDate(inputDate?: string): Date {
@@ -125,6 +129,96 @@ export class OrderCreationService {
     return nextDelivery;
   }
 
+  private async filterAvailableStandardItems(
+    tx: Transaction,
+    inputItems: {
+      productId: string;
+      quantity: number;
+      frequency?: 'one_time' | 'weekly';
+      preOrderInformation?: string | null;
+    }[],
+    preExcludedItems: OrderUnavailableItem[] = [],
+  ): Promise<{
+    validItems: {
+      productId: string;
+      quantity: number;
+      frequency?: 'one_time' | 'weekly';
+      preOrderInformation?: string | null;
+    }[];
+    unavailableItems: OrderUnavailableItem[];
+  }> {
+    if (!this.availabilityService) {
+      return { validItems: inputItems, unavailableItems: preExcludedItems };
+    }
+
+    const productIds = inputItems.map((i) => i.productId);
+    const availabilityMap = await this.availabilityService.evaluateProductsAvailability(
+      productIds,
+      tx,
+    );
+    const nowIso = new Date().toISOString();
+
+    const validItems: typeof inputItems = [];
+    const unavailableMap = new Map<string, OrderUnavailableItem>(
+      preExcludedItems.map((u) => [u.productId, u]),
+    );
+
+    for (const oi of inputItems) {
+      const avail = availabilityMap.get(oi.productId);
+      if (!avail) {
+        unavailableMap.set(oi.productId, {
+          productId: oi.productId,
+          name: 'Unavailable Product',
+          merchandisingName: null,
+          requestedQuantity: oi.quantity,
+          availableQuantity: 0,
+          reason: 'not_found',
+          message: UNAVAILABLE_MESSAGES.product_disabled,
+          disabled: true,
+          excludedAt: nowIso,
+        });
+        continue;
+      }
+
+      if (!avail.isAvailable) {
+        const reason = avail.reason || 'product_disabled';
+        unavailableMap.set(oi.productId, {
+          productId: oi.productId,
+          name: avail.name,
+          merchandisingName: avail.merchandisingName,
+          requestedQuantity: oi.quantity,
+          availableQuantity: avail.availableQuantity,
+          reason,
+          message: avail.message || UNAVAILABLE_MESSAGES[reason],
+          disabled: true,
+          excludedAt: nowIso,
+        });
+        continue;
+      }
+
+      if (avail.limitToInventory && oi.quantity > avail.availableQuantity) {
+        throw new BadRequestError(
+          `Only ${avail.availableQuantity} unit(s) of '${avail.name}' available in inventory`,
+        );
+      }
+
+      validItems.push(oi);
+    }
+
+    if (validItems.length === 0) {
+      const firstReason = Array.from(unavailableMap.values())[0]?.message;
+      throw new BadRequestError(
+        firstReason ||
+          'All selected items are currently unavailable. Please review your cart and select alternative products.',
+      );
+    }
+
+    return {
+      validItems,
+      unavailableItems: Array.from(unavailableMap.values()),
+    };
+  }
+
   async createOrder(
     user: { id: string; role: string; permissions?: string[] },
     orderData: {
@@ -134,7 +228,13 @@ export class OrderCreationService {
       communicationChannel?: 'quickbooks';
       deliveryDate?: string;
       deliveryCode?: string;
-      items: { productId: string; quantity: number; frequency?: 'one_time' | 'weekly' }[];
+      items: {
+        productId: string;
+        quantity: number;
+        frequency?: 'one_time' | 'weekly';
+        preOrderInformation?: string | null;
+      }[];
+      preExcludedUnavailableItems?: OrderUnavailableItem[];
     },
     externalTx?: Transaction,
   ): Promise<OrderWithDetails & { clientSecret?: string }> {
@@ -274,12 +374,29 @@ export class OrderCreationService {
             );
           }
 
+          const { validItems, unavailableItems } = await this.filterAvailableStandardItems(
+            tx,
+            orderData.items,
+            orderData.preExcludedUnavailableItems,
+          );
+
           // Order is in 'requested' status and unpaid: reuse and update it instead of spawning a ghost duplicate!
           const { totalPrice, deliveryFee, tax, verifiedItems } = await verifyAndProcessOrderItems(
             tx,
-            orderData.items,
+            validItems,
             'standard',
           );
+
+          const mergedUnavailableMap = new Map<string, OrderUnavailableItem>(
+            (existingOrder.unavailableItems || []).map((u) => [u.productId, u]),
+          );
+          for (const u of unavailableItems) {
+            mergedUnavailableMap.set(u.productId, u);
+          }
+          // If an item became available and is now in validItems, remove it from unavailableItems
+          for (const v of validItems) {
+            mergedUnavailableMap.delete(v.productId);
+          }
 
           const updated = await this.orderRepository.edit(
             existingOrder.id,
@@ -289,6 +406,7 @@ export class OrderCreationService {
               deliveryFee,
               deliveryDate,
               items: verifiedItems,
+              unavailableItems: Array.from(mergedUnavailableMap.values()),
               deliveryCode: orderData.deliveryCode || existingOrder.deliveryCode || undefined,
             },
             user.id,
@@ -310,9 +428,15 @@ export class OrderCreationService {
           );
         }
 
-        const { totalPrice, deliveryFee, tax, verifiedItems } = await verifyAndProcessOrderItems(
+        const { validItems, unavailableItems } = await this.filterAvailableStandardItems(
           tx,
           orderData.items,
+          orderData.preExcludedUnavailableItems,
+        );
+
+        const { totalPrice, deliveryFee, tax, verifiedItems } = await verifyAndProcessOrderItems(
+          tx,
+          validItems,
           'standard',
         );
         const newOrder = await this.orderRepository.create(
@@ -326,6 +450,7 @@ export class OrderCreationService {
             totalPrice,
             tax,
             deliveryFee,
+            unavailableItems,
           },
           verifiedItems,
           orderUserLinks,
@@ -398,6 +523,19 @@ export class OrderCreationService {
             externalTx,
           );
           targetOrder.quickbooksInvoiceId = fakeQbId;
+        }
+
+        // Clear ordered & excluded items from customer's cart after order creation
+        if (this.cartService && user.role !== 'system') {
+          const orderedAndExcludedIds = [
+            ...targetOrder.items.map((i) => i.productId),
+            ...(targetOrder.unavailableItems || []).map((u) => u.productId),
+          ];
+          await this.cartService.clearPurchasedProductsFromCart(
+            customerId,
+            orderedAndExcludedIds,
+            externalTx,
+          );
         }
 
         return {

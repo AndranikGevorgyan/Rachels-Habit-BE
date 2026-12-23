@@ -1,0 +1,2104 @@
+openapi: 3.0.3
+info:
+  title: Rachel's Habit API — Latest Additions & Updates
+  version: 1.1.0
+  description: >
+    Supplementary OpenAPI specification covering the newest endpoints and recently updated
+    contracts: 90-day sliding refresh tokens, direct manual inventory adjustments, granular order
+    item management (add/update quantity/remove), item totalCaseWeight mapping, and recurring/trigger
+    notification rules.
+servers:
+  - url: /
+    description: Current server
+tags:
+  - name: Auth (Refresh & Persistent Sessions)
+    description: 90-day sliding refresh token rotation for customers (30-day for staff)
+  - name: Inventory (Manual Adjustments)
+    description: Direct add/subtract inventory adjustments by lot ID or item/product ID
+  - name: Orders (Item Add / Quantity / Remove)
+    description: Granular order item manipulation and smart diff editing
+  - name: Items (Case Weight)
+    description: Item totalCaseWeight / total_case_weight persistence and response fields
+  - name: Notification Rules & Scheduled Notifications
+    description: Recurring weekly schedules, one-time announcements, and trigger Period formatting
+  - name: Cart & Availability
+    description: Server-side customer cart with automatic unavailable item handling and checkout
+  - name: Products & Settings (Sale Modes & Inventory Limit)
+    description: Product saleMode dropdown (on_sale, off_sale, limit_to_inventory, remove_from_orders) and global inventory limit toggle
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: error
+        message:
+          type: string
+          example: Validation failed
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+    AuthTokenData:
+      type: object
+      properties:
+        user:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            userCode:
+              type: string
+              nullable: true
+              example: CUS-1A2B3C4D
+            email:
+              type: string
+              format: email
+            name:
+              type: string
+            role:
+              type: string
+              example: customer
+            permissions:
+              type: array
+              items:
+                type: string
+        token:
+          type: string
+          description: Short-lived JWT access token (Authorization Bearer)
+        refreshToken:
+          type: string
+          description: Rotating JWT refresh token (90d sliding for customers, 30d for staff)
+    InventoryRecord:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        itemId:
+          type: string
+          format: uuid
+        distributorOrderId:
+          type: string
+          format: uuid
+          nullable: true
+        quantity:
+          type: integer
+          minimum: 0
+        location:
+          type: string
+          nullable: true
+          example: Warehouse
+        expirationDate:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          type: string
+          enum: [in_stock, reserved, picked, shipped, wasted]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    OrderItemInput:
+      type: object
+      required:
+        - productId
+        - quantity
+      properties:
+        productId:
+          type: string
+          format: uuid
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+          example: 2
+        frequency:
+          type: string
+          enum: [one_time, weekly]
+          default: one_time
+        preOrderInformation:
+          type: string
+          nullable: true
+paths:
+  /api/v1/auth/refresh:
+    post:
+      tags:
+        - Auth (Refresh & Persistent Sessions)
+      summary: Refresh access and refresh tokens (90-day sliding session)
+      description: >
+        Issues a new access `token` and rotated `refreshToken`, resetting the customer's 90-day
+        inactivity window. Accepts `{ refreshToken }` (or `refresh_token` / `X-Refresh-Token`
+        header), or an active `Authorization: Bearer <token>` header for backward compatibility.
+        Parallel requests within a 30-second grace window receive the same newly rotated pair.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken:
+                  type: string
+                  description: Current rotating refresh token
+                refresh_token:
+                  type: string
+                  description: Snake-case alias for refreshToken
+            example:
+              refreshToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+      parameters:
+        - name: X-Refresh-Token
+          in: header
+          required: false
+          schema:
+            type: string
+          description: Optional alternative to body.refreshToken
+      responses:
+        "200":
+          description: New token pair issued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    $ref: "#/components/schemas/AuthTokenData"
+              example:
+                status: success
+                data:
+                  user:
+                    id: 11111111-1111-4111-8111-111111111111
+                    userCode: CUS-1A2B3C4D
+                    email: alice@example.com
+                    name: Alice Johnson
+                    role: customer
+                    permissions:
+                      - create:orders
+                      - read:orders
+                  token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMTExIn0...
+                  refreshToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0eXBlIjoicmVmcmVzaCJ9...
+        "401":
+          description: Invalid, expired, reused, or revoked token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                status: error
+                message: Refresh token is invalid or expired
+        "403":
+          description: Account is blocked or deactivated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                status: error
+                message: User account is blocked
+
+  /api/v1/auth/login:
+    post:
+      tags:
+        - Auth (Refresh & Persistent Sessions)
+      summary: Login (updated response includes refreshToken)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                restore:
+                  type: boolean
+            example:
+              email: alice@example.com
+              password: StrongPassword123!
+      responses:
+        "200":
+          description: Authenticated successfully with token and refreshToken
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    $ref: "#/components/schemas/AuthTokenData"
+              example:
+                status: success
+                data:
+                  user:
+                    id: 11111111-1111-4111-8111-111111111111
+                    userCode: CUS-1A2B3C4D
+                    email: alice@example.com
+                    name: Alice Johnson
+                    role: customer
+                    permissions:
+                      - create:orders
+                      - read:orders
+                  token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMTExIn0...
+                  refreshToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0eXBlIjoicmVmcmVzaCJ9...
+
+  /api/v1/auth/social-login:
+    post:
+      tags:
+        - Auth (Refresh & Persistent Sessions)
+      summary: Social Login (updated response includes refreshToken)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, name, provider, providerId, idToken]
+              properties:
+                email:
+                  type: string
+                  format: email
+                name:
+                  type: string
+                provider:
+                  type: string
+                  enum: [google, apple]
+                providerId:
+                  type: string
+                idToken:
+                  type: string
+                restore:
+                  type: boolean
+            example:
+              email: alice@example.com
+              name: Alice Johnson
+              provider: google
+              providerId: google-oauth2-123456789
+              idToken: eyJhbGciOiJSUzI1NiIsImtpZCI6IjEyMyJ9...
+      responses:
+        "200":
+          description: Authenticated successfully with token and refreshToken
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    $ref: "#/components/schemas/AuthTokenData"
+              example:
+                status: success
+                data:
+                  user:
+                    id: 11111111-1111-4111-8111-111111111111
+                    userCode: CUS-1A2B3C4D
+                    email: alice@example.com
+                    name: Alice Johnson
+                    role: customer
+                    permissions:
+                      - create:orders
+                      - read:orders
+                  token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMTExIn0...
+                  refreshToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0eXBlIjoicmVmcmVzaCJ9...
+
+  /api/v1/auth/logout:
+    post:
+      tags:
+        - Auth (Refresh & Persistent Sessions)
+      summary: Logout (revokes access token and optional refreshToken)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken:
+                  type: string
+                refresh_token:
+                  type: string
+            example:
+              refreshToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0eXBlIjoicmVmcmVzaCJ9...
+      parameters:
+        - name: X-Refresh-Token
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Logged out and tokens blacklisted
+          content:
+            application/json:
+              example:
+                status: success
+                message: Logged out successfully
+
+  /api/v1/inventory/adjust:
+    post:
+      tags:
+        - Inventory (Manual Adjustments)
+      summary: Manually add or subtract inventory by itemId or productId
+      description: >
+        Requires `manage:inventory` permission. Adds to a matching `in_stock` lot (or creates a new
+        one) at `location` (default `Warehouse`), or subtracts FEFO (earliest `expirationDate`
+        first) across locked `in_stock` lots. Records reaching `0` are kept at `quantity: 0`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                itemId:
+                  type: string
+                  format: uuid
+                  description: Item UUID (provide either itemId or productId)
+                productId:
+                  type: string
+                  format: uuid
+                  description: Product UUID (resolved to its itemId)
+                delta:
+                  type: integer
+                  description: Signed non-zero change (e.g. +10 or -4). Alternative to operation+quantity.
+                operation:
+                  type: string
+                  enum: [add, subtract]
+                quantity:
+                  type: integer
+                  minimum: 1
+                  description: Positive integer quantity when using operation
+                location:
+                  type: string
+                  example: Walk-in Cooler
+                expirationDate:
+                  type: string
+                  nullable: true
+                  description: YYYY-MM-DD or ISO datetime string
+                status:
+                  type: string
+                  enum: [in_stock, reserved, picked, shipped, wasted]
+                reason:
+                  type: string
+                  maxLength: 500
+                  example: Manual physical count correction
+            examples:
+              addByItem:
+                summary: Add 12 units to Walk-in Cooler
+                value:
+                  itemId: 11111111-1111-4111-8111-111111111111
+                  operation: add
+                  quantity: 12
+                  location: Walk-in Cooler
+                  reason: Found unrecorded case
+              subtractByProduct:
+                summary: Subtract 3 damaged units (FEFO)
+                value:
+                  productId: 22222222-2222-4222-8222-222222222222
+                  delta: -3
+                  status: wasted
+                  reason: Spoilage write-off
+      responses:
+        "200":
+          description: Inventory adjusted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    properties:
+                      itemId:
+                        type: string
+                        format: uuid
+                      delta:
+                        type: integer
+                      records:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/InventoryRecord"
+                      reason:
+                        type: string
+                        nullable: true
+              example:
+                status: success
+                data:
+                  itemId: 11111111-1111-4111-8111-111111111111
+                  delta: 12
+                  records:
+                    - id: aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+                      itemId: 11111111-1111-4111-8111-111111111111
+                      distributorOrderId: null
+                      quantity: 22
+                      location: Walk-in Cooler
+                      expirationDate: "2026-12-31T00:00:00.000Z"
+                      status: in_stock
+                      createdAt: "2026-12-01T12:00:00.000Z"
+                      updatedAt: "2026-12-23T10:00:00.000Z"
+                  reason: Found unrecorded case
+        "400":
+          description: Insufficient stock or invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                status: error
+                message: Insufficient in_stock inventory to subtract requested quantity
+
+  /api/v1/inventory/{id}/adjust:
+    patch:
+      tags:
+        - Inventory (Manual Adjustments)
+      summary: Manually add or subtract quantity on a specific inventory record
+      description: >
+        Requires `manage:inventory` permission. Uses row-level `FOR UPDATE` locking. Rejects
+        subtractions below 0 and preserves depleted records at `quantity: 0`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                delta:
+                  type: integer
+                  description: Signed non-zero change (e.g. +5 or -2)
+                operation:
+                  type: string
+                  enum: [add, subtract]
+                quantity:
+                  type: integer
+                  minimum: 1
+                location:
+                  type: string
+                  nullable: true
+                expirationDate:
+                  type: string
+                  nullable: true
+                status:
+                  type: string
+                  enum: [in_stock, reserved, picked, shipped, wasted]
+                reason:
+                  type: string
+                  maxLength: 500
+            example:
+              operation: subtract
+              quantity: 2
+              reason: Damaged packaging
+      responses:
+        "200":
+          description: Inventory record adjusted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    properties:
+                      inventory:
+                        $ref: "#/components/schemas/InventoryRecord"
+                      previousQuantity:
+                        type: integer
+                      delta:
+                        type: integer
+                      newQuantity:
+                        type: integer
+                      reason:
+                        type: string
+                        nullable: true
+              example:
+                status: success
+                data:
+                  inventory:
+                    id: aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+                    itemId: 11111111-1111-4111-8111-111111111111
+                    distributorOrderId: null
+                    quantity: 8
+                    location: Walk-in Cooler
+                    expirationDate: "2026-12-31T00:00:00.000Z"
+                    status: in_stock
+                    createdAt: "2026-12-01T12:00:00.000Z"
+                    updatedAt: "2026-12-23T10:00:00.000Z"
+                  previousQuantity: 10
+                  delta: -2
+                  newQuantity: 8
+                  reason: Damaged packaging
+        "400":
+          description: Cannot subtract below 0 or invalid payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                status: error
+                message: Cannot subtract below 0
+        "404":
+          description: Inventory record not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                status: error
+                message: Inventory with ID aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa not found
+
+  /api/v1/inventory/{id}:
+    patch:
+      tags:
+        - Inventory (Manual Adjustments)
+      summary: Update an inventory record (supports absolute quantity OR relative delta)
+      description: >
+        Requires `manage:inventory` permission. Preserves existing `status` when omitted, and accepts
+        either `quantity` (absolute >= 0) or `delta` (relative non-zero adjustment).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                itemId:
+                  type: string
+                  format: uuid
+                distributorOrderId:
+                  type: string
+                  format: uuid
+                  nullable: true
+                quantity:
+                  type: integer
+                  minimum: 0
+                delta:
+                  type: integer
+                location:
+                  type: string
+                  nullable: true
+                expirationDate:
+                  type: string
+                  nullable: true
+                status:
+                  type: string
+                  enum: [in_stock, reserved, picked, shipped, wasted]
+                reason:
+                  type: string
+                  maxLength: 500
+            examples:
+              setQuantity:
+                summary: Set absolute quantity to 15
+                value:
+                  quantity: 15
+                  location: Walk-in Cooler
+              adjustDelta:
+                summary: Relative adjustment by -3
+                value:
+                  delta: -3
+                  reason: Broken seal
+      responses:
+        "200":
+          description: Updated inventory record
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    properties:
+                      inventory:
+                        $ref: "#/components/schemas/InventoryRecord"
+              example:
+                status: success
+                data:
+                  inventory:
+                    id: aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+                    itemId: 11111111-1111-4111-8111-111111111111
+                    distributorOrderId: null
+                    quantity: 15
+                    location: Walk-in Cooler
+                    expirationDate: "2026-12-31T00:00:00.000Z"
+                    status: in_stock
+                    createdAt: "2026-12-01T12:00:00.000Z"
+                    updatedAt: "2026-12-23T10:00:00.000Z"
+
+  /api/v1/orders/{id}/items:
+    post:
+      tags:
+        - Orders (Item Add / Quantity / Remove)
+      summary: Add an item to an existing order (or increment quantity if already present)
+      description: >
+        Editable by Admin/Staff (`manage:orders` or `update:customer_orders`) for standard customer
+        orders, Warehouse/Staff (`manage:orders` or `update:distributor_orders`) for distributor
+        orders, and Customers on their own unpaid pre-cutoff `requested` orders. When Admin adds items
+        or increases quantity on an existing standard order, added units are treated as $0 gifts
+        and Stripe is not updated. Terminal statuses (`return`, `cancelled`, `archived`) cannot be
+        edited; post-delivery statuses (`delivered`, `cooler_pickup`) are editable only by
+        authorized customer-order staff.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity]
+              properties:
+                productId:
+                  type: string
+                  format: uuid
+                itemId:
+                  type: string
+                  format: uuid
+                  description: Alternative to productId; resolves active product for this item
+                quantity:
+                  type: number
+                  exclusiveMinimum: 0
+                  example: 2
+                frequency:
+                  type: string
+                  enum: [one_time, weekly]
+                preOrderInformation:
+                  type: string
+                  nullable: true
+            examples:
+              addByProductId:
+                summary: Add product as gift (when called by Admin) or billable (customer)
+                value:
+                  productId: 22222222-2222-4222-8222-222222222222
+                  quantity: 2
+                  frequency: one_time
+              addByItemId:
+                summary: Add product resolved by itemId
+                value:
+                  itemId: 11111111-1111-4111-8111-111111111111
+                  quantity: 1
+      responses:
+        "200":
+          description: Updated order with added/incremented item
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  order:
+                    id: 33333333-3333-4333-8333-333333333333
+                    orderCode: CUSTORD-9F1A2B3C
+                    type: standard
+                    status: packing
+                    paymentStatus: unpaid
+                    totalPrice: 12000
+                    subtotal: 12000
+                    tax: 120
+                    deliveryFee: 0
+                    grandTotal: 12120
+                    unavailableItems: []
+                    hasUnavailableItems: false
+                    items:
+                      - productId: 44444444-4444-4444-8444-444444444444
+                        name: Organic Pasture Ribeye
+                        quantity: 2
+                        price: 6000
+                      - productId: 22222222-2222-4222-8222-222222222222
+                        name: Pasture Eggs (Gift)
+                        quantity: 2
+                        price: 0
+        "400":
+          description: Terminal order status, past cutoff, or validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                status: error
+                message: Orders with status 'cancelled' cannot be edited
+        "403":
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                status: error
+                message: You do not have permission to edit this order
+        "404":
+          description: Order or product not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                status: error
+                message: Order with ID 33333333-3333-4333-8333-333333333333 not found
+
+  /api/v1/orders/{id}/items/{itemId}:
+    patch:
+      tags:
+        - Orders (Item Add / Quantity / Remove)
+      summary: Update an order item's quantity (absolute or delta) or frequency
+      description: >
+        `itemId` path parameter matches either `productId` or `itemId` on the order. Passing
+        `quantity: 0` (or reducing via `delta` to `0`) removes the item from the order. Restores
+        picked inventory if the item was already packed and marks the item for re-packing.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Product UUID or Item UUID in the order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quantity:
+                  type: number
+                  minimum: 0
+                  description: Absolute new quantity (0 removes item). Mutually exclusive with delta.
+                delta:
+                  type: number
+                  description: Relative quantity change (e.g. +1 or -2). Mutually exclusive with quantity.
+                frequency:
+                  type: string
+                  enum: [one_time, weekly]
+                preOrderInformation:
+                  type: string
+                  nullable: true
+            examples:
+              setQuantity:
+                summary: Set quantity to 4
+                value:
+                  quantity: 4
+              decrementQuantity:
+                summary: Subtract 1 unit
+                value:
+                  delta: -1
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  order:
+                    id: 33333333-3333-4333-8333-333333333333
+                    orderCode: CUSTORD-9F1A2B3C
+                    status: packing
+                    paymentStatus: unpaid
+                    totalPrice: 6000
+                    subtotal: 6000
+                    tax: 60
+                    deliveryFee: 0
+                    grandTotal: 6060
+                    items:
+                      - productId: 44444444-4444-4444-8444-444444444444
+                        quantity: 1
+                        price: 6000
+        "400":
+          description: Invalid quantity or cannot remove last remaining item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                status: error
+                message: Cannot reduce quantity below 0. Current quantity 1
+        "404":
+          description: Order or item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                status: error
+                message: Item '22222222-2222-4222-8222-222222222222' not found in Order 33333333-3333-4333-8333-333333333333
+
+    delete:
+      tags:
+        - Orders (Item Add / Quantity / Remove)
+      summary: Remove an item from an order
+      description: >
+        Before delivery: restores any picked warehouse stock, lowers order subtotal/tax by that
+        product rate, and lowers unpaid Stripe PaymentIntents (or issues a partial refund if already
+        paid). After delivery on a paid order (`delivered` / `cooler_pickup`): leaves warehouse
+        inventory untouched, lowers order totals, and issues a Stripe refund (partial or full) for
+        the removed product rate + tax. Pre-delivery orders require at least 1 remaining item;
+        post-delivery orders allow removing the last item for a full refund.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Product UUID or Item UUID in the order
+      responses:
+        "200":
+          description: Updated order with item removed
+          content:
+            application/json:
+              examples:
+                preDeliveryUnpaid:
+                  summary: Pre-delivery removal lowers order totals & Stripe PI
+                  value:
+                    status: success
+                    data:
+                      order:
+                        id: 33333333-3333-4333-8333-333333333333
+                        status: packing
+                        paymentStatus: unpaid
+                        totalPrice: 6000
+                        tax: 60
+                        grandTotal: 6060
+                        items:
+                          - productId: 44444444-4444-4444-8444-444444444444
+                            quantity: 1
+                            price: 6000
+                postDeliveryPartialRefund:
+                  summary: Post-delivery paid partial refund (remaining items stay paid)
+                  value:
+                    status: success
+                    data:
+                      order:
+                        id: 33333333-3333-4333-8333-333333333333
+                        status: delivered
+                        paymentStatus: paid
+                        totalPrice: 6000
+                        tax: 60
+                        grandTotal: 6060
+                        items:
+                          - productId: 44444444-4444-4444-8444-444444444444
+                            quantity: 1
+                            price: 6000
+        "400":
+          description: Cannot remove the last remaining item on a pre-delivery order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                status: error
+                message: Order must contain at least one item. Cancel the order instead.
+        "404":
+          description: Order or item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                status: error
+                message: Item not found in Order
+
+  /api/v1/orders/{id}:
+    get:
+      tags:
+        - Orders (Item Add / Quantity / Remove)
+      summary: Get Order Details (includes unavailableItems section)
+      description: >
+        Returns full order details for customer or staff, including `unavailableItems` and
+        `hasUnavailableItems` so the Order Details UI can render the "Unavailable Items" section.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Order details
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  order:
+                    id: 33333333-3333-4333-8333-333333333333
+                    orderCode: CUSTORD-9F1A2B3C
+                    orderNumber: 42
+                    type: standard
+                    status: requested
+                    paymentStatus: unpaid
+                    totalPrice: 12000
+                    subtotal: 12000
+                    tax: 120
+                    deliveryFee: 0
+                    grandTotal: 12120
+                    deliveryDate: "2026-12-30T12:00:00.000Z"
+                    hasUnavailableItems: true
+                    unavailableItems:
+                      - productId: 55555555-5555-4555-8555-555555555555
+                        name: Raw Wildflower Honey
+                        merchandisingName: Raw Wildflower Honey
+                        requestedQuantity: 2
+                        availableQuantity: 0
+                        reason: out_of_stock
+                        message: This item is currently out of stock.
+                        disabled: true
+                        excludedAt: "2026-12-23T10:00:00.000Z"
+                    items:
+                      - productId: 44444444-4444-4444-8444-444444444444
+                        name: Organic Pasture Ribeye
+                        quantity: 2
+                        price: 6000
+                        frequency: one_time
+    patch:
+      tags:
+        - Orders (Item Add / Quantity / Remove)
+      summary: Edit order (smart item diffing, preserves packed/cooler metadata)
+      description: >
+        Updated behavior: diffs `items` against existing order items inside a locked DB transaction
+        (`SELECT ... FOR UPDATE`) before running any Stripe action; unchanged packed items keep
+        their `picks`, `coolerId`, and `packed` flags, while pre-dispatch (`requested`, `packing`,
+        `cooler_ready`, `loaded`) edits restore removed/changed warehouse picks to `in_stock`.
+        For Admin edits (`manage:orders` / `update:customer_orders`) on standard orders, newly added
+        items/units act as $0 gifts (no Stripe update), while item removals/reductions lower
+        totals/unpaid PaymentIntents before payment and trigger Stripe partial/full refunds when
+        already paid (including `delivered` / `cooler_pickup`). Warehouse (`update:distributor_orders`)
+        edits distributor orders; Customers may only edit `items` on unpaid pre-cutoff `requested`
+        orders.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                distributorId:
+                  type: string
+                  format: uuid
+                communicationChannel:
+                  type: string
+                  enum: [quickbooks]
+                status:
+                  type: string
+                deliveryDate:
+                  type: string
+                deliveryCode:
+                  type: string
+                items:
+                  type: array
+                  minItems: 0
+                  items:
+                    $ref: "#/components/schemas/OrderItemInput"
+            examples:
+              adminRemoveDeliveredItem:
+                summary: Post-delivery removal triggers Stripe partial refund
+                value:
+                  items:
+                    - productId: 44444444-4444-4444-8444-444444444444
+                      quantity: 1
+                      frequency: one_time
+              adminAddGiftItem:
+                summary: Admin adds extra gift item ($0 customer charge, no Stripe update)
+                value:
+                  items:
+                    - productId: 44444444-4444-4444-8444-444444444444
+                      quantity: 2
+                      frequency: one_time
+                    - productId: 22222222-2222-4222-8222-222222222222
+                      quantity: 1
+                      frequency: one_time
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  order:
+                    id: 33333333-3333-4333-8333-333333333333
+                    orderCode: CUSTORD-9F1A2B3C
+                    type: standard
+                    status: delivered
+                    paymentStatus: paid
+                    totalPrice: 6000
+                    subtotal: 6000
+                    tax: 60
+                    deliveryFee: 0
+                    grandTotal: 6060
+                    unavailableItems: []
+                    hasUnavailableItems: false
+                    items:
+                      - productId: 44444444-4444-4444-8444-444444444444
+                        quantity: 1
+                        price: 6000
+
+  /api/v1/items/{id}:
+    get:
+      tags:
+        - Items (Case Weight)
+      summary: Get item by ID (returns totalCaseWeight & total_case_weight)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Item details including merchandiseWeight, totalCaseWeight, and total_case_weight
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  item:
+                    id: 11111111-1111-4111-8111-111111111111
+                    itemCode: IT-8A4F9012
+                    name: Grass-Fed Ribeye
+                    merchandisingName: Organic Pasture Ribeye
+                    merchandiseWeight: "12 lb"
+                    totalCaseWeight: "12 lb"
+                    total_case_weight: "12 lb"
+                    buyingPrice: 36000
+                    contents: 12
+                    costPerUnit: 3000
+                    singleItemUnit: "1 lb cut"
+                    buyingUnit: case
+                    category:
+                      id: 66666666-6666-4666-8666-666666666666
+                      name: Protein
+    patch:
+      tags:
+        - Items (Case Weight)
+      summary: Update item (persists totalCaseWeight / total_case_weight cleanly)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                merchandiseWeight:
+                  type: string
+                  nullable: true
+                totalCaseWeight:
+                  type: string
+                  nullable: true
+                total_case_weight:
+                  type: string
+                  nullable: true
+            example:
+              totalCaseWeight: "14.5 lb"
+      responses:
+        "200":
+          description: Updated item returning merchandiseWeight, totalCaseWeight, and total_case_weight
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  item:
+                    id: 11111111-1111-4111-8111-111111111111
+                    itemCode: IT-8A4F9012
+                    name: Grass-Fed Ribeye
+                    merchandisingName: Organic Pasture Ribeye
+                    merchandiseWeight: "14.5 lb"
+                    totalCaseWeight: "14.5 lb"
+                    total_case_weight: "14.5 lb"
+
+  /api/v1/notification-rules:
+    get:
+      tags:
+        - Notification Rules & Scheduled Notifications
+      summary: List notification rules (Trigger rules keep Period fields & scheduledFor=null)
+      description: >
+        Updated behavior: Trigger rules no longer attach per-event order/system queue rows, so
+        `mode` stays `repeatable`, `scheduledFor` stays `null`, and `timing`/`scheduleDelay`/
+        `scheduleUnit` remain intact for the Period column.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of enriched notification rules
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  rules:
+                    - id: 77777777-7777-4777-8777-777777777771
+                      title: Order Before Sunday 9 PM!
+                      header: Order Before Sunday 9 PM!
+                      subtext: Fill your cooler before cutoff tonight.
+                      description: Fill your cooler before cutoff tonight.
+                      type: Schedule
+                      schedule: Recurring
+                      mode: weekly
+                      isRepeatable: true
+                      day: Sunday
+                      dayOfWeek: Sunday
+                      time: "18:00"
+                      hours: 0
+                      min: 0
+                      scheduledFor: "2026-12-27T23:00:00.000Z"
+                      isSent: false
+                      category: deliveryReminders
+                    - id: 77777777-7777-4777-8777-777777777772
+                      title: Holiday Hours Announcement
+                      header: Holiday Hours Announcement
+                      subtext: Next week's delivery shifts to Thursday.
+                      description: Next week's delivery shifts to Thursday.
+                      type: Schedule
+                      schedule: One-time
+                      mode: one_time
+                      isRepeatable: false
+                      scheduledFor: "2026-12-24T17:00:00.000Z"
+                      isSent: false
+                      category: deliveryReminders
+                    - id: 77777777-7777-4777-8777-777777777773
+                      trigger: Hurry Up! Deadline Is Coming
+                      action: /api/v1/orders/cutoff
+                      title: Hurry Up! Deadline Is Coming
+                      subtext: Only 6 hours left before {{cutoffTime}}.
+                      type: Trigger
+                      schedule: null
+                      mode: repeatable
+                      isRepeatable: true
+                      timing: before
+                      scheduleDelay: 6
+                      scheduleUnit: hours
+                      day: 0
+                      hours: 6
+                      min: 0
+                      dayOfWeek: null
+                      time: null
+                      scheduledFor: null
+                      category: deliveryReminders
+    post:
+      tags:
+        - Notification Rules & Scheduled Notifications
+      summary: Create notification rule (Weekly Recurring, One-Time Schedule, or Trigger)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                header:
+                  type: string
+                subtext:
+                  type: string
+                description:
+                  type: string
+                type:
+                  type: string
+                  enum: [Schedule, Trigger]
+                schedule:
+                  type: string
+                  enum: [Recurring, One-time]
+                mode:
+                  type: string
+                  enum: [weekly, recurring, one_time, repeatable, trigger]
+                day:
+                  description: Weekday name (e.g. Sunday, Mon) for recurring, or delay days for trigger rules
+                  oneOf:
+                    - type: string
+                    - type: integer
+                dayOfWeek:
+                  type: string
+                time:
+                  type: string
+                  example: "12:00"
+                scheduledFor:
+                  type: string
+                  format: date-time
+                  nullable: true
+                isRecurring:
+                  type: boolean
+                isRepeatable:
+                  type: boolean
+                timing:
+                  type: string
+                  enum: [before, after]
+                hours:
+                  type: integer
+                min:
+                  type: integer
+                category:
+                  type: string
+                  enum: [orderUpdates, deliveryReminders, subscriptionAlerts, promotions, system]
+            examples:
+              weeklyRecurring:
+                summary: Weekly Recurring Broadcast (Sunday 18:00 ET)
+                value:
+                  header: Weekly Menu Reminder
+                  description: Fresh organic cuts are ready for your weekly cooler!
+                  type: Schedule
+                  schedule: Recurring
+                  day: Sunday
+                  time: "18:00"
+                  category: deliveryReminders
+              oneTimeSchedule:
+                summary: One-Time Broadcast
+                value:
+                  header: Winter Farm Update
+                  description: Deliveries arrive on normal schedule this week.
+                  type: Schedule
+                  schedule: One-time
+                  scheduledFor: "2026-12-28T17:00:00.000Z"
+                  category: deliveryReminders
+              triggerRule:
+                summary: Trigger Rule (6 hours before cutoff)
+                value:
+                  title: Hurry Up! Deadline Is Coming
+                  subtext: Cutoff is at {{cutoffTime}}.
+                  type: Trigger
+                  timing: before
+                  hours: 6
+                  min: 0
+                  category: deliveryReminders
+      responses:
+        "201":
+          description: Created rule
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  rule:
+                    id: 77777777-7777-4777-8777-777777777771
+                    title: Weekly Menu Reminder
+                    header: Weekly Menu Reminder
+                    subtext: Fresh organic cuts are ready for your weekly cooler!
+                    type: Schedule
+                    schedule: Recurring
+                    mode: weekly
+                    isRepeatable: true
+                    day: Sunday
+                    dayOfWeek: Sunday
+                    time: "18:00"
+                    scheduledFor: "2026-12-27T23:00:00.000Z"
+
+  /api/v1/notification-rules/{id}:
+    patch:
+      tags:
+        - Notification Rules & Scheduled Notifications
+      summary: Update notification rule (preserves Recurring vs Trigger mode reliably)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                header:
+                  type: string
+                subtext:
+                  type: string
+                description:
+                  type: string
+                schedule:
+                  type: string
+                  enum: [Recurring, One-time]
+                mode:
+                  type: string
+                  enum: [weekly, recurring, one_time, repeatable, trigger]
+                day:
+                  oneOf:
+                    - type: string
+                    - type: integer
+                dayOfWeek:
+                  type: string
+                time:
+                  type: string
+                scheduledFor:
+                  type: string
+                  format: date-time
+                  nullable: true
+                isRecurring:
+                  type: boolean
+                isRepeatable:
+                  type: boolean
+            example:
+              schedule: Recurring
+              dayOfWeek: Friday
+              time: "16:30"
+              header: Friday Cutoff Reminder
+      responses:
+        "200":
+          description: Updated rule
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  rule:
+                    id: 77777777-7777-4777-8777-777777777771
+                    title: Friday Cutoff Reminder
+                    type: Schedule
+                    schedule: Recurring
+                    mode: weekly
+                    isRepeatable: true
+                    day: Friday
+                    dayOfWeek: Friday
+                    time: "16:30"
+                    scheduledFor: "2026-12-25T21:30:00.000Z"
+
+  /api/v1/scheduled-notifications:
+    post:
+      tags:
+        - Notification Rules & Scheduled Notifications
+      summary: Create scheduled notification (supports Recurring weekly or One-Time)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                header:
+                  type: string
+                title:
+                  type: string
+                description:
+                  type: string
+                body:
+                  type: string
+                schedule:
+                  type: string
+                  enum: [Recurring, One-time]
+                isRecurring:
+                  type: boolean
+                isRepeatable:
+                  type: boolean
+                day:
+                  oneOf:
+                    - type: string
+                    - type: integer
+                dayOfWeek:
+                  type: string
+                time:
+                  type: string
+                scheduledFor:
+                  type: string
+                  format: date-time
+                  nullable: true
+                date:
+                  type: string
+                category:
+                  type: string
+                  enum: [orderUpdates, deliveryReminders, subscriptionAlerts, promotions, system]
+                targetRole:
+                  type: string
+                  enum: [customer, distributor, all]
+            examples:
+              recurringWeekly:
+                summary: Create weekly recurring scheduled notification
+                value:
+                  title: Sunday Order Reminder
+                  body: Add items before 9:00 PM ET tonight!
+                  schedule: Recurring
+                  dayOfWeek: Sunday
+                  time: "17:00"
+                  category: deliveryReminders
+                  targetRole: customer
+              oneTime:
+                summary: Create one-time scheduled announcement
+                value:
+                  title: New Butcher Cuts Live
+                  body: Check out our grass-fed short ribs today.
+                  schedule: One-time
+                  scheduledFor: "2026-12-26T15:00:00.000Z"
+                  category: promotions
+                  targetRole: customer
+      responses:
+        "201":
+          description: Scheduled notification created
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  notification:
+                    id: 88888888-8888-4888-8888-888888888881
+                    title: Sunday Order Reminder
+                    body: Add items before 9:00 PM ET tonight!
+                    scheduledFor: "2026-12-27T22:00:00.000Z"
+                    isSent: false
+                    data:
+                      type: weekly_scheduled_announcement
+                      mode: weekly
+                      schedule: Recurring
+                      isRecurring: true
+                      isRepeatable: true
+                      dayOfWeek: Sunday
+                      time: "17:00"
+                      targetRole: customer
+
+  /api/v1/scheduled-notifications/{id}:
+    patch:
+      tags:
+        - Notification Rules & Scheduled Notifications
+      summary: Update scheduled notification (supports switching between Recurring and One-Time)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                header:
+                  type: string
+                title:
+                  type: string
+                description:
+                  type: string
+                body:
+                  type: string
+                schedule:
+                  type: string
+                  enum: [Recurring, One-time]
+                isRecurring:
+                  type: boolean
+                isRepeatable:
+                  type: boolean
+                day:
+                  oneOf:
+                    - type: string
+                    - type: integer
+                dayOfWeek:
+                  type: string
+                time:
+                  type: string
+                scheduledFor:
+                  type: string
+                  format: date-time
+                  nullable: true
+            example:
+              schedule: Recurring
+              dayOfWeek: Wednesday
+              time: "14:00"
+      responses:
+        "200":
+          description: Scheduled notification updated
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  notification:
+                    id: 88888888-8888-4888-8888-888888888881
+                    title: Sunday Order Reminder
+                    body: Add items before 9:00 PM ET tonight!
+                    scheduledFor: "2026-12-30T19:00:00.000Z"
+                    isSent: false
+                    data:
+                      type: weekly_scheduled_announcement
+                      mode: weekly
+                      schedule: Recurring
+                      isRecurring: true
+                      dayOfWeek: Wednesday
+                      time: "14:00"
+
+  /api/v1/cart:
+    get:
+      tags:
+        - Cart & Availability
+      summary: Get current customer cart (auto-removes unavailable items into unavailableItems)
+      description: >
+        Re-validates active items against product `isLive`/`saleMode` and available inventory.
+        Unavailable items are excluded from `items` and `subtotal`/`tax`/`grandTotal`, and returned
+        in `unavailableItems` as disabled blocks with reason and message.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current cart with active items and greyed-out unavailableItems
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  cart:
+                    id: cccccccc-cccc-4ccc-8ccc-cccccccccccc
+                    userId: 11111111-1111-4111-8111-111111111111
+                    limitOrderQuantityToAvailableInventory: true
+                    items:
+                      - id: ci-11111111-1111-4111-8111-111111111111
+                        productId: 44444444-4444-4444-8444-444444444444
+                        name: Organic Pasture Ribeye
+                        merchandisingName: Organic Pasture Ribeye
+                        quantity: 2
+                        price: 6000
+                        lineTotal: 12000
+                        frequency: one_time
+                        preOrderInformation: null
+                        availableQuantity: 10
+                        limitApplied: true
+                    unavailableItems:
+                      - id: ci-22222222-2222-4222-8222-222222222222
+                        productId: 55555555-5555-4555-8555-555555555555
+                        name: Raw Wildflower Honey
+                        merchandisingName: Raw Wildflower Honey
+                        requestedQuantity: 1
+                        availableQuantity: 0
+                        reason: out_of_stock
+                        message: This item is currently out of stock.
+                        suggestion: Please select an alternative product.
+                        disabled: true
+                        isDisabled: true
+                        removedAt: "2026-12-23T10:00:00.000Z"
+                    hasUnavailableItems: true
+                    unavailableNotice: One or more items in your cart are unavailable and have been removed from your active order. Please review your cart and select alternative products.
+                    subtotal: 12000
+                    tax: 120
+                    deliveryFee: 0
+                    totalPrice: 12000
+                    grandTotal: 12120
+    delete:
+      tags:
+        - Cart & Availability
+      summary: Clear entire cart
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Cart cleared
+          content:
+            application/json:
+              example:
+                status: success
+                message: Cart cleared successfully
+
+  /api/v1/cart/items:
+    post:
+      tags:
+        - Cart & Availability
+      summary: Add item to cart (validates availability and stock limits)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productId, quantity]
+              properties:
+                productId:
+                  type: string
+                  format: uuid
+                quantity:
+                  type: number
+                  exclusiveMinimum: 0
+                frequency:
+                  type: string
+                  enum: [one_time, weekly]
+                  default: one_time
+                preOrderInformation:
+                  type: string
+                  nullable: true
+            example:
+              productId: 44444444-4444-4444-8444-444444444444
+              quantity: 2
+              frequency: one_time
+      responses:
+        "200":
+          description: Updated cart
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  cart:
+                    id: cccccccc-cccc-4ccc-8ccc-cccccccccccc
+                    userId: 11111111-1111-4111-8111-111111111111
+                    limitOrderQuantityToAvailableInventory: true
+                    items:
+                      - productId: 44444444-4444-4444-8444-444444444444
+                        quantity: 2
+                        price: 6000
+                        lineTotal: 12000
+                    unavailableItems: []
+                    hasUnavailableItems: false
+                    unavailableNotice: null
+                    subtotal: 12000
+                    tax: 120
+                    deliveryFee: 0
+                    totalPrice: 12000
+                    grandTotal: 12120
+        "400":
+          description: Product is unavailable, out of stock, or requested quantity exceeds inventory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                status: error
+                message: Only 4 units available for Organic Pasture Ribeye
+
+  /api/v1/cart/items/{productId}:
+    patch:
+      tags:
+        - Cart & Availability
+      summary: Update cart item quantity (absolute or delta; blocks unavailable items)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quantity:
+                  type: number
+                  minimum: 0
+                delta:
+                  type: number
+                frequency:
+                  type: string
+                  enum: [one_time, weekly]
+                preOrderInformation:
+                  type: string
+                  nullable: true
+            examples:
+              setQuantity:
+                summary: Set absolute cart item quantity
+                value:
+                  quantity: 3
+              adjustByDelta:
+                summary: Decrement cart item by 1
+                value:
+                  delta: -1
+      responses:
+        "200":
+          description: Updated cart
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  cart:
+                    id: cccccccc-cccc-4ccc-8ccc-cccccccccccc
+                    subtotal: 18000
+                    tax: 180
+                    grandTotal: 18180
+    delete:
+      tags:
+        - Cart & Availability
+      summary: Remove an item (active or unavailable) from cart
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Updated cart
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  cart:
+                    id: cccccccc-cccc-4ccc-8ccc-cccccccccccc
+                    items: []
+                    unavailableItems: []
+                    hasUnavailableItems: false
+                    subtotal: 0
+                    tax: 0
+                    grandTotal: 0
+
+  /api/v1/cart/unavailable:
+    delete:
+      tags:
+        - Cart & Availability
+      summary: Dismiss all greyed-out unavailable items from cart
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Updated cart
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  cart:
+                    id: cccccccc-cccc-4ccc-8ccc-cccccccccccc
+                    unavailableItems: []
+                    hasUnavailableItems: false
+                    unavailableNotice: null
+
+  /api/v1/cart/unavailable/{productId}:
+    delete:
+      tags:
+        - Cart & Availability
+      summary: Dismiss a single greyed-out unavailable item from cart
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Updated cart
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  cart:
+                    id: cccccccc-cccc-4ccc-8ccc-cccccccccccc
+                    unavailableItems: []
+                    hasUnavailableItems: false
+                    unavailableNotice: null
+
+  /api/v1/cart/checkout:
+    post:
+      tags:
+        - Cart & Availability
+      summary: Checkout active cart items and record excluded unavailableItems on the Order
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                deliveryDate:
+                  type: string
+                  format: date-time
+                deliveryCode:
+                  type: string
+            example:
+              deliveryDate: "2026-12-30T12:00:00.000Z"
+      responses:
+        "201":
+          description: Order created with valid items only and unavailableItems recorded
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  order:
+                    id: 33333333-3333-4333-8333-333333333333
+                    orderCode: CUSTORD-9F1A2B3C
+                    type: standard
+                    status: requested
+                    paymentStatus: unpaid
+                    totalPrice: 12000
+                    subtotal: 12000
+                    tax: 120
+                    deliveryFee: 0
+                    grandTotal: 12120
+                    clientSecret: pi_3Qxyz_secret_abc123
+                    hasUnavailableItems: true
+                    unavailableItems:
+                      - productId: 55555555-5555-4555-8555-555555555555
+                        name: Raw Wildflower Honey
+                        requestedQuantity: 1
+                        availableQuantity: 0
+                        reason: out_of_stock
+                        message: This item is currently out of stock.
+                        disabled: true
+                        excludedAt: "2026-12-23T10:00:00.000Z"
+                    items:
+                      - productId: 44444444-4444-4444-8444-444444444444
+                        quantity: 2
+                        price: 6000
+
+  /api/v1/products/{id}:
+    get:
+      tags:
+        - Products & Settings (Sale Modes & Inventory Limit)
+      summary: Get product by ID (includes live stock & inventory limit flags)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Product with computed stock availability and saleMode
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  product:
+                    id: 44444444-4444-4444-8444-444444444444
+                    productId: PR-1A2B3C4D
+                    itemId: 11111111-1111-4111-8111-111111111111
+                    merchandisingName: Organic Pasture Ribeye
+                    sellingPrice: 6000
+                    isLive: true
+                    saleMode: limit_to_inventory
+                    availableQuantity: 10
+                    limitOrderQuantityToAvailableInventory: true
+    patch:
+      tags:
+        - Products & Settings (Sale Modes & Inventory Limit)
+      summary: Update product saleMode dropdown or isLive toggle
+      description: >
+        Supports `saleMode` dropdown (`on_sale`, `off_sale`, `limit_to_inventory`, `remove_from_orders`)
+        alongside `isLive`. `off_sale` removes from active customer carts and sends push
+        notifications; `limit_to_inventory` auto-disables and notifies when stock hits 0;
+        `remove_from_orders` also moves the product out of open unpaid `requested` orders into
+        `orders.unavailableItems` (never modifying confirmed/paid orders).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                isLive:
+                  type: boolean
+                saleMode:
+                  type: string
+                  enum: [on_sale, off_sale, limit_to_inventory, remove_from_orders]
+                sellingPrice:
+                  type: integer
+                merchandisingName:
+                  type: string
+            examples:
+              onSale:
+                summary: Set product always on sale
+                value:
+                  saleMode: on_sale
+              offSale:
+                summary: Toggle product off sale (clears carts + notifies)
+                value:
+                  saleMode: off_sale
+              limitToInventory:
+                summary: Limit product availability to available stock
+                value:
+                  saleMode: limit_to_inventory
+              removeFromOrders:
+                summary: Turn off and remove from carts & unpaid open orders
+                value:
+                  saleMode: remove_from_orders
+      responses:
+        "200":
+          description: Product updated
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  product:
+                    id: 44444444-4444-4444-8444-444444444444
+                    productId: PR-1A2B3C4D
+                    itemId: 11111111-1111-4111-8111-111111111111
+                    merchandisingName: Organic Pasture Ribeye
+                    sellingPrice: 6000
+                    isLive: false
+                    saleMode: off_sale
+
+  /api/v1/settings/inventory-limit:
+    get:
+      tags:
+        - Products & Settings (Sale Modes & Inventory Limit)
+      summary: Get global "Limit Order Quantity to Available Inventory" toggle state
+      description: Also aliased at GET /api/v1/orders/inventory-limit and GET /api/v1/products/inventory-limit
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current toggle state
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  limitOrderQuantityToAvailableInventory: true
+    patch:
+      tags:
+        - Products & Settings (Sale Modes & Inventory Limit)
+      summary: Toggle global "Limit Order Quantity to Available Inventory" setting
+      description: >
+        Also aliased at PATCH /api/v1/orders/inventory-limit and PATCH /api/v1/products/inventory-limit.
+        When enabled, immediately evaluates active customer carts and marks 0-stock items as
+        unavailable with push notifications.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                limitOrderQuantityToAvailableInventory:
+                  type: boolean
+                enabled:
+                  type: boolean
+            example:
+              limitOrderQuantityToAvailableInventory: true
+      responses:
+        "200":
+          description: Toggle updated
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  limitOrderQuantityToAvailableInventory: true

@@ -9,6 +9,11 @@ import { InternalServerError } from '../shared/errors/app-error';
 export class StripeService {
   private readonly stripe?: Stripe;
 
+  /** Returns whether the Stripe SDK client is initialized with an API key. */
+  isConfigured(): boolean {
+    return Boolean(this.stripe);
+  }
+
   constructor(
     private readonly orderRepository: IOrderRepository,
     private readonly userRepository: IUserRepository,
@@ -111,17 +116,42 @@ export class StripeService {
     return cancelled;
   }
 
+  /**
+   * Issues a full or partial Stripe refund for a PaymentIntent.
+   * Pass `amountInCents` in the options object to refund a specific dollar portion.
+   */
   async refundPayment(
     intentId: string,
-    reason?: 'duplicate' | 'fraudulent' | 'requested_by_customer',
+    reasonOrOptions?:
+      | 'duplicate'
+      | 'fraudulent'
+      | 'requested_by_customer'
+      | {
+          reason?: 'duplicate' | 'fraudulent' | 'requested_by_customer';
+          amountInCents?: number;
+        },
   ): Promise<Stripe.Refund> {
     if (!this.stripe) throw new InternalServerError('Stripe is not initialized.');
 
-    const refund = await this.stripe.refunds.create({
+    const reason =
+      typeof reasonOrOptions === 'string'
+        ? reasonOrOptions
+        : reasonOrOptions?.reason || 'requested_by_customer';
+    const amountInCents =
+      typeof reasonOrOptions === 'object' ? reasonOrOptions?.amountInCents : undefined;
+
+    const refundParams: Stripe.RefundCreateParams = {
       payment_intent: intentId,
-      reason: reason || 'requested_by_customer',
-    });
-    logger.info(`Stripe refund created for intent ${intentId}: ${refund.id} (${refund.status})`);
+      reason,
+      ...(amountInCents !== undefined && amountInCents > 0
+        ? { amount: Math.round(amountInCents) }
+        : {}),
+    };
+
+    const refund = await this.stripe.refunds.create(refundParams);
+    logger.info(
+      `Stripe refund created for intent ${intentId}: ${refund.id} (${refund.status}, amount=${refund.amount})`,
+    );
     return refund;
   }
 
@@ -235,11 +265,20 @@ export class StripeService {
         case 'charge.refunded': {
           const charge = event.data.object as Stripe.Charge;
           if (charge.payment_intent && typeof charge.payment_intent === 'string') {
-            await this.orderRepository.updatePaymentStatusByIntentId(
-              charge.payment_intent,
-              'refunded',
+            const isFullRefund = Boolean(
+              charge.refunded || (charge.amount > 0 && charge.amount_refunded >= charge.amount),
             );
-            logger.info(`Charge refunded for intent ${charge.payment_intent}.`);
+            if (isFullRefund) {
+              await this.orderRepository.updatePaymentStatusByIntentId(
+                charge.payment_intent,
+                'refunded',
+              );
+              logger.info(`Charge fully refunded for intent ${charge.payment_intent}.`);
+            } else {
+              logger.info(
+                `Partial charge refund (${charge.amount_refunded}/${charge.amount}) recorded for intent ${charge.payment_intent}.`,
+              );
+            }
           }
           break;
         }

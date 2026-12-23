@@ -30,7 +30,13 @@ const envSchema = z.object({
 });
 
 const parseEnv = () => {
-  const result = envSchema.safeParse(process.env);
+  const normalizedEnv = Object.fromEntries(
+    Object.entries(process.env).map(([key, value]) => [
+      key,
+      typeof value === 'string' && value.trim() === '' ? undefined : value,
+    ]),
+  );
+  const result = envSchema.safeParse(normalizedEnv);
 
   if (!result.success) {
     process.stderr.write(

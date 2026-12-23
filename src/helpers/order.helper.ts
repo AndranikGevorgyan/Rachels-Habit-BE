@@ -4,6 +4,13 @@ import { products, items } from '../entities';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { BUSINESS_RULES } from '../shared/constants';
 
+export function calculateStandardTaxCents(
+  subtotalCents: number,
+  orderType: 'standard' | 'distributor' = 'standard',
+): number {
+  return orderType === 'standard' ? Math.round(subtotalCents * 0.01) : 0;
+}
+
 export async function verifyAndProcessOrderItems(
   tx: Transaction,
   orderItemsInput: {
@@ -13,11 +20,38 @@ export async function verifyAndProcessOrderItems(
     preOrderInformation?: string | null;
   }[],
   orderType: 'standard' | 'distributor',
+  options?: { skipMinimumSubtotalCheck?: boolean },
 ) {
+  // Deduplicate incoming items by productId (merge quantities) to prevent composite PK violations
+  const mergedInputMap = new Map<
+    string,
+    {
+      productId: string;
+      quantity: number;
+      frequency?: 'one_time' | 'weekly';
+      preOrderInformation?: string | null;
+    }
+  >();
+  for (const oi of orderItemsInput) {
+    const existing = mergedInputMap.get(oi.productId);
+    if (existing) {
+      existing.quantity += oi.quantity;
+      if (oi.frequency === 'weekly') {
+        existing.frequency = 'weekly';
+      }
+      if (oi.preOrderInformation !== undefined) {
+        existing.preOrderInformation = oi.preOrderInformation;
+      }
+    } else {
+      mergedInputMap.set(oi.productId, { ...oi });
+    }
+  }
+  const deduplicatedItems = Array.from(mergedInputMap.values());
+
   let totalPrice = 0;
   const verifiedItems = [];
 
-  for (const oi of orderItemsInput) {
+  for (const oi of deduplicatedItems) {
     const [productWithItem] = await tx
       .select({
         product: products,
@@ -54,7 +88,7 @@ export async function verifyAndProcessOrderItems(
     });
   }
 
-  if (orderType === 'standard') {
+  if (orderType === 'standard' && !options?.skipMinimumSubtotalCheck) {
     const hasWeeklyItems = verifiedItems.some((i) => i.frequency === 'weekly');
     if (!hasWeeklyItems && totalPrice < BUSINESS_RULES.MIN_STANDARD_ORDER_SUBTOTAL_CENTS) {
       throw new BadRequestError('Standard orders must have a minimum subtotal of $100.00');
@@ -63,7 +97,7 @@ export async function verifyAndProcessOrderItems(
 
   const deliveryFee = 0; // Delivery is always free
   // 1% Virginia grocery sales tax on standard customer orders
-  const tax = orderType === 'standard' ? Math.round(totalPrice * 0.01) : 0;
+  const tax = calculateStandardTaxCents(totalPrice, orderType);
 
   return { totalPrice, deliveryFee, tax, verifiedItems };
 }

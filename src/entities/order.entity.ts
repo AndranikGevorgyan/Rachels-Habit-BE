@@ -19,6 +19,18 @@ import { coolers } from './cooler.entity';
 import { distributors } from './distributor.entity';
 import { inventory } from './inventory.entity';
 
+export interface OrderUnavailableItem {
+  productId: string;
+  name: string;
+  merchandisingName?: string | null;
+  requestedQuantity: number;
+  availableQuantity?: number;
+  reason: 'product_disabled' | 'out_of_stock' | 'insufficient_stock' | 'not_found';
+  message: string;
+  disabled: true;
+  excludedAt: string;
+}
+
 export const orders = pgTable('orders', {
   id: uuid('id').defaultRandom().primaryKey(),
   orderCode: varchar('order_code', { length: 50 }).unique(),
@@ -74,6 +86,12 @@ export const orders = pgTable('orders', {
   // Receiver tracking fields
   receivedAt: timestamp('received_at'),
   validatedAt: timestamp('validated_at'),
+
+  // Products excluded during order creation or removed when product saleMode='remove_from_orders'
+  unavailableItems: jsonb('unavailable_items')
+    .$type<OrderUnavailableItem[]>()
+    .default([])
+    .notNull(),
 
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
@@ -159,6 +177,8 @@ export interface OrderWithDetails extends Order {
   orderCutoffDate?: Date | null;
   subtotal?: number;
   grandTotal?: number;
+  hasUnavailableItems?: boolean;
+  unavailableItems: OrderUnavailableItem[];
   items: {
     productId: string;
     name: string;

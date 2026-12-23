@@ -5,9 +5,13 @@ import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import crypto from 'crypto';
 import { db } from '../db/connection';
 import { ilike, eq } from 'drizzle-orm';
+import { ProductAvailabilityService } from './product_availability.service';
 
 export class ItemService {
-  constructor(private readonly itemRepository: IItemRepository) {}
+  constructor(
+    private readonly itemRepository: IItemRepository,
+    private readonly availabilityService?: ProductAvailabilityService,
+  ) {}
 
   async getItems(filters: GetItemsQueryInput): Promise<Item[]> {
     return this.itemRepository.findAll(filters);
@@ -205,9 +209,14 @@ export class ItemService {
     await this.itemRepository.delete(itemId);
 
     // Also archive and hide any products linked to this item
-    await db
+    const archivedProducts = await db
       .update(products)
-      .set({ isArchived: true, isLive: false, updatedAt: new Date() })
-      .where(eq(products.itemId, itemId));
+      .set({ isArchived: true, isLive: false, saleMode: 'off_sale', updatedAt: new Date() })
+      .where(eq(products.itemId, itemId))
+      .returning({ id: products.id });
+
+    if (this.availabilityService && archivedProducts.length > 0) {
+      await this.availabilityService.handleProductDisabled(archivedProducts.map((p) => p.id));
+    }
   }
 }

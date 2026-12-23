@@ -68,6 +68,68 @@ export async function deductItemsStock(
   }
 }
 
+/**
+ * Restores previously picked inventory stock for a single order item back to `in_stock`
+ * using row-level `FOR UPDATE` locking.
+ */
+export async function restoreOrderItemPicks(
+  tx: Transaction,
+  item: {
+    quantity: number;
+    inventoryRecordId?: string | null;
+    picks?: { inventoryRecordId: string; location: string; quantity: number }[] | null;
+  },
+  options?: { recreateMissingFromItemId?: string | null },
+): Promise<void> {
+  if (item.picks && item.picks.length > 0) {
+    for (const pick of item.picks) {
+      const [inv] = await tx
+        .select()
+        .from(inventory)
+        .where(eq(inventory.id, pick.inventoryRecordId))
+        .for('update')
+        .limit(1);
+      if (inv) {
+        await tx
+          .update(inventory)
+          .set({
+            quantity: inv.quantity + Math.round(pick.quantity),
+            status: 'in_stock',
+            updatedAt: new Date(),
+          })
+          .where(eq(inventory.id, inv.id));
+      } else if (options?.recreateMissingFromItemId) {
+        await tx.insert(inventory).values({
+          itemId: options.recreateMissingFromItemId,
+          quantity: Math.round(pick.quantity),
+          location: pick.location,
+          status: 'in_stock',
+        });
+      }
+    }
+    return;
+  }
+
+  if (item.inventoryRecordId) {
+    const [inv] = await tx
+      .select()
+      .from(inventory)
+      .where(eq(inventory.id, item.inventoryRecordId))
+      .for('update')
+      .limit(1);
+    if (inv) {
+      await tx
+        .update(inventory)
+        .set({
+          quantity: inv.quantity + Math.round(item.quantity),
+          status: 'in_stock',
+          updatedAt: new Date(),
+        })
+        .where(eq(inventory.id, inv.id));
+    }
+  }
+}
+
 async function restorePickedItemsForCancelledOrder(tx: Transaction, orderId: string) {
   const existingOrderItems = await tx
     .select()
@@ -75,41 +137,7 @@ async function restorePickedItemsForCancelledOrder(tx: Transaction, orderId: str
     .where(eq(orderItems.orderId, orderId));
 
   for (const item of existingOrderItems) {
-    if (item.picks && item.picks.length > 0) {
-      for (const pick of item.picks) {
-        const [inv] = await tx
-          .select()
-          .from(inventory)
-          .where(eq(inventory.id, pick.inventoryRecordId))
-          .limit(1);
-        if (inv) {
-          await tx
-            .update(inventory)
-            .set({
-              quantity: inv.quantity + pick.quantity,
-              status: 'in_stock',
-              updatedAt: new Date(),
-            })
-            .where(eq(inventory.id, inv.id));
-        }
-      }
-    } else if (item.inventoryRecordId) {
-      const [inv] = await tx
-        .select()
-        .from(inventory)
-        .where(eq(inventory.id, item.inventoryRecordId))
-        .limit(1);
-      if (inv) {
-        await tx
-          .update(inventory)
-          .set({
-            quantity: inv.quantity + item.quantity,
-            status: 'in_stock',
-            updatedAt: new Date(),
-          })
-          .where(eq(inventory.id, inv.id));
-      }
-    }
+    await restoreOrderItemPicks(tx, item);
   }
 
   await tx

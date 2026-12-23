@@ -7,6 +7,8 @@ import { OrderWithDetails } from '../entities';
 import { OrderStatus, STANDARD_ORDER_TRANSITIONS } from '../shared/constants';
 import { db } from '../db/connection';
 import { logger } from '../shared/logger';
+import { restoreOrderItemPicks } from '../helpers/stock.helper';
+import { ProductAvailabilityService } from './product_availability.service';
 
 export class OrderFulfillmentService {
   constructor(
@@ -14,6 +16,7 @@ export class OrderFulfillmentService {
     private readonly inventoryRepository: IInventoryRepository,
     private readonly coolerRepository: ICoolerRepository,
     private readonly cacheService?: ICacheService,
+    private readonly availabilityService?: ProductAvailabilityService,
   ) {}
 
   private async invalidateOrderCache(orderId: string): Promise<void> {
@@ -200,30 +203,7 @@ export class OrderFulfillmentService {
 
     await db.transaction(async (tx) => {
       // 1. If item was previously packed with picks, restore previous quantities first (idempotent re-packing)
-      if (item.picks && item.picks.length > 0) {
-        for (const prevPick of item.picks) {
-          const inv = await this.inventoryRepository.findById(prevPick.inventoryRecordId, tx);
-          if (inv) {
-            await this.inventoryRepository.update(
-              inv.id,
-              {
-                quantity: inv.quantity + prevPick.quantity,
-                status: 'in_stock',
-              },
-              tx,
-            );
-          }
-        }
-      } else if (item.inventoryRecordId) {
-        const inv = await this.inventoryRepository.findById(item.inventoryRecordId, tx);
-        if (inv) {
-          await this.inventoryRepository.update(
-            item.inventoryRecordId,
-            { quantity: inv.quantity + item.quantity, status: 'in_stock' },
-            tx,
-          );
-        }
-      }
+      await restoreOrderItemPicks(tx, item);
 
       let finalPicks: { inventoryRecordId: string; location: string; quantity: number }[] | null =
         null;
@@ -362,6 +342,9 @@ export class OrderFulfillmentService {
 
     const updatedOrder = await this.orderRepository.findById(orderId);
     await this.invalidateOrderCache(orderId);
+    if (this.availabilityService && item.itemId) {
+      await this.availabilityService.syncItemStockAvailability([item.itemId]);
+    }
     return updatedOrder!;
   }
 
@@ -374,40 +357,7 @@ export class OrderFulfillmentService {
       throw new NotFoundError(`Item with Product ID ${productId} not found in Order ${orderId}`);
 
     await db.transaction(async (tx) => {
-      if (item.picks && item.picks.length > 0) {
-        for (const pick of item.picks) {
-          const inv = await this.inventoryRepository.findById(pick.inventoryRecordId, tx);
-          if (inv) {
-            await this.inventoryRepository.update(
-              inv.id,
-              {
-                quantity: inv.quantity + pick.quantity,
-                status: 'in_stock',
-              },
-              tx,
-            );
-          } else if (item.itemId) {
-            await this.inventoryRepository.create(
-              {
-                itemId: item.itemId,
-                quantity: pick.quantity,
-                location: pick.location,
-                status: 'in_stock',
-              },
-              tx,
-            );
-          }
-        }
-      } else if (item.inventoryRecordId) {
-        const inv = await this.inventoryRepository.findById(item.inventoryRecordId, tx);
-        if (inv) {
-          await this.inventoryRepository.update(
-            item.inventoryRecordId,
-            { quantity: inv.quantity + item.quantity, status: 'in_stock' },
-            tx,
-          );
-        }
-      }
+      await restoreOrderItemPicks(tx, item, { recreateMissingFromItemId: item.itemId });
 
       const updatedItem = await this.orderRepository.updateOrderItem(
         orderId,
@@ -453,6 +403,9 @@ export class OrderFulfillmentService {
 
     const updatedOrder = await this.orderRepository.findById(orderId);
     await this.invalidateOrderCache(orderId);
+    if (this.availabilityService && item.itemId) {
+      await this.availabilityService.syncItemStockAvailability([item.itemId]);
+    }
     return updatedOrder!;
   }
 }

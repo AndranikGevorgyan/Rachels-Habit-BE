@@ -13,6 +13,7 @@ import { orders, orderItems, orderUsers } from './order.entity';
 import { rejectedItems } from './rejected_item.entity';
 import { userNotifications } from './user_notification.entity';
 import { subscriptions, subscriptionItems } from './subscription.entity';
+import { carts, cartItems } from './cart.entity';
 
 export const rolesRelations = relations(roles, ({ many }) => ({
   users: many(users),
@@ -135,4 +136,14 @@ export const subscriptionItemsRelations = relations(subscriptionItems, ({ one })
     references: [subscriptions.id],
   }),
   product: one(products, { fields: [subscriptionItems.productId], references: [products.id] }),
+}));
+
+export const cartsRelations = relations(carts, ({ one, many }) => ({
+  user: one(users, { fields: [carts.userId], references: [users.id] }),
+  items: many(cartItems),
+}));
+
+export const cartItemsRelations = relations(cartItems, ({ one }) => ({
+  cart: one(carts, { fields: [cartItems.cartId], references: [carts.id] }),
+  product: one(products, { fields: [cartItems.productId], references: [products.id] }),
 }));

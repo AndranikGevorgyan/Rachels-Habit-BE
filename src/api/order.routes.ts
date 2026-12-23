@@ -1,5 +1,10 @@
 import { Router } from 'express';
-import { orderService, orderCreationService, orderFulfillmentService } from '../container';
+import {
+  orderService,
+  orderCreationService,
+  orderFulfillmentService,
+  cartController,
+} from '../container';
 import { OrderController } from '../controllers/order.controller';
 import { validate } from '../middlewares/validation.middleware';
 import {
@@ -15,10 +20,13 @@ import {
   assignCoolerSchema,
   getOrdersQuerySchema,
   editOrderSchema,
+  addOrderItemSchema,
+  updateOrderItemQuantitySchema,
   packOrderItemSchema,
   getWeeklyLimitQuerySchema,
   updateWeeklyLimitSchema,
 } from '../dtos/order.dto';
+import { updateInventoryLimitSettingSchema } from '../dtos/cart.dto';
 import { catchAsync } from '../middlewares/async.middleware';
 
 const router = Router();
@@ -60,6 +68,13 @@ router.patch(
   requirePermission('manage:orders'),
   validate(updateWeeklyLimitSchema),
   catchAsync(orderController.updateWeeklyLimit),
+);
+router.get('/inventory-limit', catchAsync(cartController.getInventoryLimitSetting));
+router.patch(
+  '/inventory-limit',
+  requireAnyPermission('manage:orders', 'manage:products'),
+  validate(updateInventoryLimitSettingSchema),
+  catchAsync(cartController.updateInventoryLimitSetting),
 );
 router.get('/:id', requirePermission('read:orders'), catchAsync(orderController.getOrderDetails));
 router.get(
@@ -113,15 +128,61 @@ router.patch(
 );
 router.patch(
   '/:id/status',
-  requireAnyPermission('update:order_status', 'update:orders'),
+  requireAnyPermission(
+    'update:order_status',
+    'update:orders',
+    'update:distributor_orders',
+    'manage:orders',
+  ),
   validate(updateOrderStatusSchema),
   catchAsync(orderController.updateOrderStatus),
 );
 router.patch(
   '/:id',
-  requirePermission('update:orders'),
+  requireAnyPermission(
+    'update:orders',
+    'update:customer_orders',
+    'update:distributor_orders',
+    'manage:orders',
+    'create:orders',
+  ),
   validate(editOrderSchema),
   catchAsync(orderController.editOrder),
+);
+router.post(
+  '/:id/items',
+  requireAnyPermission(
+    'update:orders',
+    'update:customer_orders',
+    'update:distributor_orders',
+    'manage:orders',
+    'create:orders',
+  ),
+  validate(addOrderItemSchema),
+  catchAsync(orderController.addOrderItem),
+);
+router.patch(
+  '/:id/items/:itemId',
+  requireAnyPermission(
+    'update:orders',
+    'update:customer_orders',
+    'update:distributor_orders',
+    'manage:orders',
+    'create:orders',
+  ),
+  validate(updateOrderItemQuantitySchema),
+  catchAsync(orderController.updateOrderItemQuantity),
+);
+router.delete(
+  '/:id/items/:itemId',
+  requireAnyPermission(
+    'update:orders',
+    'update:customer_orders',
+    'update:distributor_orders',
+    'manage:orders',
+    'create:orders',
+  ),
+  catchAsync(orderController.removeOrderItem),
 );
 router.get(
   '/:id/invoice-pdf',

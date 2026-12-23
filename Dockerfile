@@ -29,10 +29,11 @@ COPY package*.json ./
 # Copy dependencies and built artifacts directly from builder
 COPY --from=builder /app/node_modules ./node_modules
 
-# Copy built artifacts, migrations, and openapi schema from builder
+# Copy built artifacts, migrations, and openapi schemas from builder
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/drizzle ./drizzle
 COPY --from=builder /app/openapi.yaml ./openapi.yaml
+COPY --from=builder /app/openapi.latest.yaml ./openapi.latest.yaml
 
 # Set production environment
 ENV NODE_ENV=production

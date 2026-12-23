@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { InventoryService } from '../services/inventory.service';
+import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 
 export class InventoryController {
   constructor(private readonly inventoryService: InventoryService) {}
@@ -41,13 +42,35 @@ export class InventoryController {
 
   updateInventory = async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params;
-    const result = await this.inventoryService.updateInventory(id, req.body);
+    const actorId = (req as AuthenticatedRequest).user?.id;
+    const result = await this.inventoryService.updateInventory(id, req.body, actorId);
 
     res.status(200).json({
       status: 'success',
       data: {
         inventory: result,
       },
+    });
+  };
+
+  adjustInventory = async (req: Request, res: Response): Promise<void> => {
+    const { id } = req.params;
+    const actorId = (req as AuthenticatedRequest).user?.id;
+    const result = await this.inventoryService.adjustInventory(id, req.body, actorId);
+
+    res.status(200).json({
+      status: 'success',
+      data: result,
+    });
+  };
+
+  adjustInventoryByItem = async (req: Request, res: Response): Promise<void> => {
+    const actorId = (req as AuthenticatedRequest).user?.id;
+    const result = await this.inventoryService.adjustInventoryByItem(req.body, actorId);
+
+    res.status(200).json({
+      status: 'success',
+      data: result,
     });
   };
 

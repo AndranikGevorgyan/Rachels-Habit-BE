@@ -17,3 +17,4 @@ export * from './subcategory.entity';
 export * from './subscription.entity';
 export * from './user_notification.entity';
 export * from './zip_code.entity';
+export * from './cart.entity';

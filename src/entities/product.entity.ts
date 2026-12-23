@@ -10,6 +10,14 @@ import {
 } from 'drizzle-orm/pg-core';
 import { items } from './item.entity';
 
+export const PRODUCT_SALE_MODES = [
+  'on_sale',
+  'off_sale',
+  'limit_to_inventory',
+  'remove_from_orders',
+] as const;
+export type ProductSaleMode = (typeof PRODUCT_SALE_MODES)[number];
+
 export const products = pgTable(
   'products',
   {
@@ -29,6 +37,10 @@ export const products = pgTable(
 
     // Visibility
     isLive: boolean('is_live').default(false).notNull(), // Whether product is visible to customers
+    saleMode: varchar('sale_mode', { length: 50 })
+      .$type<ProductSaleMode>()
+      .default('off_sale')
+      .notNull(),
     position: integer('position').default(0).notNull(), // For sorting products in the UI
     isArchived: boolean('is_archived').default(false).notNull(), // Soft delete flag
 

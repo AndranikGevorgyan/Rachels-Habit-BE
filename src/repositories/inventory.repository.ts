@@ -112,6 +112,16 @@ export class InventoryRepository implements IInventoryRepository {
     const result = await exec.select().from(inventory).where(eq(inventory.id, id)).limit(1);
     return result[0] || null;
   }
+
+  async findByIdForUpdate(id: string, tx: Transaction): Promise<Inventory | null> {
+    const result = await tx
+      .select()
+      .from(inventory)
+      .where(eq(inventory.id, id))
+      .for('update')
+      .limit(1);
+    return result[0] || null;
+  }
   async findByIdOrThrow(id: string, tx?: Transaction): Promise<Inventory> {
     const record = await this.findById(id, tx);
     if (!record) throw new NotFoundError(`Record with ID ${id} not found`);

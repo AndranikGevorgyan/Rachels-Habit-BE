@@ -1,5 +1,5 @@
 import { Order, OrderWithDetails } from '../entities';
-import { getOrderCutoffDate } from '../helpers/order.helper';
+import { calculateStandardTaxCents, getOrderCutoffDate } from '../helpers/order.helper';
 import { calculateExpectedDistributorDeliveryDate } from '../utils/date.util';
 
 export function mapRelationalOrderToDetails(
@@ -68,6 +68,12 @@ export function mapRelationalOrderToDetails(
     } | null;
   },
 ): OrderWithDetails {
+  const resolvedTax =
+    order.tax ??
+    calculateStandardTaxCents(
+      order.totalPrice,
+      order.type === 'distributor' ? 'distributor' : 'standard',
+    );
   return {
     id: order.id,
     orderCode: order.orderCode,
@@ -78,12 +84,9 @@ export function mapRelationalOrderToDetails(
     status: order.status,
     totalPrice: order.totalPrice,
     subtotal: order.totalPrice,
-    tax: order.tax ?? (order.type === 'standard' ? Math.round(order.totalPrice * 0.01) : 0),
+    tax: resolvedTax,
     deliveryFee: order.deliveryFee,
-    grandTotal:
-      order.totalPrice +
-      (order.tax ?? (order.type === 'standard' ? Math.round(order.totalPrice * 0.01) : 0)) +
-      (order.deliveryFee || 0),
+    grandTotal: order.totalPrice + resolvedTax + (order.deliveryFee || 0),
     deliveryDate: (() => {
       const raw = order.deliveryDate || order.receivedAt || order.deliveredAt || order.createdAt;
       return raw ? new Date(`${new Date(raw).toISOString().split('T')[0]}T12:00:00.000Z`) : raw;
@@ -120,6 +123,8 @@ export function mapRelationalOrderToDetails(
     onRouteAt: order.onRouteAt,
     receivedAt: order.receivedAt,
     validatedAt: order.validatedAt,
+    unavailableItems: Array.isArray(order.unavailableItems) ? order.unavailableItems : [],
+    hasUnavailableItems: Array.isArray(order.unavailableItems) && order.unavailableItems.length > 0,
     packer: order.packer
       ? { id: order.packer.id, name: order.packer.name, packerCode: order.packer.packerCode }
       : null,
