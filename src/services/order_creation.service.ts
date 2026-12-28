@@ -1,6 +1,10 @@
 import { db, Transaction } from '../db/connection';
 import crypto from 'crypto';
-import { verifyAndProcessOrderItems, isOrderPastCustomerCutoff } from '../helpers/order.helper';
+import {
+  verifyAndProcessOrderItems,
+  isOrderPastCustomerCutoff,
+  resolveCustomerNoteInput,
+} from '../helpers/order.helper';
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
 import { IDistributorRepository } from '../interfaces/repositories/distributor.repository.interface';
@@ -228,6 +232,10 @@ export class OrderCreationService {
       communicationChannel?: 'quickbooks';
       deliveryDate?: string;
       deliveryCode?: string;
+      customerNotes?: string | null;
+      deliveryNotes?: string | null;
+      customerNote?: string | null;
+      notes?: string | null;
       items: {
         productId: string;
         quantity: number;
@@ -245,6 +253,8 @@ export class OrderCreationService {
 
     const orderUserLinks: { userId: string; roleId: string }[] = [];
     orderUserLinks.push({ userId: user.id, roleId: creatorRoleRecord.id });
+
+    const normalizedCustomerNotes = resolveCustomerNoteInput(orderData);
 
     if (orderData.type === 'distributor') {
       if (!user.permissions?.includes('manage:orders')) {
@@ -408,6 +418,9 @@ export class OrderCreationService {
               items: verifiedItems,
               unavailableItems: Array.from(mergedUnavailableMap.values()),
               deliveryCode: orderData.deliveryCode || existingOrder.deliveryCode || undefined,
+              ...(normalizedCustomerNotes !== undefined
+                ? { customerNotes: normalizedCustomerNotes }
+                : {}),
             },
             user.id,
             creatorRoleRecord.id,
@@ -450,6 +463,9 @@ export class OrderCreationService {
             totalPrice,
             tax,
             deliveryFee,
+            ...(normalizedCustomerNotes !== undefined
+              ? { customerNotes: normalizedCustomerNotes }
+              : {}),
             unavailableItems,
           },
           verifiedItems,

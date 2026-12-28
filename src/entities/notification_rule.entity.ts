@@ -14,6 +14,7 @@ export const notificationRules = pgTable('notification_rules', {
   iconUrl: varchar('icon_url', { length: 500 }),
   targetStatus: varchar('target_status', { length: 50 }),
   category: varchar('category', { length: 50 }).default('orderUpdates'),
+  lastSentAt: timestamp('last_sent_at'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });

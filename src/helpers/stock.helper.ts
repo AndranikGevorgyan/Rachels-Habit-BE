@@ -68,6 +68,22 @@ export async function deductItemsStock(
   }
 }
 
+/** Resolves the packed/taken quantity for an order item from explicit packedQuantity, picks, or packed flag. */
+export function resolveItemPackedQuantity(item: {
+  quantity: number;
+  packed?: boolean | null;
+  packedQuantity?: number | null;
+  picks?: { quantity: number }[] | null;
+}): number {
+  if (item.packedQuantity !== null && item.packedQuantity !== undefined) {
+    return Number(item.packedQuantity);
+  }
+  if (Array.isArray(item.picks) && item.picks.length > 0) {
+    return item.picks.reduce((sum, pick) => sum + (Number(pick.quantity) || 0), 0);
+  }
+  return item.packed ? Number(item.quantity) || 0 : 0;
+}
+
 /**
  * Restores previously picked inventory stock for a single order item back to `in_stock`
  * using row-level `FOR UPDATE` locking.
@@ -76,6 +92,7 @@ export async function restoreOrderItemPicks(
   tx: Transaction,
   item: {
     quantity: number;
+    packedQuantity?: number | null;
     inventoryRecordId?: string | null;
     picks?: { inventoryRecordId: string; location: string; quantity: number }[] | null;
   },
@@ -117,11 +134,12 @@ export async function restoreOrderItemPicks(
       .where(eq(inventory.id, item.inventoryRecordId))
       .for('update')
       .limit(1);
-    if (inv) {
+    const restoreQty = Math.round(item.packedQuantity ?? item.quantity);
+    if (inv && restoreQty > 0) {
       await tx
         .update(inventory)
         .set({
-          quantity: inv.quantity + Math.round(item.quantity),
+          quantity: inv.quantity + restoreQty,
           status: 'in_stock',
           updatedAt: new Date(),
         })
@@ -144,6 +162,7 @@ async function restorePickedItemsForCancelledOrder(tx: Transaction, orderId: str
     .update(orderItems)
     .set({
       packed: false,
+      packedQuantity: 0,
       picks: null,
       inventoryRecordId: null,
       coolerId: null,

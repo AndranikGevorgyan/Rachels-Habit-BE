@@ -25,6 +25,8 @@ tags:
     description: Server-side customer cart with automatic unavailable item handling and checkout
   - name: Products & Settings (Sale Modes & Inventory Limit)
     description: Product saleMode dropdown (on_sale, off_sale, limit_to_inventory, remove_from_orders) and global inventory limit toggle
+  - name: Calendar Carousel (3-Week History)
+    description: Calendar delivery date carousels exposing the past 3 weeks of delivered/archived orders alongside upcoming dates
 components:
   securitySchemes:
     bearerAuth:
@@ -1116,6 +1118,282 @@ paths:
                       - productId: 44444444-4444-4444-8444-444444444444
                         quantity: 1
                         price: 6000
+                        packed: false
+                        packedQuantity: 0
+                    packingNotes: null
+                    coolerId: null
+
+  /api/v1/orders/{id}/packing:
+    patch:
+      tags:
+        - Orders (Cooler Packing)
+      summary: Save & Close partial cooler packing progress (global coolerCode, packingNotes, item take quantities)
+      description: >
+        Saves partial or updated packing progress without completing packing:
+        - Assigns one global `coolerCode` (also accepts `coolerId` as code or UUID, or `null` to clear) across the entire order
+        - Saves optional order-level `packingNotes` (also accepts `notes`)
+        - Allocates partial or full `take` / `packedQuantity` FIFO across `in_stock` inventory
+          rows idempotently (restoring prior picks before deducting updated quantities)
+        - Transitions order status from `requested` ("Start Packing") to `packing` ("Packing") and
+          never marks the order `cooler_ready` / completed.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                coolerCode:
+                  type: string
+                  nullable: true
+                  description: Cooler code (e.g. CLR-104) or UUID; creates/reserves if new
+                coolerId:
+                  type: string
+                  nullable: true
+                  description: Alias accepting either coolerCode string or UUID
+                packingNotes:
+                  type: string
+                  nullable: true
+                notes:
+                  type: string
+                  nullable: true
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      productId:
+                        type: string
+                        format: uuid
+                      itemId:
+                        type: string
+                        format: uuid
+                      itemCode:
+                        type: string
+                      take:
+                        type: number
+                        minimum: 0
+                      packedQuantity:
+                        type: number
+                        minimum: 0
+                      packed:
+                        type: boolean
+            example:
+              coolerCode: CLR-104
+              packingNotes: Packed ribeye partially; remaining 2 awaiting next batch.
+              items:
+                - productId: 44444444-4444-4444-8444-444444444444
+                  take: 3
+                  packed: false
+      responses:
+        "200":
+          description: Saved partial packing progress (order stays in `packing`)
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  order:
+                    id: 33333333-3333-4333-8333-333333333333
+                    orderCode: CUSTORD-9F1A2B3C
+                    status: packing
+                    coolerId: 99999999-9999-4999-8999-999999999991
+                    coolerCode: CLR-104
+                    cooler:
+                      id: 99999999-9999-4999-8999-999999999991
+                      coolerCode: CLR-104
+                    packingNotes: Packed ribeye partially; remaining 2 awaiting next batch.
+                    items:
+                      - productId: 44444444-4444-4444-8444-444444444444
+                        itemCode: IT-8A4F9012
+                        name: Organic Pasture Ribeye
+                        sourceName: Shenstone Ranch
+                        totalAvailableQuantity: 5
+                        quantity: 5
+                        packedQuantity: 3
+                        packed: false
+
+  /api/v1/orders/{id}/cooler:
+    patch:
+      tags:
+        - Orders (Cooler Packing)
+      summary: Assign global Cooler Code (and optional packingNotes) to an order
+      description: >
+        Applies a single global `coolerCode` / `coolerId` (or clears it with `null`) across the
+        entire order and all of its items. Legacy `{ coolers: [{ coolerCode/coolerId, productIds }] }`
+        payloads remain supported.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                coolerCode:
+                  type: string
+                  nullable: true
+                coolerId:
+                  type: string
+                  nullable: true
+                packingNotes:
+                  type: string
+                  nullable: true
+                notes:
+                  type: string
+                  nullable: true
+            example:
+              coolerCode: CLR-104
+              packingNotes: Use insulated sleeve for steaks
+      responses:
+        "200":
+          description: Order updated with global cooler
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  order:
+                    id: 33333333-3333-4333-8333-333333333333
+                    orderCode: CUSTORD-9F1A2B3C
+                    coolerId: 99999999-9999-4999-8999-999999999991
+                    coolerCode: CLR-104
+                    packingNotes: Use insulated sleeve for steaks
+
+  /api/v1/orders/{id}/items/{itemId}/pack:
+    patch:
+      tags:
+        - Orders (Cooler Packing)
+      summary: Pack an order item (supports partial `take` quantity & FIFO auto-allocation)
+      description: >
+        Marks an order item packed (or saves a partial `take` / `packedQuantity`). When `picks`
+        and `inventoryRecordId` are omitted, deducts `take` FIFO across available `in_stock` rows.
+        Orders stay in `packing` until every item is fully packed (unless `saveOnly: true`).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                take:
+                  type: number
+                  minimum: 0
+                packedQuantity:
+                  type: number
+                  minimum: 0
+                packed:
+                  type: boolean
+                saveOnly:
+                  type: boolean
+                coolerId:
+                  type: string
+                  format: uuid
+                  nullable: true
+            example:
+              take: 3
+              packed: true
+      responses:
+        "200":
+          description: Updated order after item packing
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  order:
+                    id: 33333333-3333-4333-8333-333333333333
+                    status: packing
+                    items:
+                      - productId: 44444444-4444-4444-8444-444444444444
+                        quantity: 5
+                        packedQuantity: 3
+                        packed: true
+
+  /api/v1/orders/{id}/customer-notes:
+    patch:
+      tags:
+        - Orders (Cooler Packing)
+      summary: Add or update customer delivery instructions before delivery
+      description: >
+        Allows the customer (linked to the order) or authorized staff to set/update `customerNotes`
+        (also returned as `deliveryNotes`) anytime before delivery (`requested`, `packing`,
+        `cooler_ready`, `loaded`, `on_route`) even if the order is already paid or past cutoff.
+        Admins see both `customerNotes` and internal `packingNotes` in Order details.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                customerNotes:
+                  type: string
+                  nullable: true
+                deliveryNotes:
+                  type: string
+                  nullable: true
+                notes:
+                  type: string
+                  nullable: true
+            example:
+              customerNotes: I'm not home, please give it to my neighbor James.
+      responses:
+        "200":
+          description: Customer delivery note saved on the order
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  order:
+                    id: 33333333-3333-4333-8333-333333333333
+                    orderCode: CUSTORD-9F1A2B3C
+                    status: packing
+                    customerNotes: I'm not home, please give it to my neighbor James.
+                    deliveryNotes: I'm not home, please give it to my neighbor James.
+                    packingNotes: Packed cold items at bottom.
 
   /api/v1/items/{id}:
     get:
@@ -1241,6 +1519,7 @@ paths:
                       min: 0
                       scheduledFor: "2026-12-27T23:00:00.000Z"
                       isSent: false
+                      lastSentAt: "2026-12-20T23:00:02.000Z"
                       category: deliveryReminders
                     - id: 77777777-7777-4777-8777-777777777772
                       title: Holiday Hours Announcement
@@ -1253,6 +1532,7 @@ paths:
                       isRepeatable: false
                       scheduledFor: "2026-12-24T17:00:00.000Z"
                       isSent: false
+                      lastSentAt: null
                       category: deliveryReminders
                     - id: 77777777-7777-4777-8777-777777777773
                       trigger: Hurry Up! Deadline Is Coming
@@ -1272,6 +1552,7 @@ paths:
                       dayOfWeek: null
                       time: null
                       scheduledFor: null
+                      lastSentAt: "2026-12-21T16:00:05.000Z"
                       category: deliveryReminders
     post:
       tags:
@@ -1382,6 +1663,7 @@ paths:
                     dayOfWeek: Sunday
                     time: "18:00"
                     scheduledFor: "2026-12-27T23:00:00.000Z"
+                    lastSentAt: null
 
   /api/v1/notification-rules/{id}:
     patch:
@@ -1458,6 +1740,7 @@ paths:
                     dayOfWeek: Friday
                     time: "16:30"
                     scheduledFor: "2026-12-25T21:30:00.000Z"
+                    lastSentAt: "2026-12-18T21:30:04.000Z"
 
   /api/v1/scheduled-notifications:
     post:
@@ -1542,6 +1825,7 @@ paths:
                     body: Add items before 9:00 PM ET tonight!
                     scheduledFor: "2026-12-27T22:00:00.000Z"
                     isSent: false
+                    lastSentAt: null
                     data:
                       type: weekly_scheduled_announcement
                       mode: weekly
@@ -1618,6 +1902,7 @@ paths:
                     body: Add items before 9:00 PM ET tonight!
                     scheduledFor: "2026-12-30T19:00:00.000Z"
                     isSent: false
+                    lastSentAt: "2026-12-23T19:00:02.000Z"
                     data:
                       type: weekly_scheduled_announcement
                       mode: weekly
@@ -1915,8 +2200,15 @@ paths:
                   format: date-time
                 deliveryCode:
                   type: string
+                customerNotes:
+                  type: string
+                  nullable: true
+                deliveryNotes:
+                  type: string
+                  nullable: true
             example:
               deliveryDate: "2026-12-30T12:00:00.000Z"
+              customerNotes: I'm not home, please leave it with my neighbor James.
       responses:
         "201":
           description: Order created with valid items only and unavailableItems recorded
@@ -1931,6 +2223,8 @@ paths:
                     type: standard
                     status: requested
                     paymentStatus: unpaid
+                    customerNotes: I'm not home, please leave it with my neighbor James.
+                    deliveryNotes: I'm not home, please leave it with my neighbor James.
                     totalPrice: 12000
                     subtotal: 12000
                     tax: 120
@@ -2102,3 +2396,175 @@ paths:
                 status: success
                 data:
                   limitOrderQuantityToAvailableInventory: true
+
+  /api/v1/orders:
+    get:
+      tags:
+        - Calendar Carousel (3-Week History)
+      summary: List orders with 3-week calendar carousel dates (`data.dates`)
+      description: >
+        Supports `deliveryDate`, `startDate`, `endDate`, and `weeksBack` filters across all
+        non-cancelled statuses (including `delivered`, `cooler_pickup`, and `archived`). Non-CSV
+        responses now also include `data.dates` covering the past 3 weeks plus upcoming cycles.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: deliveryDate
+          in: query
+          schema:
+            type: string
+            example: "2026-12-09"
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            example: "2026-12-02"
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            example: "2026-12-30"
+        - name: weeksBack
+          in: query
+          schema:
+            type: integer
+            default: 3
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [standard, distributor]
+      responses:
+        "200":
+          description: Orders list along with calendar carousel dates (last 3 weeks + upcoming)
+          content:
+            application/json:
+              example:
+                status: success
+                results: 1
+                data:
+                  orders:
+                    - id: 33333333-3333-4333-8333-333333333333
+                      orderCode: CUSTORD-9F1A2B3C
+                      status: delivered
+                      deliveryDate: "2026-12-09T12:00:00.000Z"
+                      totalPrice: 12000
+                  total: 1
+                  dates:
+                    - deliveryDate: "2026-12-09T12:00:00.000Z"
+                      orderCount: 4
+                    - deliveryDate: "2026-12-16T12:00:00.000Z"
+                      orderCount: 6
+                    - deliveryDate: "2026-12-23T12:00:00.000Z"
+                      orderCount: 5
+                    - deliveryDate: "2026-12-30T12:00:00.000Z"
+                      orderCount: 8
+                  orderCutoffDate: "2026-12-27T21:00:00.000Z"
+
+  /api/v1/orders/delivery-dates:
+    get:
+      tags:
+        - Calendar Carousel (3-Week History)
+      summary: Get delivery dates for calendar carousel (past 3 weeks + upcoming)
+      description: >
+        Returns `{ deliveryDate, orderCount }[]` spanning `weeksBack` (default 3) weeks back
+        through upcoming delivery cycles, including delivered/archived orders. Scoped to user's
+        own orders unless user has `manage:orders`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [standard, distributor]
+        - name: weeksBack
+          in: query
+          schema:
+            type: integer
+            default: 3
+      responses:
+        "200":
+          description: Calendar carousel dates array
+          content:
+            application/json:
+              example:
+                status: success
+                results: 5
+                data:
+                  dates:
+                    - deliveryDate: "2026-12-09T12:00:00.000Z"
+                      orderCount: 4
+                    - deliveryDate: "2026-12-16T12:00:00.000Z"
+                      orderCount: 6
+                    - deliveryDate: "2026-12-23T12:00:00.000Z"
+                      orderCount: 5
+                    - deliveryDate: "2026-12-30T12:00:00.000Z"
+                      orderCount: 8
+                    - deliveryDate: "2027-01-06T12:00:00.000Z"
+                      orderCount: 8
+                  weeksBack: 3
+
+  /api/v1/orders/distributor/aggregate-demand:
+    get:
+      tags:
+        - Calendar Carousel (3-Week History)
+      summary: Aggregate distributor demand with 3-week historical + upcoming carousel dates
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: deliveryDate
+          in: query
+          schema:
+            type: string
+            example: "2026-12-09"
+      responses:
+        "200":
+          description: Demand dates (last 3 weeks + upcoming) and demand breakdown
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  dates:
+                    - deliveryDate: "2026-12-09T12:00:00.000Z"
+                      orderCount: 4
+                    - deliveryDate: "2026-12-30T12:00:00.000Z"
+                      orderCount: 8
+                  distributors: []
+                  grandTotal: 0
+
+  /api/v1/receiving/deliveries:
+    get:
+      tags:
+        - Calendar Carousel (3-Week History)
+      summary: Get receiving deliveries (pending + delivered/validated from past 3 weeks)
+      description: >
+        Returns all unvalidated distributor deliveries plus validated/delivered/archived distributor
+        deliveries within the past `weeksBack` weeks (default 3) so the Receiving calendar
+        carousel can inspect the last 3 weeks of completed deliveries.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: weeksBack
+          in: query
+          schema:
+            type: integer
+            default: 3
+      responses:
+        "200":
+          description: Deliveries grouped by date (last 3 weeks + pending/upcoming)
+          content:
+            application/json:
+              example:
+                status: success
+                data:
+                  - date: "2026-12-23T12:00:00.000Z"
+                    orders:
+                      - id: 99999999-9999-4999-8999-999999999999
+                        orderCode: DISTORD-1A2B3C4D
+                        status: delivered
+                        validatedAt: "2026-12-23T14:15:00.000Z"
+                        distributor:
+                          name: Shenandoah Valley Farms
+                        items: []

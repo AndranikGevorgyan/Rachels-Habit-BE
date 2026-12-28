@@ -11,6 +11,6 @@ export interface IScheduledNotificationRepository {
     payload: Partial<Omit<NewScheduledNotification, 'id' | 'createdAt'>>,
   ): Promise<ScheduledNotification | null>;
   getPending(now: Date): Promise<ScheduledNotification[]>;
-  markAsSent(ids: string[]): Promise<void>;
+  markAsSent(ids: string[], sentAt?: Date): Promise<void>;
   delete(ids: string[]): Promise<void>;
 }

@@ -5,10 +5,33 @@ import { ICacheService } from '../interfaces/services/cache.service.interface';
 import { NotFoundError, BadRequestError } from '../shared/errors/app-error';
 import { OrderWithDetails } from '../entities';
 import { OrderStatus, STANDARD_ORDER_TRANSITIONS } from '../shared/constants';
-import { db } from '../db/connection';
+import { db, Transaction } from '../db/connection';
 import { logger } from '../shared/logger';
-import { restoreOrderItemPicks } from '../helpers/stock.helper';
+import { resolveItemPackedQuantity, restoreOrderItemPicks } from '../helpers/stock.helper';
 import { ProductAvailabilityService } from './product_availability.service';
+
+interface PackItemUpdateInput {
+  coolerId?: string | null;
+  coolerCode?: string | null;
+  inventoryRecordId?: string;
+  packed?: boolean;
+  take?: number;
+  packedQuantity?: number;
+  quantity?: number;
+  saveOnly?: boolean;
+  picks?: { inventoryRecordId: string; quantity: number }[];
+}
+
+export interface SaveOrderPackingPayload {
+  coolerId?: string | null;
+  coolerCode?: string | null;
+  packingNotes?: string | null;
+  notes?: string | null;
+  packerId?: string | null;
+  items?: (PackItemUpdateInput & { productId?: string; itemId?: string; itemCode?: string })[];
+}
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export class OrderFulfillmentService {
   constructor(
@@ -41,13 +64,37 @@ export class OrderFulfillmentService {
     return updated!;
   }
 
-  private async validateAndReserveCooler(coolerId: string, order: OrderWithDetails): Promise<void> {
-    const cooler = await this.coolerRepository.findById(coolerId);
-    if (!cooler) {
-      throw new NotFoundError(`Cooler with ID ${coolerId} not found`);
+  /**
+   * Resolves a cooler by UUID (`id`) or human-readable `coolerCode`, auto-creating if a new
+   * coolerCode is supplied for an order with a customer, checks conflicts, and marks it `IN_USE`.
+   */
+  private async resolveAndReserveCooler(
+    coolerRef: string | null,
+    order: OrderWithDetails,
+  ): Promise<string | null> {
+    const trimmed = typeof coolerRef === 'string' ? coolerRef.trim() : '';
+    if (!trimmed) return null;
+
+    let cooler = UUID_REGEX.test(trimmed)
+      ? await this.coolerRepository.findById(trimmed)
+      : await this.coolerRepository.findByCode(trimmed);
+
+    if (!cooler && UUID_REGEX.test(trimmed)) {
+      throw new NotFoundError(`Cooler with ID ${trimmed} not found`);
     }
 
-    const activeOrder = await this.orderRepository.findActiveOrderByCoolerId(coolerId, order.id);
+    if (!cooler) {
+      const ownerId =
+        order.customer?.id ||
+        order.users?.find((u) => u.role === 'customer')?.id ||
+        order.users?.[0]?.id;
+      if (!ownerId) {
+        throw new NotFoundError(`Cooler with code '${trimmed}' not found`);
+      }
+      cooler = await this.coolerRepository.create(ownerId, trimmed);
+    }
+
+    const activeOrder = await this.orderRepository.findActiveOrderByCoolerId(cooler.id, order.id);
     if (activeOrder) {
       throw new BadRequestError(
         `Cooler '${cooler.coolerCode}' is currently in use by order '${activeOrder.orderCode || activeOrder.id}'`,
@@ -55,32 +102,139 @@ export class OrderFulfillmentService {
     }
 
     if (cooler.status !== 'IN_USE') {
-      await this.coolerRepository.updateStatus(coolerId, 'IN_USE');
+      await this.coolerRepository.updateStatus(cooler.id, 'IN_USE');
     }
+
+    return cooler.id;
+  }
+
+  private findOrderItemByRef(
+    order: OrderWithDetails,
+    ref: { productId?: string; itemId?: string; itemCode?: string },
+  ): OrderWithDetails['items'][number] | undefined {
+    const cleanCode = ref.itemCode?.trim().toLowerCase();
+    return order.items.find(
+      (i) =>
+        (ref.productId && i.productId === ref.productId) ||
+        (ref.itemId && (i.itemId === ref.itemId || i.productId === ref.itemId)) ||
+        (cleanCode && i.itemCode?.trim().toLowerCase() === cleanCode),
+    );
+  }
+
+  private async releaseCoolerIfUnused(
+    oldCoolerId: string | null | undefined,
+    excludeOrderId: string,
+  ): Promise<void> {
+    if (!oldCoolerId) return;
+    const stillUsed = await this.orderRepository.findActiveOrderByCoolerId(
+      oldCoolerId,
+      excludeOrderId,
+    );
+    if (!stillUsed) {
+      try {
+        await this.coolerRepository.updateStatus(oldCoolerId, 'PICKED_UP');
+      } catch (err) {
+        logger.warn(`Failed to release cooler ${oldCoolerId}: ${(err as Error).message}`);
+      }
+    }
+  }
+
+  private async applyGlobalCoolerInTx(
+    tx: Transaction,
+    order: OrderWithDetails,
+    coolerRef: string | null,
+  ): Promise<string | null> {
+    const resolvedCoolerId = await this.resolveAndReserveCooler(coolerRef, order);
+
+    await this.orderRepository.update(
+      order.id,
+      { coolerId: resolvedCoolerId },
+      undefined,
+      undefined,
+      tx,
+    );
+    if (this.orderRepository.updateOrderItemsCooler) {
+      await this.orderRepository.updateOrderItemsCooler(order.id, resolvedCoolerId, tx);
+    } else {
+      for (const item of order.items) {
+        await this.orderRepository.updateOrderItem(
+          order.id,
+          item.productId,
+          { coolerId: resolvedCoolerId },
+          tx,
+        );
+      }
+    }
+
+    if (order.coolerId && order.coolerId !== resolvedCoolerId) {
+      await this.releaseCoolerIfUnused(order.coolerId, order.id);
+    }
+
+    return resolvedCoolerId;
   }
 
   async assignCooler(
     orderId: string,
-    coolers: { coolerId: string; productIds: string[] }[],
+    payload:
+      | {
+          coolerId?: string | null;
+          coolerCode?: string | null;
+          packingNotes?: string | null;
+          notes?: string | null;
+        }
+      | { coolerId?: string; coolerCode?: string; productIds: string[] }[],
   ): Promise<OrderWithDetails> {
     const order = await this.orderRepository.findById(orderId);
     if (!order) throw new NotFoundError(`Order with ID ${orderId} not found`);
 
-    for (const assignment of coolers) {
-      await this.validateAndReserveCooler(assignment.coolerId, order);
+    if (!Array.isArray(payload)) {
+      const resolvedNotes =
+        payload.packingNotes !== undefined ? payload.packingNotes : payload.notes;
+      const hasCoolerInput = payload.coolerCode !== undefined || payload.coolerId !== undefined;
+      const rawCoolerRef =
+        payload.coolerCode !== undefined ? payload.coolerCode : (payload.coolerId ?? null);
+
+      await db.transaction(async (tx) => {
+        if (hasCoolerInput) {
+          await this.applyGlobalCoolerInTx(tx, order, rawCoolerRef);
+        }
+        if (resolvedNotes !== undefined) {
+          await this.orderRepository.update(
+            orderId,
+            { packingNotes: resolvedNotes },
+            undefined,
+            undefined,
+            tx,
+          );
+        }
+      });
+
+      const updated = await this.orderRepository.findById(orderId);
+      await this.invalidateOrderCache(orderId);
+      return updated!;
     }
 
+    const coolers = payload;
+    const resolvedIds: string[] = [];
     for (const assignment of coolers) {
+      const ref = assignment.coolerCode ?? assignment.coolerId ?? null;
+      const id = await this.resolveAndReserveCooler(ref, order);
+      if (id) resolvedIds.push(id);
+    }
+
+    for (let idx = 0; idx < coolers.length; idx++) {
+      const assignment = coolers[idx];
+      const assignedId = resolvedIds[idx] ?? null;
       for (const productId of assignment.productIds) {
         await this.orderRepository.updateOrderItem(orderId, productId, {
-          coolerId: assignment.coolerId,
+          coolerId: assignedId,
         });
       }
     }
 
-    if (!order.coolerId && coolers.length > 0) {
+    if (!order.coolerId && resolvedIds.length > 0) {
       await this.orderRepository.update(orderId, {
-        coolerId: coolers[0].coolerId,
+        coolerId: resolvedIds[0],
       });
     }
 
@@ -170,130 +324,267 @@ export class OrderFulfillmentService {
     return updated;
   }
 
+  /** Validates and deducts stock from one explicit inventory record inside a transaction. */
+  private async pickInventoryRecord(
+    tx: Transaction,
+    inventoryRecordId: string,
+    quantity: number,
+  ): Promise<{ inventoryRecordId: string; location: string; quantity: number }> {
+    const invRecord = await this.inventoryRepository.findById(inventoryRecordId, tx);
+    if (!invRecord) {
+      throw new NotFoundError(`Inventory record ${inventoryRecordId} not found`);
+    }
+
+    if (invRecord.status !== 'in_stock' || invRecord.quantity <= 0) {
+      throw new BadRequestError(
+        `Inventory at '${invRecord.location || 'unknown'}' is not currently in stock`,
+      );
+    }
+
+    if (invRecord.quantity < quantity) {
+      throw new BadRequestError(
+        `Insufficient stock at '${invRecord.location || 'unknown'}'. Available: ${invRecord.quantity}, requested: ${quantity}`,
+      );
+    }
+
+    const remainingQty = invRecord.quantity - quantity;
+    await this.inventoryRepository.update(
+      invRecord.id,
+      {
+        quantity: remainingQty,
+        status: remainingQty === 0 ? 'picked' : 'in_stock',
+      },
+      tx,
+    );
+
+    return {
+      inventoryRecordId: invRecord.id,
+      location: invRecord.location || 'Unknown',
+      quantity,
+    };
+  }
+
+  /** Automatically allocates a take quantity FIFO across in-stock rows for the item. */
+  private async pickFifoInventory(
+    tx: Transaction,
+    item: OrderWithDetails['items'][number],
+    requestedQty: number,
+  ): Promise<{ inventoryRecordId: string; location: string; quantity: number }[]> {
+    if (!item.itemId) {
+      throw new BadRequestError(`Item inventory reference missing for '${item.name}'`);
+    }
+
+    const rows = await this.inventoryRepository.findInStockByItemIdForUpdate(item.itemId, tx);
+    const totalAvailable = rows.reduce((sum, r) => sum + r.quantity, 0);
+    if (requestedQty > totalAvailable) {
+      throw new BadRequestError(
+        `Insufficient stock for '${item.name}'. Available: ${totalAvailable}, requested: ${requestedQty}`,
+      );
+    }
+
+    let remainingToPick = requestedQty;
+    const picks: { inventoryRecordId: string; location: string; quantity: number }[] = [];
+
+    for (const row of rows) {
+      if (remainingToPick <= 0) break;
+      const takeFromRow = Math.min(remainingToPick, row.quantity);
+      const nextQty = row.quantity - takeFromRow;
+
+      await this.inventoryRepository.update(
+        row.id,
+        {
+          quantity: nextQty,
+          status: nextQty === 0 ? 'picked' : 'in_stock',
+        },
+        tx,
+      );
+
+      picks.push({
+        inventoryRecordId: row.id,
+        location: row.location || 'Warehouse',
+        quantity: takeFromRow,
+      });
+      remainingToPick -= takeFromRow;
+    }
+
+    return picks;
+  }
+
+  /** Applies an item pack/take update idempotently inside an active transaction. */
+  private async applyItemPackingUpdate(
+    tx: Transaction,
+    orderId: string,
+    item: OrderWithDetails['items'][number],
+    input: PackItemUpdateInput,
+    options: { defaultPackedOnTake: boolean; overrideCoolerId?: string | null },
+  ): Promise<{ packed: boolean; packedQuantity: number }> {
+    const rawTake = input.take ?? input.packedQuantity ?? input.quantity;
+    if (rawTake !== undefined) {
+      if (rawTake < 0) {
+        throw new BadRequestError(`Take quantity for '${item.name}' cannot be negative`);
+      }
+      if (rawTake > item.quantity) {
+        throw new BadRequestError(
+          `Take quantity (${rawTake}) for '${item.name}' cannot exceed ordered quantity (${item.quantity})`,
+        );
+      }
+    }
+
+    let requestedPicks: { inventoryRecordId: string; quantity: number }[] = [];
+    if (input.picks && input.picks.length > 0) {
+      requestedPicks = input.picks;
+    } else if (input.inventoryRecordId) {
+      const qtyForRecord = rawTake ?? item.quantity;
+      if (qtyForRecord > 0) {
+        requestedPicks = [{ inventoryRecordId: input.inventoryRecordId, quantity: qtyForRecord }];
+      }
+    }
+
+    if (requestedPicks.length > 0) {
+      const totalPickedQty = requestedPicks.reduce((sum, p) => sum + p.quantity, 0);
+      if (totalPickedQty > item.quantity) {
+        throw new BadRequestError(
+          `Total picked quantity (${totalPickedQty}) cannot exceed the ordered quantity (${item.quantity})`,
+        );
+      }
+    }
+
+    const existingPackedQty = resolveItemPackedQuantity(item);
+    const sameTakeWithoutExplicitPicks =
+      rawTake !== undefined &&
+      requestedPicks.length === 0 &&
+      rawTake === existingPackedQty &&
+      (rawTake === 0 || (Array.isArray(item.picks) && item.picks.length > 0));
+
+    let nextPicks = item.picks || null;
+    let nextInventoryRecordId = item.inventoryRecordId ?? null;
+    let nextPackedQty = existingPackedQty;
+
+    const shouldAdjustStock =
+      !sameTakeWithoutExplicitPicks &&
+      (requestedPicks.length > 0 || rawTake !== undefined || input.packed === false);
+
+    if (shouldAdjustStock) {
+      await restoreOrderItemPicks(tx, item);
+
+      if (requestedPicks.length > 0) {
+        const pickedRows: { inventoryRecordId: string; location: string; quantity: number }[] = [];
+        for (const pick of requestedPicks) {
+          pickedRows.push(
+            await this.pickInventoryRecord(tx, pick.inventoryRecordId, pick.quantity),
+          );
+        }
+        nextPicks = pickedRows;
+        nextInventoryRecordId = pickedRows[0]?.inventoryRecordId || null;
+        nextPackedQty = pickedRows.reduce((sum, p) => sum + p.quantity, 0);
+      } else if (rawTake !== undefined) {
+        if (rawTake === 0) {
+          nextPicks = null;
+          nextInventoryRecordId = null;
+          nextPackedQty = 0;
+        } else {
+          const pickedRows = await this.pickFifoInventory(tx, item, rawTake);
+          nextPicks = pickedRows;
+          nextInventoryRecordId = pickedRows[0]?.inventoryRecordId || null;
+          nextPackedQty = rawTake;
+        }
+      } else {
+        // Explicit unpack (input.packed === false without quantities)
+        nextPicks = null;
+        nextInventoryRecordId = null;
+        nextPackedQty = 0;
+      }
+    } else if (
+      input.packed === true &&
+      rawTake === undefined &&
+      requestedPicks.length === 0 &&
+      existingPackedQty === 0
+    ) {
+      nextPackedQty = item.quantity;
+    }
+
+    let nextPacked: boolean;
+    if (rawTake === 0 || input.packed === false) {
+      nextPacked = false;
+    } else if (input.packed !== undefined) {
+      nextPacked = input.packed;
+    } else if (options.defaultPackedOnTake) {
+      nextPacked = rawTake !== undefined ? rawTake > 0 : true;
+    } else {
+      nextPacked = Boolean(item.packed);
+    }
+
+    const nextCoolerId =
+      options.overrideCoolerId !== undefined
+        ? options.overrideCoolerId
+        : input.coolerId !== undefined
+          ? input.coolerId
+          : item.coolerId;
+
+    const updatedItem = await this.orderRepository.updateOrderItem(
+      orderId,
+      item.productId,
+      {
+        coolerId: nextCoolerId,
+        inventoryRecordId: nextInventoryRecordId,
+        packed: nextPacked,
+        packedQuantity: nextPackedQty,
+        picks: nextPicks,
+      },
+      tx,
+    );
+    if (!updatedItem) throw new BadRequestError('Failed to update order item');
+
+    return { packed: nextPacked, packedQuantity: nextPackedQty };
+  }
+
   async packOrderItem(
     orderId: string,
-    productId: string,
-    updateData: {
-      coolerId?: string;
-      inventoryRecordId?: string;
-      packed?: boolean;
-      picks?: { inventoryRecordId: string; quantity: number }[];
-    },
+    productIdOrCode: string,
+    updateData: PackItemUpdateInput,
   ): Promise<OrderWithDetails> {
     const order = await this.orderRepository.findById(orderId);
     if (!order) throw new NotFoundError(`Order with ID ${orderId} not found`);
 
-    const item = order.items.find((i) => i.productId === productId);
-    if (!item)
-      throw new NotFoundError(`Item with Product ID ${productId} not found in Order ${orderId}`);
+    const item = this.findOrderItemByRef(order, {
+      productId: productIdOrCode,
+      itemId: productIdOrCode,
+      itemCode: productIdOrCode,
+    });
+    if (!item) throw new NotFoundError(`Item ${productIdOrCode} not found in Order ${orderId}`);
 
-    if (updateData.coolerId && updateData.coolerId !== item.coolerId) {
-      await this.validateAndReserveCooler(updateData.coolerId, order);
-    }
-
-    // Determine normalized picks list
-    let requestedPicks: { inventoryRecordId: string; quantity: number }[] = [];
-    if (updateData.picks && updateData.picks.length > 0) {
-      requestedPicks = updateData.picks;
-    } else if (updateData.inventoryRecordId) {
-      requestedPicks = [
-        { inventoryRecordId: updateData.inventoryRecordId, quantity: item.quantity },
-      ];
-    }
+    const hasCoolerInput = updateData.coolerCode !== undefined || updateData.coolerId !== undefined;
+    const rawCoolerRef =
+      updateData.coolerCode !== undefined ? updateData.coolerCode : (updateData.coolerId ?? null);
 
     await db.transaction(async (tx) => {
-      // 1. If item was previously packed with picks, restore previous quantities first (idempotent re-packing)
-      await restoreOrderItemPicks(tx, item);
-
-      let finalPicks: { inventoryRecordId: string; location: string; quantity: number }[] | null =
-        null;
-
-      // 2. Process new picks if provided
-      if (requestedPicks.length > 0) {
-        const totalPickedQty = requestedPicks.reduce((sum, p) => sum + p.quantity, 0);
-        if (totalPickedQty !== item.quantity) {
-          throw new BadRequestError(
-            `Total picked quantity (${totalPickedQty}) must equal the ordered quantity (${item.quantity})`,
-          );
-        }
-
-        finalPicks = [];
-
-        for (const pick of requestedPicks) {
-          const invRecord = await this.inventoryRepository.findById(pick.inventoryRecordId, tx);
-          if (!invRecord) {
-            throw new NotFoundError(`Inventory record ${pick.inventoryRecordId} not found`);
-          }
-
-          if (invRecord.status !== 'in_stock' || invRecord.quantity <= 0) {
-            throw new BadRequestError(
-              `Inventory at '${invRecord.location || 'unknown'}' is not currently in stock`,
-            );
-          }
-
-          if (invRecord.quantity < pick.quantity) {
-            throw new BadRequestError(
-              `Insufficient stock at '${invRecord.location || 'unknown'}'. Available: ${invRecord.quantity}, requested: ${pick.quantity}`,
-            );
-          }
-
-          const remainingQty = invRecord.quantity - pick.quantity;
-          await this.inventoryRepository.update(
-            invRecord.id,
-            {
-              quantity: remainingQty,
-              status: remainingQty === 0 ? 'picked' : 'in_stock',
-            },
-            tx,
-          );
-
-          finalPicks.push({
-            inventoryRecordId: invRecord.id,
-            location: invRecord.location || 'Unknown',
-            quantity: pick.quantity,
-          });
-        }
+      let resolvedCoolerId: string | null | undefined;
+      if (hasCoolerInput) {
+        resolvedCoolerId = await this.applyGlobalCoolerInTx(tx, order, rawCoolerRef);
       }
 
-      const updatedItem = await this.orderRepository.updateOrderItem(
-        orderId,
-        productId,
-        {
-          coolerId: updateData.coolerId !== undefined ? updateData.coolerId : item.coolerId,
-          inventoryRecordId:
-            finalPicks?.[0]?.inventoryRecordId ||
-            updateData.inventoryRecordId ||
-            item.inventoryRecordId,
-          packed: updateData.packed !== undefined ? updateData.packed : true,
-          picks: finalPicks || item.picks || null,
-        },
-        tx,
-      );
-      if (!updatedItem) throw new BadRequestError('Failed to update order item');
+      const outcome = await this.applyItemPackingUpdate(tx, orderId, item, updateData, {
+        defaultPackedOnTake: true,
+        overrideCoolerId: hasCoolerInput ? resolvedCoolerId : undefined,
+      });
 
-      if (!order.coolerId && updateData.coolerId) {
-        await this.orderRepository.update(
-          orderId,
-          {
-            coolerId: updateData.coolerId,
-          },
-          undefined,
-          undefined,
-          tx,
-        );
-      }
+      const allItemsFullyPacked =
+        !updateData.saveOnly &&
+        order.items.every((i) => {
+          if (i.productId === item.productId) {
+            return outcome.packed && outcome.packedQuantity >= i.quantity;
+          }
+          return Boolean(i.packed) && resolveItemPackedQuantity(i) >= i.quantity;
+        });
 
-      // Update order status in time based on packing progress
-      const isItemPacked = updateData.packed !== undefined ? updateData.packed : true;
-      const allItemsPacked = order.items.every((i) =>
-        i.productId === productId ? isItemPacked : i.packed,
-      );
-      const anyItemPacked = order.items.some((i) =>
-        i.productId === productId ? isItemPacked : i.packed,
+      const anyItemProgress = order.items.some((i) =>
+        i.productId === item.productId
+          ? outcome.packed || outcome.packedQuantity > 0
+          : Boolean(i.packed) || resolveItemPackedQuantity(i) > 0,
       );
 
       const now = new Date();
-      if (allItemsPacked) {
+      if (allItemsFullyPacked) {
         if (
           order.status !== 'cooler_ready' &&
           order.status !== 'loaded' &&
@@ -314,7 +605,7 @@ export class OrderFulfillmentService {
             tx,
           );
         }
-      } else if (anyItemPacked) {
+      } else if (anyItemProgress) {
         if (order.status === 'requested') {
           await this.orderRepository.update(
             orderId,
@@ -331,6 +622,7 @@ export class OrderFulfillmentService {
             orderId,
             {
               status: 'packing',
+              coolerReadyAt: null,
             },
             undefined,
             undefined,
@@ -348,44 +640,120 @@ export class OrderFulfillmentService {
     return updatedOrder!;
   }
 
-  async unpackOrderItem(orderId: string, productId: string): Promise<OrderWithDetails> {
+  /**
+   * Saves partial or updated cooler packing progress (global coolerId, optional packingNotes,
+   * and per-item take quantities) without marking the order cooler_ready / completed.
+   */
+  async savePackingProgress(
+    orderId: string,
+    payload: SaveOrderPackingPayload,
+  ): Promise<OrderWithDetails> {
     const order = await this.orderRepository.findById(orderId);
     if (!order) throw new NotFoundError(`Order with ID ${orderId} not found`);
 
-    const item = order.items.find((i) => i.productId === productId);
-    if (!item)
-      throw new NotFoundError(`Item with Product ID ${productId} not found in Order ${orderId}`);
+    const blockedStatuses = [
+      'on_route',
+      'delivered',
+      'cooler_pickup',
+      'return',
+      'cancelled',
+      'archived',
+    ];
+    if (blockedStatuses.includes(order.status)) {
+      throw new BadRequestError(
+        `Cannot save packing progress when order status is '${order.status}'`,
+      );
+    }
+
+    const affectedItemIds = new Set<string>();
+    const resolvedNotes = payload.packingNotes !== undefined ? payload.packingNotes : payload.notes;
+    const hasCoolerInput = payload.coolerCode !== undefined || payload.coolerId !== undefined;
+    const rawCoolerRef =
+      payload.coolerCode !== undefined ? payload.coolerCode : (payload.coolerId ?? null);
+
+    await db.transaction(async (tx) => {
+      let effectiveCoolerId: string | null = order.coolerId ?? null;
+
+      if (hasCoolerInput) {
+        effectiveCoolerId = await this.applyGlobalCoolerInTx(tx, order, rawCoolerRef);
+      }
+
+      for (const entry of payload.items || []) {
+        const orderItem = this.findOrderItemByRef(order, entry);
+        if (!orderItem) {
+          throw new NotFoundError(
+            `Item ${entry.productId || entry.itemCode || entry.itemId || ''} not found in Order ${orderId}`,
+          );
+        }
+
+        await this.applyItemPackingUpdate(tx, orderId, orderItem, entry, {
+          defaultPackedOnTake: false,
+          overrideCoolerId: effectiveCoolerId,
+        });
+
+        if (orderItem.itemId) {
+          affectedItemIds.add(orderItem.itemId);
+        }
+      }
+
+      const now = new Date();
+      const orderPatch: Parameters<IOrderRepository['update']>[1] = {};
+      if (resolvedNotes !== undefined) {
+        orderPatch.packingNotes = resolvedNotes;
+      }
+      if (payload.packerId !== undefined && !order.packingStartedAt) {
+        orderPatch.packerId = payload.packerId;
+      }
+
+      // Save & Close transitions Start Packing ('requested') -> 'packing' and never marks cooler_ready.
+      if (order.status === 'requested' || order.status === 'cooler_ready') {
+        orderPatch.status = 'packing';
+        orderPatch.packingStartedAt = order.packingStartedAt || now;
+        if (order.status === 'cooler_ready') {
+          orderPatch.coolerReadyAt = null;
+        }
+      }
+
+      if (Object.keys(orderPatch).length > 0) {
+        await this.orderRepository.update(orderId, orderPatch, undefined, undefined, tx);
+      }
+    });
+
+    const updatedOrder = await this.orderRepository.findById(orderId);
+    await this.invalidateOrderCache(orderId);
+    if (this.availabilityService && affectedItemIds.size > 0) {
+      await this.availabilityService.syncItemStockAvailability(Array.from(affectedItemIds));
+    }
+    return updatedOrder!;
+  }
+
+  async unpackOrderItem(orderId: string, productIdOrCode: string): Promise<OrderWithDetails> {
+    const order = await this.orderRepository.findById(orderId);
+    if (!order) throw new NotFoundError(`Order with ID ${orderId} not found`);
+
+    const item = this.findOrderItemByRef(order, {
+      productId: productIdOrCode,
+      itemId: productIdOrCode,
+      itemCode: productIdOrCode,
+    });
+    if (!item) throw new NotFoundError(`Item ${productIdOrCode} not found in Order ${orderId}`);
 
     await db.transaction(async (tx) => {
       await restoreOrderItemPicks(tx, item, { recreateMissingFromItemId: item.itemId });
 
       const updatedItem = await this.orderRepository.updateOrderItem(
         orderId,
-        productId,
+        item.productId,
         {
-          coolerId: null,
+          coolerId: order.coolerId || null,
           inventoryRecordId: null,
           packed: false,
+          packedQuantity: 0,
           picks: null,
         },
         tx,
       );
       if (!updatedItem) throw new BadRequestError('Failed to unpack order item');
-
-      const remainingCoolerItems = order.items.filter(
-        (i) => i.productId !== productId && i.coolerId,
-      );
-      if (remainingCoolerItems.length === 0 && order.coolerId) {
-        await this.orderRepository.update(
-          orderId,
-          {
-            coolerId: null,
-          },
-          undefined,
-          undefined,
-          tx,
-        );
-      }
 
       // If the order was cooler_ready, revert status to packing since an item was unpacked
       if (order.status === 'cooler_ready') {
@@ -393,6 +761,7 @@ export class OrderFulfillmentService {
           orderId,
           {
             status: 'packing',
+            coolerReadyAt: null,
           },
           undefined,
           undefined,

@@ -38,6 +38,11 @@ import {
 
 import { mapRelationalOrderToDetails } from '../mappers/order.mapper';
 import { OrderStatus } from '../shared/constants';
+import {
+  DEFAULT_CALENDAR_WEEKS_BACK,
+  getCalendarLookbackStart,
+  getRecentWeeklyWednesdayDates,
+} from '../utils/date.util';
 
 type OrderDetailWithConfig = NonNullable<Parameters<typeof db.query.orders.findFirst>[0]>['with'];
 
@@ -84,6 +89,8 @@ export class OrderRepository implements IOrderRepository {
       deliveryCode?: string;
       paymentStatus?: 'unpaid' | 'paid' | 'failed' | 'refunded' | 'cancelled';
       skipRestoreInventoryOnEdit?: boolean;
+      packingNotes?: string | null;
+      customerNotes?: string | null;
       unavailableItems?: OrderUnavailableItem[];
     },
     items: {
@@ -111,6 +118,8 @@ export class OrderRepository implements IOrderRepository {
           tax: orderData.tax || 0,
           deliveryFee: orderData.deliveryFee || 0,
           deliveryCode: orderData.deliveryCode,
+          packingNotes: orderData.packingNotes,
+          customerNotes: orderData.customerNotes,
           unavailableItems: orderData.unavailableItems || [],
           status: 'requested',
           paymentStatus: 'unpaid',
@@ -215,6 +224,9 @@ export class OrderRepository implements IOrderRepository {
     page?: number;
     limit?: number;
     deliveryDate?: string;
+    startDate?: string;
+    endDate?: string;
+    weeksBack?: number;
     active?: boolean;
     pendingStorage?: boolean;
     packerId?: string;
@@ -374,6 +386,18 @@ export class OrderRepository implements IOrderRepository {
       conditions.push(
         sql`(DATE(${orders.deliveryDate}) = ${rawDateStr}::date OR DATE(${orders.deliveryDate}) = ${targetDateStr}::date)`,
       );
+    } else if (filter.startDate || filter.endDate || filter.weeksBack !== undefined) {
+      if (filter.startDate) {
+        const startStr = filter.startDate.split('T')[0];
+        conditions.push(sql`DATE(${orders.deliveryDate}) >= ${startStr}::date`);
+      } else if (filter.weeksBack !== undefined) {
+        const lookbackStr = getCalendarLookbackStart(filter.weeksBack).toISOString().split('T')[0];
+        conditions.push(sql`DATE(${orders.deliveryDate}) >= ${lookbackStr}::date`);
+      }
+      if (filter.endDate) {
+        const endStr = filter.endDate.split('T')[0];
+        conditions.push(sql`DATE(${orders.deliveryDate}) <= ${endStr}::date`);
+      }
     }
 
     if (filter.pendingStorage) {
@@ -529,8 +553,10 @@ export class OrderRepository implements IOrderRepository {
       paymentStatus?: 'unpaid' | 'paid' | 'failed' | 'refunded' | 'cancelled';
       packerId?: string | null;
       coolerId?: string | null;
+      packingNotes?: string | null;
+      customerNotes?: string | null;
       packingStartedAt?: Date;
-      coolerReadyAt?: Date;
+      coolerReadyAt?: Date | null;
       loadedAt?: Date;
       totalPrice?: number;
       tax?: number;
@@ -613,6 +639,8 @@ export class OrderRepository implements IOrderRepository {
       deliveryCode?: string;
       paymentStatus?: 'unpaid' | 'paid' | 'failed' | 'refunded' | 'cancelled';
       skipRestoreInventoryOnEdit?: boolean;
+      packingNotes?: string | null;
+      customerNotes?: string | null;
       unavailableItems?: OrderUnavailableItem[];
     },
     updatedById: string,
@@ -651,6 +679,10 @@ export class OrderRepository implements IOrderRepository {
         fieldsToUpdate.paymentStatus = updateData.paymentStatus;
       if (updateData.unavailableItems !== undefined)
         fieldsToUpdate.unavailableItems = updateData.unavailableItems;
+      if (updateData.packingNotes !== undefined)
+        fieldsToUpdate.packingNotes = updateData.packingNotes;
+      if (updateData.customerNotes !== undefined)
+        fieldsToUpdate.customerNotes = updateData.customerNotes;
 
       if (updateData.items !== undefined) {
         const existingItems = await dbClient
@@ -716,6 +748,7 @@ export class OrderRepository implements IOrderRepository {
                 ...(wasPicked
                   ? {
                       packed: false,
+                      packedQuantity: 0,
                       picks: null,
                       inventoryRecordId: null,
                     }
@@ -986,11 +1019,29 @@ export class OrderRepository implements IOrderRepository {
     return Number(result[0]?.count || 0);
   }
 
-  async getDemandDates(): Promise<{ deliveryDate: Date; orderCount: number }[]> {
+  async getDemandDates(options?: {
+    weeksBack?: number;
+    type?: 'standard' | 'distributor';
+    userId?: string;
+    referenceDate?: Date;
+  }): Promise<{ deliveryDate: Date; orderCount: number }[]> {
+    const weeksBack = options?.weeksBack ?? DEFAULT_CALENDAR_WEEKS_BACK;
+    const referenceDate = options?.referenceDate ?? new Date();
+    const lookbackStart = getCalendarLookbackStart(weeksBack, referenceDate);
+    const typeFilter = options?.type
+      ? sql`AND o.type = ${options.type}`
+      : sql`AND o.type = 'standard'`;
+    const userJoin = options?.userId
+      ? sql`JOIN order_users ou ON ou.order_id = o.id AND ou.user_id = ${options.userId}`
+      : sql``;
+
     const ordersResult = await db.execute(sql`
       SELECT TO_CHAR(o.delivery_date, 'YYYY-MM-DD') as "deliveryDate", COUNT(DISTINCT o.id) as "orderCount"
       FROM orders o
-      WHERE o.type = 'standard' AND o.status != 'cancelled'
+      ${userJoin}
+      WHERE o.status != 'cancelled'
+        ${typeFilter}
+        AND o.delivery_date >= ${lookbackStart.toISOString()}::timestamptz
       GROUP BY TO_CHAR(o.delivery_date, 'YYYY-MM-DD')
       ORDER BY TO_CHAR(o.delivery_date, 'YYYY-MM-DD') ASC
     `);
@@ -1007,54 +1058,69 @@ export class OrderRepository implements IOrderRepository {
       });
     }
 
-    const activeSubsResult = await db.execute(sql`
-      SELECT
-        sub.id,
-        sub.user_id as "userId",
-        TO_CHAR(sub.next_delivery_date, 'YYYY-MM-DD') as "nextDeliveryDate"
-      FROM subscriptions sub
-      WHERE sub.status = 'active' AND sub.type = 'standard'
-    `);
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const activeSubs = activeSubsResult.rows as {
-      id: string;
-      userId: string;
-      nextDeliveryDate: string;
-    }[];
-
-    if (activeSubs.length > 0) {
-      for (const sub of activeSubs) {
-        if (!sub.nextDeliveryDate) continue;
-        const baseDate = new Date(`${sub.nextDeliveryDate}T12:00:00.000Z`);
-
-        for (let week = 0; week < 12; week++) {
-          const projDate = new Date(baseDate);
-          projDate.setUTCDate(projDate.getUTCDate() + week * 7);
-          const projStr = projDate.toISOString().split('T')[0];
-
-          if (!dateMap.has(projStr)) {
-            dateMap.set(projStr, {
-              deliveryDate: projDate,
-              orderCount: 0,
-            });
-          }
+    const isStandardScope = !options?.type || options.type === 'standard';
+    if (isStandardScope) {
+      // Ensure calendar carousel always exposes the last 3 weeks + upcoming delivery cycle
+      for (const anchorDate of getRecentWeeklyWednesdayDates(weeksBack, 1, referenceDate)) {
+        const dStr = anchorDate.toISOString().split('T')[0];
+        if (!dateMap.has(dStr)) {
+          dateMap.set(dStr, {
+            deliveryDate: anchorDate,
+            orderCount: 0,
+          });
         }
       }
 
-      for (const [dateStr, entry] of dateMap.entries()) {
-        let subCountForDate = 0;
-        for (const sub of activeSubs) {
-          const subBase = new Date(`${sub.nextDeliveryDate}T12:00:00.000Z`);
-          const subBaseStr = sub.nextDeliveryDate;
-          const currDate = new Date(`${dateStr}T12:00:00.000Z`);
+      const subUserFilter = options?.userId ? sql`AND sub.user_id = ${options.userId}` : sql``;
+      const activeSubsResult = await db.execute(sql`
+        SELECT
+          sub.id,
+          sub.user_id as "userId",
+          TO_CHAR(sub.next_delivery_date, 'YYYY-MM-DD') as "nextDeliveryDate"
+        FROM subscriptions sub
+        WHERE sub.status = 'active' AND sub.type = 'standard' ${subUserFilter}
+      `);
 
-          if (currDate.getUTCDay() === subBase.getUTCDay() && dateStr >= subBaseStr) {
-            subCountForDate++;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const activeSubs = activeSubsResult.rows as {
+        id: string;
+        userId: string;
+        nextDeliveryDate: string;
+      }[];
+
+      if (activeSubs.length > 0) {
+        for (const sub of activeSubs) {
+          if (!sub.nextDeliveryDate) continue;
+          const baseDate = new Date(`${sub.nextDeliveryDate}T12:00:00.000Z`);
+
+          for (let week = 0; week < 12; week++) {
+            const projDate = new Date(baseDate);
+            projDate.setUTCDate(projDate.getUTCDate() + week * 7);
+            const projStr = projDate.toISOString().split('T')[0];
+
+            if (!dateMap.has(projStr)) {
+              dateMap.set(projStr, {
+                deliveryDate: projDate,
+                orderCount: 0,
+              });
+            }
           }
         }
 
-        entry.orderCount = Math.max(entry.orderCount, subCountForDate);
+        for (const [dateStr, entry] of dateMap.entries()) {
+          let subCountForDate = 0;
+          for (const sub of activeSubs) {
+            const subBase = new Date(`${sub.nextDeliveryDate}T12:00:00.000Z`);
+            const subBaseStr = sub.nextDeliveryDate;
+            const currDate = new Date(`${dateStr}T12:00:00.000Z`);
+
+            if (currDate.getUTCDay() === subBase.getUTCDay() && dateStr >= subBaseStr) {
+              subCountForDate++;
+            }
+          }
+
+          entry.orderCount = Math.max(entry.orderCount, subCountForDate);
+        }
       }
     }
 
@@ -1094,14 +1160,12 @@ export class OrderRepository implements IOrderRepository {
       : sql``;
 
     const distOrdersDateFilter = dateStr
-      ? sql`AND DATE(o.delivery_date) >= CURRENT_DATE
-            AND DATE(o.delivery_date) <= ${dateStr}::date
+      ? sql`AND DATE(o.delivery_date) <= ${dateStr}::date
             AND DATE(o.delivery_date) >= (${dateStr}::date - INTERVAL '6 days')`
       : sql`AND DATE(o.delivery_date) >= CURRENT_DATE`;
 
     const receivingDateFilter = dateStr
-      ? sql`AND DATE(o.delivery_date) >= CURRENT_DATE
-            AND DATE(o.delivery_date) <= ${dateStr}::date
+      ? sql`AND DATE(o.delivery_date) <= ${dateStr}::date
             AND DATE(o.delivery_date) >= (${dateStr}::date - INTERVAL '6 days')`
       : sql`AND DATE(o.delivery_date) >= CURRENT_DATE`;
 
@@ -1226,6 +1290,7 @@ export class OrderRepository implements IOrderRepository {
       coolerId?: string | null;
       inventoryRecordId?: string | null;
       packed?: boolean;
+      packedQuantity?: number | null;
       picks?: { inventoryRecordId: string; location: string; quantity: number }[] | null;
     },
     tx?: Transaction,
@@ -1239,6 +1304,16 @@ export class OrderRepository implements IOrderRepository {
       .returning();
 
     return result.length > 0;
+  }
+
+  /** Applies or clears the global coolerId across every item row of an order. */
+  async updateOrderItemsCooler(
+    orderId: string,
+    coolerId: string | null,
+    tx?: Transaction,
+  ): Promise<void> {
+    const execDb = tx || db;
+    await execDb.update(orderItems).set({ coolerId }).where(eq(orderItems.orderId, orderId));
   }
 
   async advanceScheduledOrders(

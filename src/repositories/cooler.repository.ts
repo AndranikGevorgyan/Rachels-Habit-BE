@@ -1,6 +1,6 @@
 import { db } from '../db/connection';
 import { coolers, Cooler } from '../entities';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, ilike } from 'drizzle-orm';
 import { NotFoundError } from '../shared/errors/app-error';
 
 import { ICoolerRepository } from '../interfaces/repositories/cooler.repository.interface';
@@ -41,6 +41,19 @@ export class CoolerRepository implements ICoolerRepository {
     const [cooler] = await db.select().from(coolers).where(eq(coolers.id, id)).limit(1);
     return cooler || null;
   }
+
+  /** Looks up a cooler by its human-readable coolerCode (case-insensitive, trimmed). */
+  async findByCode(coolerCode: string): Promise<Cooler | null> {
+    const trimmed = coolerCode.trim();
+    if (!trimmed) return null;
+    const [cooler] = await db
+      .select()
+      .from(coolers)
+      .where(ilike(coolers.coolerCode, trimmed))
+      .limit(1);
+    return cooler || null;
+  }
+
   async findByIdOrThrow(id: string): Promise<Cooler> {
     const record = await this.findById(id);
     if (!record) throw new NotFoundError(`Record with ID ${id} not found`);

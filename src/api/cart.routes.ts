@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { cartController } from '../container';
 import { authenticate } from '../middlewares/auth.middleware';
 import { validate } from '../middlewares/validation.middleware';
-import { addCartItemSchema, updateCartItemSchema } from '../dtos/cart.dto';
+import { addCartItemSchema, updateCartItemSchema, checkoutCartSchema } from '../dtos/cart.dto';
 import { catchAsync } from '../middlewares/async.middleware';
 
 const router = Router();
@@ -19,7 +19,7 @@ router.patch(
 router.delete('/items/:productId', catchAsync(cartController.removeItem));
 router.delete('/unavailable', catchAsync(cartController.dismissUnavailableItem));
 router.delete('/unavailable/:productId', catchAsync(cartController.dismissUnavailableItem));
-router.post('/checkout', catchAsync(cartController.checkout));
+router.post('/checkout', validate(checkoutCartSchema), catchAsync(cartController.checkout));
 router.delete('/', catchAsync(cartController.clearCart));
 
 export default router;

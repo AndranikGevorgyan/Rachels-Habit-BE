@@ -1,7 +1,7 @@
 import { NotFoundError } from '../shared/errors/app-error';
 import { db, Transaction } from '../db/connection';
 import { inventory, Inventory, NewInventory } from '../entities';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, gt } from 'drizzle-orm';
 import { IInventoryRepository } from '../interfaces/repositories/inventory.repository.interface';
 
 export class InventoryRepository implements IInventoryRepository {
@@ -122,6 +122,33 @@ export class InventoryRepository implements IInventoryRepository {
       .limit(1);
     return result[0] || null;
   }
+
+  /** Locks and returns all positive in-stock inventory rows for an item ordered FIFO. */
+  async findInStockByItemIdForUpdate(itemId: string, tx: Transaction): Promise<Inventory[]> {
+    const rows = await tx
+      .select()
+      .from(inventory)
+      .where(
+        and(
+          eq(inventory.itemId, itemId),
+          eq(inventory.status, 'in_stock'),
+          gt(inventory.quantity, 0),
+        ),
+      )
+      .for('update');
+
+    return rows.sort((a, b) => {
+      if (a.expirationDate && b.expirationDate) {
+        return new Date(a.expirationDate).getTime() - new Date(b.expirationDate).getTime();
+      }
+      if (a.expirationDate) return -1;
+      if (b.expirationDate) return 1;
+      const createdDiff = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      if (createdDiff !== 0) return createdDiff;
+      return (a.location || '').localeCompare(b.location || '');
+    });
+  }
+
   async findByIdOrThrow(id: string, tx?: Transaction): Promise<Inventory> {
     const record = await this.findById(id, tx);
     if (!record) throw new NotFoundError(`Record with ID ${id} not found`);

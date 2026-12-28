@@ -140,6 +140,8 @@ export function mapOrderToCsvRow(order: OrderWithDetails): Record<string, string
     'Zip Code': customerZip,
     Packer: order.packer?.name || '',
     Cooler: coolerCodes,
+    'Customer Notes': order.customerNotes || '',
+    'Packing Notes': order.packingNotes || '',
     Distributor: order.distributor?.name || '',
     'Created At': createdAtStr,
   };

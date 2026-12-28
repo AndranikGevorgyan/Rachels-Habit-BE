@@ -7,6 +7,7 @@ export const scheduledNotifications = pgTable('scheduled_notifications', {
   data: jsonb('data'),
   scheduledFor: timestamp('scheduled_for').notNull(),
   isSent: boolean('is_sent').default(false).notNull(),
+  lastSentAt: timestamp('last_sent_at'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });

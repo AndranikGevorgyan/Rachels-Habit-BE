@@ -108,3 +108,48 @@ export function calculateExpectedDistributorDeliveryDate(
   result.setHours(0, 0, 0, 0);
   return result;
 }
+
+export const DEFAULT_CALENDAR_WEEKS_BACK = 3;
+
+/**
+ * Returns the inclusive UTC start-of-day cutoff `weeksBack` weeks before `referenceDate`
+ * (defaults to 3 weeks / 21 days back) for calendar carousel lookback queries.
+ */
+export function getCalendarLookbackStart(
+  weeksBack: number = DEFAULT_CALENDAR_WEEKS_BACK,
+  referenceDate: Date = new Date(),
+): Date {
+  const safeWeeks = Math.max(0, Math.min(52, Math.floor(weeksBack)));
+  const start = new Date(referenceDate);
+  start.setUTCDate(start.getUTCDate() - safeWeeks * 7);
+  start.setUTCHours(0, 0, 0, 0);
+  return start;
+}
+
+/**
+ * Generates weekly Wednesday noon-UTC delivery dates covering `weeksBack` past weeks
+ * through `weeksForward` upcoming weeks relative to `referenceDate`.
+ */
+export function getRecentWeeklyWednesdayDates(
+  weeksBack: number = DEFAULT_CALENDAR_WEEKS_BACK,
+  weeksForward: number = 1,
+  referenceDate: Date = new Date(),
+): Date[] {
+  const safeBack = Math.max(0, Math.min(52, Math.floor(weeksBack)));
+  const safeForward = Math.max(0, Math.min(52, Math.floor(weeksForward)));
+
+  const ref = new Date(referenceDate);
+  ref.setUTCHours(12, 0, 0, 0);
+
+  const daysUntilWed = (3 - ref.getUTCDay() + 7) % 7;
+  const currentCycleWed = new Date(ref);
+  currentCycleWed.setUTCDate(ref.getUTCDate() + daysUntilWed);
+
+  const dates: Date[] = [];
+  for (let offset = -safeBack; offset <= safeForward; offset++) {
+    const d = new Date(currentCycleWed);
+    d.setUTCDate(currentCycleWed.getUTCDate() + offset * 7);
+    dates.push(d);
+  }
+  return dates;
+}

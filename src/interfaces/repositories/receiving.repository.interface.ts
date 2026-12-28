@@ -23,7 +23,7 @@ export interface ExpectedDelivery {
 }
 
 export interface IReceivingRepository {
-  getExpectedDeliveries(): Promise<ExpectedDelivery[]>;
+  getExpectedDeliveries(weeksBack?: number, referenceDate?: Date): Promise<ExpectedDelivery[]>;
   markOrderReceived(
     orderId: string,
     itemsData: {

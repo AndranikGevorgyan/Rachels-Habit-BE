@@ -1,20 +1,34 @@
 import { db } from '../db/connection';
 import { orders, distributors, orderItems, rejectedItems } from '../entities';
-import { eq, inArray, desc, and } from 'drizzle-orm';
+import { eq, inArray, desc, and, sql } from 'drizzle-orm';
 import {
   ExpectedDelivery,
   IReceivingRepository,
 } from '../interfaces/repositories/receiving.repository.interface';
+import { DEFAULT_CALENDAR_WEEKS_BACK, getCalendarLookbackStart } from '../utils/date.util';
 
 export class ReceivingRepository implements IReceivingRepository {
-  async getExpectedDeliveries(): Promise<ExpectedDelivery[]> {
-    // Fetch all pending distributor orders
+  async getExpectedDeliveries(
+    weeksBack: number = DEFAULT_CALENDAR_WEEKS_BACK,
+    referenceDate: Date = new Date(),
+  ): Promise<ExpectedDelivery[]> {
+    const lookbackStart = getCalendarLookbackStart(weeksBack, referenceDate);
+
+    // Fetch unvalidated deliveries plus validated/delivered/archived distributor orders from the past 3 weeks
     const pendingOrders = await db.query.orders.findMany({
-      where: (orders, { eq, inArray, and, isNull }) =>
+      where: (orders, { eq, inArray, notInArray, and, or, isNull }) =>
         and(
           eq(orders.type, 'distributor'),
-          inArray(orders.status, ['requested', 'on_route', 'delivered']),
-          isNull(orders.validatedAt),
+          or(
+            and(
+              inArray(orders.status, ['requested', 'on_route', 'delivered']),
+              isNull(orders.validatedAt),
+            ),
+            and(
+              notInArray(orders.status, ['cancelled', 'return']),
+              sql`COALESCE(${orders.deliveryDate}, ${orders.receivedAt}, ${orders.deliveredAt}) >= ${lookbackStart.toISOString()}::timestamptz`,
+            ),
+          ),
         ),
       with: {
         items: {

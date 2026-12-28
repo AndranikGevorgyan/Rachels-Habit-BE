@@ -70,9 +70,11 @@ export const orders = pgTable('orders', {
   stripePaymentIntentId: varchar('stripe_payment_intent_id', { length: 255 }),
   deliveryCode: varchar('delivery_code', { length: 255 }),
 
-  // Packer tracking fields
+  // Packer & delivery notes tracking fields
   packerId: uuid('packer_id').references(() => users.id),
   coolerId: uuid('cooler_id').references(() => coolers.id),
+  packingNotes: text('packing_notes'),
+  customerNotes: text('customer_notes'),
   packingStartedAt: timestamp('packing_started_at'),
   coolerReadyAt: timestamp('cooler_ready_at'),
   loadedAt: timestamp('loaded_at'),
@@ -120,6 +122,7 @@ export const orderItems = pgTable(
       onDelete: 'set null',
     }),
     packed: boolean('packed').default(false).notNull(),
+    packedQuantity: doublePrecision('packed_quantity'),
     picks:
       jsonb('picks').$type<{ inventoryRecordId: string; location: string; quantity: number }[]>(),
     preOrderInformation: text('pre_order_information'),
@@ -177,6 +180,7 @@ export interface OrderWithDetails extends Order {
   orderCutoffDate?: Date | null;
   subtotal?: number;
   grandTotal?: number;
+  deliveryNotes?: string | null;
   hasUnavailableItems?: boolean;
   unavailableItems: OrderUnavailableItem[];
   items: {
@@ -214,6 +218,7 @@ export interface OrderWithDetails extends Order {
     coolerId?: string | null;
     inventoryRecordId?: string | null;
     packed?: boolean;
+    packedQuantity?: number | null;
     picks?: { inventoryRecordId: string; location: string; quantity: number }[] | null;
     preOrderInformation?: string | null;
     availableLocations?: AvailableInventoryLocation[];
@@ -256,6 +261,7 @@ export interface OrderWithDetails extends Order {
     id: string;
     coolerCode: string;
   } | null;
+  coolerCode?: string | null;
   coolers?: {
     id: string;
     coolerCode: string;

@@ -17,6 +17,8 @@ export interface IOrderRepository {
       deliveryCode?: string;
       paymentStatus?: 'unpaid' | 'paid' | 'failed' | 'refunded' | 'cancelled';
       skipRestoreInventoryOnEdit?: boolean;
+      packingNotes?: string | null;
+      customerNotes?: string | null;
       unavailableItems?: OrderUnavailableItem[];
     },
     items: {
@@ -38,6 +40,9 @@ export interface IOrderRepository {
     page?: number;
     limit?: number;
     deliveryDate?: string;
+    startDate?: string;
+    endDate?: string;
+    weeksBack?: number;
     active?: boolean;
     pendingStorage?: boolean;
     packerId?: string;
@@ -65,8 +70,10 @@ export interface IOrderRepository {
       paymentStatus?: 'unpaid' | 'paid' | 'failed' | 'refunded' | 'cancelled';
       packerId?: string | null;
       coolerId?: string | null;
+      packingNotes?: string | null;
+      customerNotes?: string | null;
       packingStartedAt?: Date;
-      coolerReadyAt?: Date;
+      coolerReadyAt?: Date | null;
       loadedAt?: Date;
       onRouteAt?: Date;
       deliveredAt?: Date;
@@ -107,6 +114,8 @@ export interface IOrderRepository {
       deliveryCode?: string;
       paymentStatus?: 'unpaid' | 'paid' | 'failed' | 'refunded' | 'cancelled';
       skipRestoreInventoryOnEdit?: boolean;
+      packingNotes?: string | null;
+      customerNotes?: string | null;
       unavailableItems?: OrderUnavailableItem[];
     },
     updatedById: string,
@@ -136,10 +145,16 @@ export interface IOrderRepository {
       coolerId?: string | null;
       inventoryRecordId?: string | null;
       packed?: boolean;
+      packedQuantity?: number | null;
       picks?: { inventoryRecordId: string; location: string; quantity: number }[] | null;
     },
     tx?: Transaction,
   ): Promise<boolean>;
+  updateOrderItemsCooler?(
+    orderId: string,
+    coolerId: string | null,
+    tx?: Transaction,
+  ): Promise<void>;
   countDeliveredOrdersByUserId(userId: string): Promise<number>;
   hasActiveOrdersByUserId(userId: string): Promise<boolean>;
   findActiveOrderByCoolerId(
@@ -148,7 +163,12 @@ export interface IOrderRepository {
   ): Promise<{ id: string; orderCode: string | null; status: string } | null>;
   countStandardOrdersInDateRange(startDate: Date, endDate: Date, tx?: Transaction): Promise<number>;
   aggregateDistributorDemand(deliveryDate?: Date): Promise<DistributorDemandItem[]>;
-  getDemandDates(): Promise<{ deliveryDate: Date; orderCount: number }[]>;
+  getDemandDates(options?: {
+    weeksBack?: number;
+    type?: 'standard' | 'distributor';
+    userId?: string;
+    referenceDate?: Date;
+  }): Promise<{ deliveryDate: Date; orderCount: number }[]>;
   advanceScheduledOrders(now?: Date): Promise<{ onRouteCount: number; coolerPickupCount: number }>;
 }
 

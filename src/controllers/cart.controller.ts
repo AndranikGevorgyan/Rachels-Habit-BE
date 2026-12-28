@@ -3,6 +3,7 @@ import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { CartService } from '../services/cart.service';
 import { ProductAvailabilityService } from '../services/product_availability.service';
 import { OrderCreationService } from '../services/order_creation.service';
+import { resolveCustomerNoteInput } from '../helpers/order.helper';
 import { BadRequestError } from '../shared/errors/app-error';
 import { OrderUnavailableItem } from '../entities';
 
@@ -110,10 +111,13 @@ export class CartController {
       excludedAt: (u.removedAt ? new Date(u.removedAt) : new Date()).toISOString(),
     }));
 
+    const customerNotes = resolveCustomerNoteInput(req.body);
+
     const order = await this.orderCreationService.createOrder(user, {
       type: 'standard',
       deliveryDate: req.body?.deliveryDate,
       deliveryCode: req.body?.deliveryCode,
+      ...(customerNotes !== undefined ? { customerNotes } : {}),
       items: cart.items.map((item) => ({
         productId: item.productId,
         quantity: item.quantity,

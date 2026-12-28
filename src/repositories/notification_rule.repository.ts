@@ -67,6 +67,11 @@ export class NotificationRuleRepository implements INotificationRuleRepository {
     return result || null;
   }
 
+  /** Records when a notification rule was last dispatched. */
+  async markAsSent(id: string, sentAt: Date = new Date()): Promise<NotificationRule | null> {
+    return this.update(id, { lastSentAt: sentAt });
+  }
+
   async delete(id: string): Promise<boolean> {
     const [result] = await db
       .delete(notificationRules)

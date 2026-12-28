@@ -5,6 +5,7 @@ import {
   verifyAndProcessOrderItems,
   validateOrderEditable,
   isOrderPastCustomerCutoff,
+  resolveCustomerNoteInput,
 } from '../helpers/order.helper';
 import { IOrderRepository } from '../interfaces/repositories/order.repository.interface';
 import { IDistributorRepository } from '../interfaces/repositories/distributor.repository.interface';
@@ -130,6 +131,9 @@ export class OrderService {
       limit?: number;
       type?: 'standard' | 'distributor';
       deliveryDate?: string;
+      startDate?: string;
+      endDate?: string;
+      weeksBack?: number;
       active?: boolean;
       pendingStorage?: boolean;
       packerId?: string;
@@ -687,6 +691,77 @@ export class OrderService {
     throw new BadRequestError('Either productId or itemId must be provided');
   }
 
+  /**
+   * Allows customers (before delivery) or authorized staff to set or update the order's
+   * customer delivery note (e.g. gate code / leave with neighbor), even after payment or cutoff.
+   */
+  async updateCustomerNotes(
+    orderId: string,
+    noteInput: {
+      customerNotes?: string | null;
+      deliveryNotes?: string | null;
+      customerNote?: string | null;
+      notes?: string | null;
+      note?: string | null;
+    },
+    user: { id: string; role: string; permissions?: string[] },
+  ): Promise<OrderWithDetails | null> {
+    const order = await this.orderRepository.findById(orderId);
+    if (!order) {
+      throw new NotFoundError(`Order with ID ${orderId} not found`);
+    }
+
+    const isCustomerRole = user.role === 'customer';
+    const isStaff =
+      !isCustomerRole &&
+      Boolean(
+        user.permissions?.includes('manage:orders') ||
+        user.permissions?.includes('update:customer_orders') ||
+        user.permissions?.includes('update:orders') ||
+        user.permissions?.includes('update:order_status'),
+      );
+
+    if (!isStaff) {
+      if (order.type !== 'standard') {
+        throw new ForbiddenError('Only authorized staff can update distributor orders');
+      }
+      const isLinked = order.users.some((u) => u.id === user.id);
+      if (!isLinked) {
+        throw new ForbiddenError('You do not have permission to edit this order');
+      }
+    }
+
+    const blockedAfterDelivery: OrderStatus[] = [
+      'delivered',
+      'cooler_pickup',
+      'return',
+      'cancelled',
+      'archived',
+    ];
+    if (blockedAfterDelivery.includes(order.status as OrderStatus)) {
+      throw new BadRequestError(
+        `Customer delivery notes cannot be updated when order status is '${order.status}'`,
+      );
+    }
+
+    const resolvedNote = resolveCustomerNoteInput(noteInput);
+    const updated = await this.orderRepository.update(orderId, {
+      customerNotes: resolvedNote ?? null,
+    });
+
+    try {
+      await this.cacheService.del(`order:${orderId}`);
+    } catch (err) {
+      logger.warn(`Redis delete failed for order ${orderId}: ${(err as Error).message}`);
+    }
+
+    if (user.role === 'customer' && updated) {
+      return this.formatOrderForCustomer(updated);
+    }
+
+    return updated;
+  }
+
   async editOrder(
     orderId: string,
     updateData: {
@@ -695,6 +770,11 @@ export class OrderService {
       status?: OrderStatus;
       deliveryDate?: string;
       deliveryCode?: string;
+      packingNotes?: string | null;
+      customerNotes?: string | null;
+      deliveryNotes?: string | null;
+      customerNote?: string | null;
+      notes?: string | null;
       items?: {
         productId: string;
         quantity: number;
@@ -704,6 +784,25 @@ export class OrderService {
     },
     user: { id: string; role: string; permissions?: string[] },
   ): Promise<OrderWithDetails | null> {
+    const preCheckCustomerNote = resolveCustomerNoteInput({
+      customerNotes: updateData.customerNotes,
+      deliveryNotes: updateData.deliveryNotes,
+      customerNote: updateData.customerNote,
+      notes: updateData.notes,
+    });
+    const isNoteOnlyRequest =
+      preCheckCustomerNote !== undefined &&
+      updateData.packingNotes === undefined &&
+      updateData.items === undefined &&
+      updateData.status === undefined &&
+      updateData.deliveryDate === undefined &&
+      updateData.deliveryCode === undefined &&
+      updateData.distributorId === undefined &&
+      updateData.communicationChannel === undefined;
+
+    if (user.role === 'customer' && isNoteOnlyRequest) {
+      return this.updateCustomerNotes(orderId, updateData, user);
+    }
     if (updateData.distributorId) {
       const distributor = await this.distributorRepository.findById(updateData.distributorId);
       if (!distributor) {
@@ -737,6 +836,9 @@ export class OrderService {
       } = this.assertCanEditOrder(order, user);
 
       if (!isStaff) {
+        if (updateData.packingNotes !== undefined) {
+          throw new ForbiddenError('Customers cannot modify internal packing notes');
+        }
         if (
           updateData.status !== undefined ||
           updateData.deliveryDate !== undefined ||
@@ -744,7 +846,9 @@ export class OrderService {
           updateData.distributorId !== undefined ||
           updateData.communicationChannel !== undefined
         ) {
-          throw new ForbiddenError('Customers can only update items on their order');
+          throw new ForbiddenError(
+            'Customers can only update items or delivery notes on their order',
+          );
         }
       }
 
@@ -818,10 +922,26 @@ export class OrderService {
       }
 
       // Apply DB updates inside the transaction before calling Stripe
+      const resolvedPackingNotes = isStaff
+        ? updateData.packingNotes !== undefined
+          ? updateData.packingNotes
+          : updateData.notes
+        : undefined;
+      const resolvedCustomerNotes = resolveCustomerNoteInput(
+        isStaff
+          ? {
+              customerNotes: updateData.customerNotes,
+              deliveryNotes: updateData.deliveryNotes,
+              customerNote: updateData.customerNote,
+            }
+          : updateData,
+      );
       const res = await this.orderRepository.edit(
         orderId,
         {
           ...updateData,
+          ...(resolvedPackingNotes !== undefined ? { packingNotes: resolvedPackingNotes } : {}),
+          ...(resolvedCustomerNotes !== undefined ? { customerNotes: resolvedCustomerNotes } : {}),
           deliveryDate: parsedDeliveryDate,
           orderUserLinks: undefined,
           totalPrice,
@@ -1210,8 +1330,29 @@ export class OrderService {
     };
   }
 
-  async getDemandDates() {
-    return this.orderRepository.getDemandDates();
+  async getDemandDates(options?: {
+    weeksBack?: number;
+    type?: 'standard' | 'distributor';
+    userId?: string;
+    referenceDate?: Date;
+  }) {
+    return this.orderRepository.getDemandDates(options);
+  }
+
+  /**
+   * Returns delivery calendar dates (defaulting to 3 weeks back + upcoming cycles) scoped
+   * to the requesting user unless they hold `manage:orders`.
+   */
+  async getOrderCalendarDates(
+    user: { id: string; role: string; permissions?: string[] },
+    options?: { type?: 'standard' | 'distributor'; weeksBack?: number },
+  ) {
+    const isAdmin = Boolean(user.permissions?.includes('manage:orders'));
+    return this.orderRepository.getDemandDates({
+      type: options?.type,
+      weeksBack: options?.weeksBack,
+      userId: isAdmin ? undefined : user.id,
+    });
   }
 
   async advanceScheduledOrders(

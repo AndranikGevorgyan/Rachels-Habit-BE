@@ -37,6 +37,9 @@ export const getOrdersQuerySchema = z.object({
     status: OrderStatusSchema.optional(),
     type: z.enum(['standard', 'distributor']).optional(),
     deliveryDate: z.string().optional(),
+    startDate: z.string().optional(),
+    endDate: z.string().optional(),
+    weeksBack: z.coerce.number().int().min(0).max(52).optional(),
     paymentStatus: z.enum(['unpaid', 'paid', 'failed', 'refunded', 'cancelled']).optional(),
     stripePaymentIntentId: z.string().optional(),
     quickbooksInvoiceId: z.string().optional(),
@@ -62,6 +65,10 @@ export const createOrderSchema = z.object({
     communicationChannel: z.enum(['quickbooks']).optional(),
     deliveryDate: z.string().datetime('Must be a valid ISO datetime').optional(),
     deliveryCode: z.string().optional(),
+    customerNotes: z.string().nullable().optional(),
+    deliveryNotes: z.string().nullable().optional(),
+    customerNote: z.string().nullable().optional(),
+    notes: z.string().nullable().optional(),
     items: z
       .array(
         z.object({
@@ -94,16 +101,38 @@ export const assignPackerSchema = z.object({
 });
 
 export const assignCoolerSchema = z.object({
-  body: z.object({
-    coolers: z
-      .array(
-        z.object({
-          coolerId: z.string().uuid('Cooler ID must be a valid UUID'),
-          productIds: z.array(z.string().uuid('Product ID must be a valid UUID')),
-        }),
-      )
-      .min(1, 'At least one cooler assignment is required'),
-  }),
+  body: z
+    .object({
+      coolerId: z.string().nullable().optional(),
+      coolerCode: z.string().nullable().optional(),
+      packingNotes: z.string().nullable().optional(),
+      notes: z.string().nullable().optional(),
+      coolers: z
+        .array(
+          z
+            .object({
+              coolerId: z.string().optional(),
+              coolerCode: z.string().optional(),
+              productIds: z.array(z.string().uuid('Product ID must be a valid UUID')),
+            })
+            .refine((c) => Boolean(c.coolerId || c.coolerCode), {
+              message: 'Each cooler entry must include coolerCode or coolerId',
+              path: ['coolerCode'],
+            }),
+        )
+        .min(1, 'At least one cooler assignment is required')
+        .optional(),
+    })
+    .refine(
+      (data) =>
+        data.coolerId !== undefined ||
+        data.coolerCode !== undefined ||
+        (data.coolers && data.coolers.length > 0),
+      {
+        message: 'Provide a global coolerCode / coolerId or legacy coolers array',
+        path: ['coolerCode'],
+      },
+    ),
 });
 
 export const editOrderSchema = z.object({
@@ -113,6 +142,11 @@ export const editOrderSchema = z.object({
     status: OrderStatusSchema.optional(),
     deliveryDate: z.string().optional(),
     deliveryCode: z.string().optional(),
+    packingNotes: z.string().nullable().optional(),
+    customerNotes: z.string().nullable().optional(),
+    deliveryNotes: z.string().nullable().optional(),
+    customerNote: z.string().nullable().optional(),
+    notes: z.string().nullable().optional(),
     items: z
       .array(
         z.object({
@@ -181,9 +215,14 @@ export type UpdateOrderItemQuantityInput = z.infer<typeof updateOrderItemQuantit
 
 export const packOrderItemSchema = z.object({
   body: z.object({
-    coolerId: z.string().uuid('Cooler ID must be a valid UUID').optional(),
+    coolerId: z.string().nullable().optional(),
+    coolerCode: z.string().nullable().optional(),
     inventoryRecordId: z.string().uuid('Inventory Record ID must be a valid UUID').optional(),
     packed: z.boolean().optional(),
+    take: z.number().min(0, 'Take quantity cannot be negative').optional(),
+    packedQuantity: z.number().min(0, 'Packed quantity cannot be negative').optional(),
+    quantity: z.number().min(0, 'Quantity cannot be negative').optional(),
+    saveOnly: z.boolean().optional(),
     picks: z
       .array(
         z.object({
@@ -195,13 +234,90 @@ export const packOrderItemSchema = z.object({
   }),
 });
 
+export const saveOrderPackingSchema = z.object({
+  body: z.object({
+    coolerId: z.string().nullable().optional(),
+    coolerCode: z.string().nullable().optional(),
+    packingNotes: z.string().nullable().optional(),
+    notes: z.string().nullable().optional(),
+    packerId: z.string().uuid('Packer ID must be a valid UUID').nullable().optional(),
+    items: z
+      .array(
+        z
+          .object({
+            productId: z.string().uuid('Product ID must be a valid UUID').optional(),
+            itemId: z.string().uuid('Item ID must be a valid UUID').optional(),
+            itemCode: z.string().optional(),
+            take: z.number().min(0, 'Take quantity cannot be negative').optional(),
+            packedQuantity: z.number().min(0, 'Packed quantity cannot be negative').optional(),
+            quantity: z.number().min(0, 'Quantity cannot be negative').optional(),
+            packed: z.boolean().optional(),
+            inventoryRecordId: z
+              .string()
+              .uuid('Inventory Record ID must be a valid UUID')
+              .optional(),
+            picks: z
+              .array(
+                z.object({
+                  inventoryRecordId: z.string().uuid('Inventory Record ID must be a valid UUID'),
+                  quantity: z.number().positive('Pick quantity must be greater than 0'),
+                }),
+              )
+              .optional(),
+          })
+          .refine((item) => Boolean(item.productId || item.itemId || item.itemCode), {
+            message: 'Each item must include productId, itemId, or itemCode',
+            path: ['productId'],
+          }),
+      )
+      .optional(),
+  }),
+});
+
 export type PackOrderItemInput = z.infer<typeof packOrderItemSchema>['body'];
+export type SaveOrderPackingInput = z.infer<typeof saveOrderPackingSchema>['body'];
+
+export const updateCustomerNotesSchema = z.object({
+  body: z
+    .object({
+      customerNotes: z.string().nullable().optional(),
+      deliveryNotes: z.string().nullable().optional(),
+      customerNote: z.string().nullable().optional(),
+      notes: z.string().nullable().optional(),
+      note: z.string().nullable().optional(),
+    })
+    .refine(
+      (data) =>
+        data.customerNotes !== undefined ||
+        data.deliveryNotes !== undefined ||
+        data.customerNote !== undefined ||
+        data.notes !== undefined ||
+        data.note !== undefined,
+      {
+        message: 'Provide customerNotes (or deliveryNotes / notes) to update',
+        path: ['customerNotes'],
+      },
+    ),
+});
+
+export type UpdateCustomerNotesInput = z.infer<typeof updateCustomerNotesSchema>['body'];
 
 export const getWeeklyLimitQuerySchema = z.object({
   query: z.object({
     deliveryDate: z.string().optional(),
   }),
 });
+
+export const getOrderDeliveryDatesQuerySchema = z.object({
+  query: z.object({
+    type: z.enum(['standard', 'distributor']).optional(),
+    weeksBack: z.coerce.number().int().min(0).max(52).default(3),
+  }),
+});
+
+export type GetOrderDeliveryDatesQueryInput = z.infer<
+  typeof getOrderDeliveryDatesQuerySchema
+>['query'];
 
 export const updateWeeklyLimitSchema = z.object({
   body: z.object({

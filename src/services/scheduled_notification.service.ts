@@ -2,6 +2,7 @@ import { NewScheduledNotification, ScheduledNotification, users, roles } from '.
 import { PushService } from './push.service';
 import { logger } from '../shared/logger';
 import { IScheduledNotificationRepository } from '../interfaces/repositories/scheduled_notification.repository.interface';
+import { INotificationRuleRepository } from '../interfaces/repositories/notification_rule.repository.interface';
 import { IUserRepository } from '../interfaces/repositories/user.repository.interface';
 import { IUserNotificationRepository } from '../interfaces/repositories/user_notification.repository.interface';
 import { NotFoundError } from '../shared/errors/app-error';
@@ -86,7 +87,25 @@ export class ScheduledNotificationService {
     private readonly notificationRepository: IScheduledNotificationRepository,
     private readonly userRepository: IUserRepository,
     private readonly userNotificationRepository: IUserNotificationRepository,
+    private readonly notificationRuleRepository?: INotificationRuleRepository,
   ) {}
+
+  /** Updates the parent notification rule's lastSentAt timestamp when a dispatch carries ruleId. */
+  private async recordRuleLastSentAt(
+    rawData: Record<string, unknown>,
+    sentAt: Date,
+  ): Promise<void> {
+    const ruleId = typeof rawData.ruleId === 'string' ? rawData.ruleId.trim() : '';
+    if (!ruleId || !this.notificationRuleRepository) return;
+
+    try {
+      await this.notificationRuleRepository.markAsSent(ruleId, sentAt);
+    } catch (err: unknown) {
+      logger.warn(
+        `Failed to record lastSentAt for notification rule ${ruleId}: ${(err as Error).message}`,
+      );
+    }
+  }
 
   async create(
     payload: Omit<NewScheduledNotification, 'id' | 'isSent' | 'createdAt' | 'updatedAt'>,
@@ -388,6 +407,8 @@ export class ScheduledNotificationService {
             }
           }
 
+          const sentAt = new Date();
+
           if (isRecurringWeekly) {
             const nextSched = this.computeNextWeeklyOccurrence(
               new Date(notification.scheduledFor),
@@ -396,14 +417,16 @@ export class ScheduledNotificationService {
             await this.notificationRepository.update(notification.id, {
               scheduledFor: nextSched,
               isSent: false,
+              lastSentAt: sentAt,
             });
             rescheduled = true;
             logger.info(
               `Recurring weekly notification ${notification.id} dispatched and rescheduled for ${nextSched.toISOString()}.`,
             );
           } else {
-            await this.notificationRepository.markAsSent([notification.id]);
+            await this.notificationRepository.markAsSent([notification.id], sentAt);
           }
+          await this.recordRuleLastSentAt(rawData, sentAt);
           dispatchedCount++;
         } catch (itemError: unknown) {
           logger.error(
@@ -503,5 +526,7 @@ export class ScheduledNotificationService {
         `User ${userId} muted ${rawCategory || notificationType} notifications. In-app notification created only.`,
       );
     }
+
+    await this.recordRuleLastSentAt(rawData, new Date());
   }
 }

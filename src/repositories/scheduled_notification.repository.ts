@@ -70,17 +70,18 @@ export class ScheduledNotificationRepository implements IScheduledNotificationRe
       data: row.data as Record<string, unknown> | null,
       scheduledFor: new Date(row.scheduled_for as string | Date),
       isSent: row.is_sent as boolean,
+      lastSentAt: row.last_sent_at ? new Date(row.last_sent_at as string | Date) : null,
       createdAt: new Date(row.created_at as string | Date),
       updatedAt: new Date(row.updated_at as string | Date),
     }));
   }
 
-  async markAsSent(ids: string[]): Promise<void> {
+  async markAsSent(ids: string[], sentAt: Date = new Date()): Promise<void> {
     if (ids.length === 0) return;
 
     await db
       .update(scheduledNotifications)
-      .set({ isSent: true, updatedAt: new Date() })
+      .set({ isSent: true, lastSentAt: sentAt, updatedAt: new Date() })
       .where(inArray(scheduledNotifications.id, ids));
   }
 

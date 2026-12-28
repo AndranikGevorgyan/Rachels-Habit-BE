@@ -1,5 +1,6 @@
 import { Order, OrderWithDetails } from '../entities';
 import { calculateStandardTaxCents, getOrderCutoffDate } from '../helpers/order.helper';
+import { resolveItemPackedQuantity } from '../helpers/stock.helper';
 import { calculateExpectedDistributorDeliveryDate } from '../utils/date.util';
 
 export function mapRelationalOrderToDetails(
@@ -39,6 +40,7 @@ export function mapRelationalOrderToDetails(
       coolerId?: string | null;
       inventoryRecordId?: string | null;
       packed?: boolean;
+      packedQuantity?: number | null;
       picks?: { inventoryRecordId: string; location: string; quantity: number }[] | null;
       preOrderInformation?: string | null;
       cooler?: { id: string; coolerCode: string } | null;
@@ -117,6 +119,10 @@ export function mapRelationalOrderToDetails(
     quickbooksInvoiceId: order.quickbooksInvoiceId,
     packerId: order.packerId,
     coolerId: order.coolerId,
+    coolerCode: order.cooler?.coolerCode ?? null,
+    packingNotes: order.packingNotes ?? null,
+    customerNotes: order.customerNotes ?? null,
+    deliveryNotes: order.customerNotes ?? null,
     packingStartedAt: order.packingStartedAt,
     coolerReadyAt: order.coolerReadyAt,
     loadedAt: order.loadedAt,
@@ -130,14 +136,25 @@ export function mapRelationalOrderToDetails(
       : null,
     cooler: order.cooler ? { id: order.cooler.id, coolerCode: order.cooler.coolerCode } : null,
     coolers: Array.from(
-      new Map(
-        (order.items || [])
+      new Map([
+        ...(order.cooler
+          ? [
+              [
+                order.cooler.id,
+                { id: order.cooler.id, coolerCode: order.cooler.coolerCode },
+              ] as const,
+            ]
+          : []),
+        ...(order.items || [])
           .filter((item) => item.cooler)
-          .map((item) => [
-            item.cooler!.id,
-            { id: item.cooler!.id, coolerCode: item.cooler!.coolerCode },
-          ]),
-      ).values(),
+          .map(
+            (item) =>
+              [
+                item.cooler!.id,
+                { id: item.cooler!.id, coolerCode: item.cooler!.coolerCode },
+              ] as const,
+          ),
+      ]).values(),
     ),
     code: order.orderCode || '',
     deliveredAt:
@@ -220,6 +237,7 @@ export function mapRelationalOrderToDetails(
           coolerId: item.coolerId || null,
           inventoryRecordId: item.inventoryRecordId || null,
           packed: item.packed || false,
+          packedQuantity: resolveItemPackedQuantity(item),
           picks: item.picks || null,
           preOrderInformation: item.preOrderInformation || null,
           availableLocations,

@@ -13,6 +13,7 @@ export interface IInventoryRepository {
   }): Promise<Record<string, unknown>[]>;
   findById(id: string, tx?: Transaction): Promise<Inventory | null>;
   findByIdForUpdate(id: string, tx: Transaction): Promise<Inventory | null>;
+  findInStockByItemIdForUpdate(itemId: string, tx: Transaction): Promise<Inventory[]>;
   findByIdOrThrow(id: string, tx?: Transaction): Promise<Inventory>;
   create(data: NewInventory, tx?: Transaction): Promise<Inventory>;
   update(id: string, data: Partial<Inventory>, tx?: Transaction): Promise<Inventory | null>;

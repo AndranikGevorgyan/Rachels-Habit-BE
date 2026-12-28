@@ -132,6 +132,7 @@ export const scheduledNotificationService = new ScheduledNotificationService(
   scheduledNotificationRepository,
   userRepository,
   userNotificationRepository,
+  notificationRuleRepository,
 );
 export const productAvailabilityService = new ProductAvailabilityService(
   cartRepository,

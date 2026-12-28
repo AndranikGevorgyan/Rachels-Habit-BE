@@ -23,7 +23,10 @@ import {
   addOrderItemSchema,
   updateOrderItemQuantitySchema,
   packOrderItemSchema,
+  saveOrderPackingSchema,
+  updateCustomerNotesSchema,
   getWeeklyLimitQuerySchema,
+  getOrderDeliveryDatesQuerySchema,
   updateWeeklyLimitSchema,
 } from '../dtos/order.dto';
 import { updateInventoryLimitSettingSchema } from '../dtos/cart.dto';
@@ -51,6 +54,12 @@ router.get(
   requirePermission('read:orders'),
   validate(getOrdersQuerySchema),
   catchAsync(orderController.getOrders),
+);
+router.get(
+  '/delivery-dates',
+  requirePermission('read:orders'),
+  validate(getOrderDeliveryDatesQuerySchema),
+  catchAsync(orderController.getDeliveryDates),
 );
 router.get(
   '/distributor/aggregate-demand',
@@ -101,6 +110,12 @@ router.patch(
   catchAsync(orderController.assignCooler),
 );
 router.patch(
+  '/:id/packing',
+  requirePermission('update:order_status'),
+  validate(saveOrderPackingSchema),
+  catchAsync(orderController.savePacking),
+);
+router.patch(
   '/:id/items/:itemId/pack',
   requirePermission('update:order_status'),
   validate(packOrderItemSchema),
@@ -136,6 +151,18 @@ router.patch(
   ),
   validate(updateOrderStatusSchema),
   catchAsync(orderController.updateOrderStatus),
+);
+router.patch(
+  '/:id/customer-notes',
+  requireAnyPermission(
+    'read:orders',
+    'create:orders',
+    'update:orders',
+    'update:customer_orders',
+    'manage:orders',
+  ),
+  validate(updateCustomerNotesSchema),
+  catchAsync(orderController.updateCustomerNotes),
 );
 router.patch(
   '/:id',

@@ -34,6 +34,7 @@ export interface EnrichedNotificationRule extends NotificationRule {
   mode: 'repeatable' | 'one_time' | 'weekly';
   scheduledFor: Date | null;
   isSent: boolean;
+  lastSentAt: Date | null;
   scheduledNotificationId: string | null;
   day: number | string;
   hours: number;
@@ -410,6 +411,17 @@ export class NotificationRuleService {
             : null)
       : null;
 
+    const ruleLastSentAt = rule.lastSentAt ? new Date(rule.lastSentAt) : null;
+    const linkedLastSentAt = broadcastLinked?.lastSentAt
+      ? new Date(broadcastLinked.lastSentAt)
+      : null;
+    const resolvedLastSentAt =
+      ruleLastSentAt && linkedLastSentAt
+        ? ruleLastSentAt.getTime() >= linkedLastSentAt.getTime()
+          ? ruleLastSentAt
+          : linkedLastSentAt
+        : ruleLastSentAt || linkedLastSentAt || null;
+
     return {
       ...rule,
       header: rule.title,
@@ -418,6 +430,7 @@ export class NotificationRuleService {
       mode: isOneTime ? 'one_time' : isWeekly ? 'weekly' : 'repeatable',
       scheduledFor: broadcastLinked?.scheduledFor || null,
       isSent: broadcastLinked ? broadcastLinked.isSent : false,
+      lastSentAt: resolvedLastSentAt,
       scheduledNotificationId: broadcastLinked?.id || null,
       day: isWeekly && resolvedDayOfWeek ? resolvedDayOfWeek : day,
       hours,

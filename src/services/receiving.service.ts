@@ -10,6 +10,8 @@ import { IReceivingRepository } from '../interfaces/repositories/receiving.repos
 import { ICacheService } from '../interfaces/services/cache.service.interface';
 import { logger } from '../shared/logger';
 
+import { DEFAULT_CALENDAR_WEEKS_BACK } from '../utils/date.util';
+
 export class ReceivingService implements IReceivingService {
   constructor(
     private readonly receivingRepository: IReceivingRepository,
@@ -17,8 +19,11 @@ export class ReceivingService implements IReceivingService {
     private readonly cacheService?: ICacheService,
   ) {}
 
-  async getExpectedDeliveries(): Promise<ExpectedDelivery[]> {
-    return this.receivingRepository.getExpectedDeliveries();
+  async getExpectedDeliveries(
+    weeksBack: number = DEFAULT_CALENDAR_WEEKS_BACK,
+    referenceDate: Date = new Date(),
+  ): Promise<ExpectedDelivery[]> {
+    return this.receivingRepository.getExpectedDeliveries(weeksBack, referenceDate);
   }
 
   async validateDelivery(orderId: string, input: ValidateDeliveryInput): Promise<void> {

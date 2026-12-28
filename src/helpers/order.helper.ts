@@ -427,3 +427,28 @@ export function validateOrderEditable(
     }
   }
 }
+
+/** Normalizes optional customer/delivery note fields across aliases; empty string clears to null. */
+export function resolveCustomerNoteInput(input?: {
+  customerNotes?: string | null;
+  deliveryNotes?: string | null;
+  customerNote?: string | null;
+  notes?: string | null;
+  note?: string | null;
+}): string | null | undefined {
+  if (!input) return undefined;
+  const raw =
+    input.customerNotes !== undefined
+      ? input.customerNotes
+      : input.deliveryNotes !== undefined
+        ? input.deliveryNotes
+        : input.customerNote !== undefined
+          ? input.customerNote
+          : input.notes !== undefined
+            ? input.notes
+            : input.note;
+  if (raw === undefined) return undefined;
+  if (raw === null) return null;
+  const trimmed = String(raw).trim();
+  return trimmed ? trimmed : null;
+}

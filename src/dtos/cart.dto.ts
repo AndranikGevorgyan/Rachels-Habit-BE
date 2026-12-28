@@ -54,8 +54,23 @@ export const updateInventoryLimitSettingSchema = z.object({
     ),
 });
 
+export const checkoutCartSchema = z.object({
+  body: z
+    .object({
+      deliveryDate: z.string().optional(),
+      deliveryCode: z.string().optional(),
+      customerNotes: z.string().nullable().optional(),
+      deliveryNotes: z.string().nullable().optional(),
+      customerNote: z.string().nullable().optional(),
+      notes: z.string().nullable().optional(),
+    })
+    .optional()
+    .default({}),
+});
+
 export type AddCartItemInput = z.infer<typeof addCartItemSchema>['body'];
 export type UpdateCartItemInput = z.infer<typeof updateCartItemSchema>['body'];
+export type CheckoutCartInput = z.infer<typeof checkoutCartSchema>['body'];
 export type UpdateInventoryLimitSettingInput = z.infer<
   typeof updateInventoryLimitSettingSchema
 >['body'];

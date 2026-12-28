@@ -4,7 +4,7 @@ import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { OrderService } from '../services/order.service';
 import { OrderCreationService } from '../services/order_creation.service';
 import { OrderFulfillmentService } from '../services/order_fulfillment.service';
-import { GetOrdersQueryInput } from '../dtos/order.dto';
+import { GetOrdersQueryInput, GetOrderDeliveryDatesQueryInput } from '../dtos/order.dto';
 import { generateCsv, mapOrderToCsvRow } from '../utils/csv.util';
 import { generateOrderPdf } from '../utils/pdf.util';
 import { getOrderCutoffDate } from '../helpers/order.helper';
@@ -43,6 +43,9 @@ export class OrderController {
       status,
       type,
       deliveryDate,
+      startDate,
+      endDate,
+      weeksBack,
       export: exportFormat,
       active,
       packerId,
@@ -68,6 +71,9 @@ export class OrderController {
       limit,
       type,
       deliveryDate,
+      startDate,
+      endDate,
+      weeksBack,
       active,
       packerId,
       search,
@@ -87,6 +93,11 @@ export class OrderController {
       return;
     }
 
+    const dates = await this.orderService.getOrderCalendarDates(user, {
+      type,
+      weeksBack,
+    });
+
     const activeOrder =
       result.data.find((o) => o.status === 'requested' || o.status === 'packing') || result.data[0];
     const orderCutoffDate =
@@ -99,7 +110,23 @@ export class OrderController {
       data: {
         orders: result.data,
         total: result.total,
+        dates,
         orderCutoffDate,
+      },
+    });
+  };
+
+  getDeliveryDates = async (req: Request, res: Response): Promise<void> => {
+    const user = (req as unknown as AuthenticatedRequest).user!;
+    const { type, weeksBack } = req.query as unknown as GetOrderDeliveryDatesQueryInput;
+    const dates = await this.orderService.getOrderCalendarDates(user, { type, weeksBack });
+
+    res.status(200).json({
+      status: 'success',
+      results: dates.length,
+      data: {
+        dates,
+        weeksBack: weeksBack ?? 3,
       },
     });
   };
@@ -206,6 +233,19 @@ export class OrderController {
     });
   };
 
+  updateCustomerNotes = async (req: Request, res: Response): Promise<void> => {
+    const user = (req as AuthenticatedRequest).user!;
+    const orderId = req.params.id;
+    const result = await this.orderService.updateCustomerNotes(orderId, req.body, user);
+
+    res.status(200).json({
+      status: 'success',
+      data: {
+        order: result,
+      },
+    });
+  };
+
   addOrderItem = async (req: Request, res: Response): Promise<void> => {
     const user = (req as AuthenticatedRequest).user!;
     const orderId = req.params.id;
@@ -267,8 +307,18 @@ export class OrderController {
 
   assignCooler = async (req: Request, res: Response): Promise<void> => {
     const orderId = req.params.id;
-    const { coolers } = req.body;
-    const result = await this.orderFulfillmentService.assignCooler(orderId, coolers);
+    const payload = Array.isArray(req.body.coolers) ? req.body.coolers : req.body;
+    const result = await this.orderFulfillmentService.assignCooler(orderId, payload);
+
+    res.status(200).json({
+      status: 'success',
+      data: { order: result },
+    });
+  };
+
+  savePacking = async (req: Request, res: Response): Promise<void> => {
+    const orderId = req.params.id;
+    const result = await this.orderFulfillmentService.savePackingProgress(orderId, req.body);
 
     res.status(200).json({
       status: 'success',
